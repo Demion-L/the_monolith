@@ -73,16 +73,24 @@ has no heartbeat and does not guess whether a session is alive, so the policy re
 | the recorded one, or none supplied | `REUSED`, nothing written (idempotent) |
 | none recorded yet on the Mission | `REUSED`; the id is adopted, no displacement is recorded |
 | unseen | `REUSED` **recovery**: `owner.sessionId` becomes the caller, the displaced id is appended to `owner.priorSessions`, the caller is told (`resumedFromSession`) |
-| one already superseded (in `priorSessions`) or released by a handoff (`previous[]`) | `CONFLICT`: it is evidence that two sessions of this worktree are active at once, because a restarted session gets a new id. Nothing is written, ownership is not flipped back, the managed write is denied with the remedy |
+| one already superseded (in `priorSessions`) or released by a handoff (`previous[]`) | `CONFLICT`: evidence that two sessions of this worktree are active at once (or that a displaced session was resumed after its replacement ended; see the limits). Nothing is written, ownership is not flipped back, the managed write is denied with the remedy |
 
 Resolve a conflict explicitly: continue in the current session, or run `monolith mission handoff <id> --agent <agent>
 --session <id> --reason "..."` from the session that should own the Mission. The handoff records the previous owner
 session and keeps the other session excluded, so the conflict moves instead of disappearing.
 
-Known limits: the first takeover of a Mission by a new session id is indistinguishable from recovery and is allowed; it is
-detected (and the original session refused) only when the original session acts again. A host that reuses a session id after
-a restart would see a false `CONFLICT` and must resolve it with `handoff`. Two sessions that never reuse one another's id
-and never act again after being displaced leave only the `priorSessions` trace. This is coordination, not authentication.
+Known limits:
+- A new session id arises from a fresh start, `/clear` or `--fork-session`; a plain `--resume`/`--continue` keeps the id
+  (verified from `claude --help`, not from MONOLITH). Recovery by a plain resume is therefore the owner session itself and is
+  idempotent.
+- The first takeover by a new session id is indistinguishable from recovery and is allowed. It is detected only when the
+  original session acts again, and that session is then the one refused.
+- A displaced session resumed *after* its replacement has ended looks the same as concurrency and is refused until an
+  explicit `handoff`. This is a deliberate false positive: MONOLITH has no evidence that the other session ended.
+- `priorSessions` keeps the last 20 displacements; older ones are dropped without a marker, so a session displaced more
+  than 20 times ago is treated as unseen. The list is a detection aid, not a complete ownership history.
+- Two sessions that never act again after being displaced leave only the `priorSessions` trace. This is coordination, not
+  authentication.
 
 ### Crash recovery and liveness
 

@@ -185,18 +185,23 @@ describe('session attribution (interleaved sessions in one context)', () => {
     expect((await enrollMission(wt(), ctx(main, { sessionId: 'B' }))).status).toBe('CONFLICT');
   });
 
-  it('concurrent first calls of two sessions create one mission and leave a recorded, intelligible history', async () => {
+  it('concurrent first calls of two sessions create one mission and record exactly one displacement', async () => {
     const results = await Promise.all([
       ...Array.from({ length: 4 }, () => enrollMission(wt(), ctx(main, { sessionId: 'A' }))),
       ...Array.from({ length: 4 }, () => enrollMission(wt(), ctx(main, { sessionId: 'B' }))),
     ]);
     expect(await listMissions(rt())).toHaveLength(1);
     expect(results.filter((r) => r.status === 'CREATED')).toHaveLength(1);
-    expect(results.every((r) => r.status === 'CREATED' || r.status === 'REUSED' || r.status === 'CONFLICT')).toBe(true);
     const owner = (await listMissions(rt()))[0].owner;
-    // the winner is whichever took the lock last; every displacement it went through is on record, none is lost
-    expect(owner?.priorSessions?.length ?? 0).toBeGreaterThanOrEqual(1);
-    expect(results.some((r) => r.status === 'CONFLICT')).toBe(true);
+    // Whichever session the lock served first created the Mission; the other one's first call was necessarily a
+    // resume. Exactly one displacement is recorded, whatever the interleaving; the owner is never its own prior.
+    expect(owner?.priorSessions).toHaveLength(1);
+    const [displaced] = owner?.priorSessions ?? [];
+    expect(displaced.sessionId).not.toBe(owner?.sessionId);
+    expect([displaced.sessionId, displaced.supersededBy].sort()).toEqual(['A', 'B']);
+    // No result is a failure, and only the displaced session can ever be refused.
+    expect(results.every((r) => r.status === 'CREATED' || r.status === 'REUSED' || r.status === 'CONFLICT')).toBe(true);
+    expect(results.filter((r) => r.status === 'CONFLICT').length).toBeLessThanOrEqual(4);
   });
 
   it('a session id supplied once and omitted later (CLI) never counts as a takeover', async () => {

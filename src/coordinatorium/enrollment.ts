@@ -14,7 +14,9 @@
  *  - Sessions: the (agent, worktree) context owns the Mission; `sessionId` says which session is currently driving it.
  *    A NEW session id resumes it (crash recovery: the old session is gone) and the displaced id is recorded in
  *    `owner.priorSessions`. A session id that was already displaced and shows up again proves that two sessions are
- *    active at once (a restarted session never reuses its old id): that is a CONFLICT, never a silent flip back.
+ *    active at once: that is a CONFLICT, never a silent flip back. Assumption (host-dependent): a plain resume keeps the
+ *    session id (Claude Code `--resume`/`--continue`; only `--fork-session`, `/clear` or a fresh start issue a new one), so
+ *    a displaced id returning *after the displacing session ended* is also refused, and needs an explicit handoff.
  *    Liveness is not guessed: no heartbeat, no timeout.
  *  - Never invents history: the title states only what is known; no checkpoint, summary or decision is written.
  */

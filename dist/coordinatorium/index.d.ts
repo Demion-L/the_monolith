@@ -1,4 +1,4 @@
-export type { CoordinatoriumState, StrategicState, TacticalState, Mission, MissionStatus, MissionResult, Checkpoint, MissionOwner, PreviousOwner, } from './types.js';
+export type { CoordinatoriumState, StrategicState, TacticalState, Mission, MissionStatus, MissionResult, Checkpoint, MissionOwner, PreviousOwner, PriorSession, } from './types.js';
 export { STATE_SCHEMA_VERSION, STORY_ID_RE, createInitialState } from './types.js';
 export { CoordinatoriumError, StateCorruptedError, StateSchemaError, LockTimeoutError, LockUnsafeError, StateFileError, MissionNotFoundError, InvalidTransitionError, ValidationError, MissionNotActiveError, CheckpointNotFoundError, MissionOwnershipError, StateLocationError, StateAdoptionRequiredError, StateAdoptError, } from './errors.js';
 export type { CoordinatoriumErrorCode } from './errors.js';

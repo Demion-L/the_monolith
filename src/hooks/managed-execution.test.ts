@@ -65,6 +65,19 @@ describe('PreToolUse — managed mode', () => {
     expect(await missions(main)).toHaveLength(1);
   });
 
+  it('D2: a superseded session that comes back is denied with the remedy, writes nothing and does not take the mission back', async () => {
+    await handlePreToolUse(write(main, 'a.ts', 'sA'));
+    await handlePreToolUse(write(main, 'b.ts', 'sB'));
+    const before = (await missions(main))[0];
+    const denied = (await handlePreToolUse(write(main, 'c.ts', 'sA'))) as { hookSpecificOutput: { permissionDecision: string; permissionDecisionReason: string } };
+    expect(denied.hookSpecificOutput.permissionDecision).toBe('deny');
+    expect(denied.hookSpecificOutput.permissionDecisionReason).toContain('monolith mission handoff MIS-0001');
+    const after = (await missions(main))[0];
+    expect(after.owner?.sessionId).toBe('sB');
+    expect(after.updatedAt).toBe(before.updatedAt);
+    expect(await handlePreToolUse(write(main, 'd.ts', 'sB'))).toBeNull();
+  });
+
   it('E: a second worktree gets its own mission', async () => {
     await handlePreToolUse(write(main, 'a.ts'));
     const b = (await handlePreToolUse(write(wtB, 'b.ts', 'sB'))) as { hookSpecificOutput: { additionalContext: string } };

@@ -10,6 +10,7 @@ import { startMission, finishMission, listMissions } from './mission.js';
 import { createCheckpoint, listCheckpoints } from './checkpoint.js';
 import { MissionOwnershipError } from './errors.js';
 import { readExecutionConfig } from './execution-config.js';
+import { MAX_PRIOR_SESSIONS } from './types.js';
 
 let base: string;
 let main: string;
@@ -124,6 +125,100 @@ describe('enrollMission', () => {
     expect(mine.map((m) => m.status)).toEqual(['in_progress']);
     const r = await enrollMission(writeTarget(main), ctx(main, { sessionId: 'new' }));
     expect(r).toMatchObject({ status: 'REUSED', missionId: 'MIS-0001' });
+  });
+});
+
+describe('session attribution (interleaved sessions in one context)', () => {
+  const wt = () => writeTarget(main);
+  const rt = () => readTarget(main);
+
+  it('records the displaced session when another session resumes the mission', async () => {
+    await enrollMission(wt(), ctx(main, { sessionId: 'A' }));
+    const r = await enrollMission(wt(), ctx(main, { sessionId: 'B' }));
+    expect(r).toMatchObject({ status: 'REUSED', missionId: 'MIS-0001', resumedFromSession: 'A' });
+    const owner = (await listMissions(rt()))[0].owner;
+    expect(owner?.sessionId).toBe('B');
+    expect(owner?.priorSessions).toMatchObject([{ sessionId: 'A', supersededBy: 'B' }]);
+    expect(owner?.previous).toBeUndefined(); // not an explicit handoff
+  });
+
+  it('a displaced session that reappears is a CONFLICT: both are demonstrably active; ownership is not flipped back', async () => {
+    await enrollMission(wt(), ctx(main, { sessionId: 'A' }));
+    await enrollMission(wt(), ctx(main, { sessionId: 'B' }));
+    const r = await enrollMission(wt(), ctx(main, { sessionId: 'A' }));
+    expect(r.status).toBe('CONFLICT');
+    expect(r.missionId).toBeNull();
+    expect(r.candidates).toEqual(['MIS-0001']);
+    expect(r.reason).toMatch(/session A/);
+    expect(r.reason).toMatch(/monolith mission handoff MIS-0001/);
+    expect((await listMissions(rt()))[0].owner?.sessionId).toBe('B');
+    expect(await listMissions(rt())).toHaveLength(1); // no duplicate
+  });
+
+  it('the current owner session stays idempotent and is never disturbed by the rejected session', async () => {
+    await enrollMission(wt(), ctx(main, { sessionId: 'A' }));
+    await enrollMission(wt(), ctx(main, { sessionId: 'B' }));
+    await enrollMission(wt(), ctx(main, { sessionId: 'A' }));
+    const before = (await listMissions(rt()))[0];
+    const r = await enrollMission(wt(), ctx(main, { sessionId: 'B' }));
+    expect(r).toMatchObject({ status: 'REUSED', missionId: 'MIS-0001' });
+    expect(r.resumedFromSession).toBeUndefined();
+    expect((await listMissions(rt()))[0].updatedAt).toBe(before.updatedAt);
+  });
+
+  it('a chain of recoveries (A -> B -> C) is allowed and fully recorded', async () => {
+    for (const s of ['A', 'B', 'C']) expect((await enrollMission(wt(), ctx(main, { sessionId: s }))).status).toBe(s === 'A' ? 'CREATED' : 'REUSED');
+    const owner = (await listMissions(rt()))[0].owner;
+    expect(owner?.sessionId).toBe('C');
+    expect(owner?.priorSessions?.map((p) => [p.sessionId, p.supersededBy])).toEqual([['A', 'B'], ['B', 'C']]);
+  });
+
+  it('explicit handoff to the displaced session resolves the conflict and keeps the other session excluded', async () => {
+    await enrollMission(wt(), ctx(main, { sessionId: 'A' }));
+    await enrollMission(wt(), ctx(main, { sessionId: 'B' }));
+    expect((await enrollMission(wt(), ctx(main, { sessionId: 'A' }))).status).toBe('CONFLICT');
+    await handoffMission(wt(), 'MIS-0001', ctx(main, { sessionId: 'A' }), 'A is the session the owner wants to keep');
+    const m = (await listMissions(rt()))[0];
+    expect(m.owner?.sessionId).toBe('A');
+    expect(m.owner?.previous).toMatchObject([{ sessionId: 'B', reason: 'A is the session the owner wants to keep' }]);
+    expect(await enrollMission(wt(), ctx(main, { sessionId: 'A' }))).toMatchObject({ status: 'REUSED', missionId: 'MIS-0001' });
+    expect((await enrollMission(wt(), ctx(main, { sessionId: 'B' }))).status).toBe('CONFLICT');
+  });
+
+  it('concurrent first calls of two sessions create one mission and leave a recorded, intelligible history', async () => {
+    const results = await Promise.all([
+      ...Array.from({ length: 4 }, () => enrollMission(wt(), ctx(main, { sessionId: 'A' }))),
+      ...Array.from({ length: 4 }, () => enrollMission(wt(), ctx(main, { sessionId: 'B' }))),
+    ]);
+    expect(await listMissions(rt())).toHaveLength(1);
+    expect(results.filter((r) => r.status === 'CREATED')).toHaveLength(1);
+    expect(results.every((r) => r.status === 'CREATED' || r.status === 'REUSED' || r.status === 'CONFLICT')).toBe(true);
+    const owner = (await listMissions(rt()))[0].owner;
+    // the winner is whichever took the lock last; every displacement it went through is on record, none is lost
+    expect(owner?.priorSessions?.length ?? 0).toBeGreaterThanOrEqual(1);
+    expect(results.some((r) => r.status === 'CONFLICT')).toBe(true);
+  });
+
+  it('a session id supplied once and omitted later (CLI) never counts as a takeover', async () => {
+    await enrollMission(wt(), ctx(main, { sessionId: 'A' }));
+    expect(await enrollMission(wt(), ctx(main))).toMatchObject({ status: 'REUSED', missionId: 'MIS-0001' });
+    expect((await listMissions(rt()))[0].owner).toMatchObject({ sessionId: 'A' });
+  });
+
+  it('a mission enrolled without a session id adopts the first session without recording a displacement', async () => {
+    await enrollMission(wt(), ctx(main));
+    const r = await enrollMission(wt(), ctx(main, { sessionId: 'A' }));
+    expect(r).toMatchObject({ status: 'REUSED' });
+    expect(r.resumedFromSession).toBeUndefined();
+    expect((await listMissions(rt()))[0].owner?.priorSessions).toBeUndefined();
+  });
+
+  it('the history is bounded', async () => {
+    for (let i = 0; i < 30; i++) await enrollMission(wt(), ctx(main, { sessionId: `S${i}` }));
+    const owner = (await listMissions(rt()))[0].owner;
+    expect(owner?.sessionId).toBe('S29');
+    expect(owner?.priorSessions?.length).toBe(MAX_PRIOR_SESSIONS);
+    expect(owner?.priorSessions?.at(-1)).toMatchObject({ sessionId: 'S28', supersededBy: 'S29' });
   });
 });
 

@@ -38,7 +38,9 @@ import {
   type Checkpoint,
   type MissionOwner,
   type PreviousOwner,
+  type PriorSession,
   MAX_PREVIOUS_OWNERS,
+  MAX_PRIOR_SESSIONS,
 } from './types.js';
 
 export const STATE_FILE_NAME = 'state.json';
@@ -237,6 +239,17 @@ function validateOwner(id: string, raw: unknown): MissionOwner {
       const sid = optStr(id, 'previous.sessionId', p.sessionId, 256);
       if (sid !== undefined) prev.sessionId = sid;
       return prev;
+    });
+  }
+  if (raw.priorSessions !== undefined) {
+    if (!Array.isArray(raw.priorSessions) || raw.priorSessions.length > MAX_PRIOR_SESSIONS) throw new StateSchemaError(`Mission "${id}" has an invalid owner.priorSessions`);
+    owner.priorSessions = raw.priorSessions.map((p): PriorSession => {
+      if (!isPlainObject(p)) throw new StateSchemaError(`Mission "${id}" has an invalid owner.priorSessions entry`);
+      const sid = optStr(id, 'priorSessions.sessionId', p.sessionId, 256);
+      const at = optStr(id, 'priorSessions.supersededAt', p.supersededAt, 64);
+      const by = optStr(id, 'priorSessions.supersededBy', p.supersededBy, 256);
+      if (sid === undefined || at === undefined || by === undefined) throw new StateSchemaError(`Mission "${id}" has an incomplete owner.priorSessions entry`);
+      return { sessionId: sid, supersededAt: at, supersededBy: by };
     });
   }
   return owner;

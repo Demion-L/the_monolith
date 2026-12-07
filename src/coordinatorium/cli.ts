@@ -146,6 +146,9 @@ function formatMission(m: Mission): string {
     ...(m.owner !== undefined
       ? [`  owner:      ${m.owner.agent} @ ${m.owner.worktree}${m.owner.branch ? ` (${m.owner.branch})` : ''}${m.owner.sessionId ? `, session ${m.owner.sessionId}` : ''}, enrolled via ${m.owner.source}`]
       : []),
+    ...(m.owner?.priorSessions?.length
+      ? [`  superseded sessions: ${m.owner.priorSessions.map((p) => `${p.sessionId} (by ${p.supersededBy} at ${p.supersededAt})`).join('; ')}`]
+      : []),
   ];
   return lines.join('\n');
 }

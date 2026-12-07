@@ -17,7 +17,7 @@ import { isAbsolute, join } from 'path';
 import { acquireLock } from './lock.js';
 import { StateCorruptedError, StateSchemaError, StateFileError } from './errors.js';
 import { SafeWriteError, openParent, projectBoundary, readBoundedFileStable, replaceFile, trustedDirectoryBoundary, } from '../root/index.js';
-import { STATE_SCHEMA_VERSION, STORY_ID_RE, createInitialState, MAX_PREVIOUS_OWNERS, } from './types.js';
+import { STATE_SCHEMA_VERSION, STORY_ID_RE, createInitialState, MAX_PREVIOUS_OWNERS, MAX_PRIOR_SESSIONS, } from './types.js';
 export const STATE_FILE_NAME = 'state.json';
 /**
  * Protective ceiling for `state.json` (SEC-001B.1) — NOT a retention policy.
@@ -175,6 +175,20 @@ function validateOwner(id, raw) {
             if (sid !== undefined)
                 prev.sessionId = sid;
             return prev;
+        });
+    }
+    if (raw.priorSessions !== undefined) {
+        if (!Array.isArray(raw.priorSessions) || raw.priorSessions.length > MAX_PRIOR_SESSIONS)
+            throw new StateSchemaError(`Mission "${id}" has an invalid owner.priorSessions`);
+        owner.priorSessions = raw.priorSessions.map((p) => {
+            if (!isPlainObject(p))
+                throw new StateSchemaError(`Mission "${id}" has an invalid owner.priorSessions entry`);
+            const sid = optStr(id, 'priorSessions.sessionId', p.sessionId, 256);
+            const at = optStr(id, 'priorSessions.supersededAt', p.supersededAt, 64);
+            const by = optStr(id, 'priorSessions.supersededBy', p.supersededBy, 256);
+            if (sid === undefined || at === undefined || by === undefined)
+                throw new StateSchemaError(`Mission "${id}" has an incomplete owner.priorSessions entry`);
+            return { sessionId: sid, supersededAt: at, supersededBy: by };
         });
     }
     return owner;

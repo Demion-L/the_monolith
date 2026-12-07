@@ -43,6 +43,17 @@ export interface MissionOwner {
     enrolledAt: string;
     /** Earlier owners, oldest first (explicit handoffs only; bounded). */
     previous?: PreviousOwner[];
+    /**
+     * Sessions of THIS owner context that another session took the Mission over from without a handoff (a session
+     * resume), oldest first, bounded. It is what lets a displaced session that reappears be recognised as
+     * concurrent activity instead of silently taking the Mission back. Not an ownership transfer record: see `previous`.
+     */
+    priorSessions?: PriorSession[];
+}
+export interface PriorSession {
+    sessionId: string;
+    supersededAt: string;
+    supersededBy: string;
 }
 export interface PreviousOwner {
     agent: string;
@@ -52,6 +63,7 @@ export interface PreviousOwner {
     reason: string;
 }
 export declare const MAX_PREVIOUS_OWNERS = 10;
+export declare const MAX_PRIOR_SESSIONS = 20;
 export interface Mission {
     id: string;
     title: string;

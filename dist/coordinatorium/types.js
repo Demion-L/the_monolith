@@ -22,6 +22,7 @@ export const UPGRADABLE_SCHEMA_VERSION_V2 = 2;
 /** Same shape as the Story identity accepted by `monolith brief` (freshness.ts). */
 export const STORY_ID_RE = /^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$/;
 export const MAX_PREVIOUS_OWNERS = 10;
+export const MAX_PRIOR_SESSIONS = 20;
 export function createInitialState() {
     return {
         schemaVersion: STATE_SCHEMA_VERSION,

@@ -11,10 +11,17 @@
  *    exactly one Mission.
  *  - Never captures a foreign Mission: only a Mission owned by the same (agent, worktree) is reused. Manual Missions
  *    and Missions of other worktrees are never joined, even when active on the same branch.
+ *  - Sessions: the (agent, worktree) context owns the Mission; `sessionId` says which session is currently driving it.
+ *    A NEW session id resumes it (crash recovery: the old session is gone) and the displaced id is recorded in
+ *    `owner.priorSessions`. A session id that was already displaced and shows up again proves that two sessions are
+ *    active at once: that is a CONFLICT, never a silent flip back. Assumption (host-dependent): a plain resume keeps the
+ *    session id (Claude Code `--resume`/`--continue`; only `--fork-session`, `/clear` or a fresh start issue a new one), so
+ *    a displaced id returning *after the displacing session ended* is also refused, and needs an explicit handoff.
+ *    Liveness is not guessed: no heartbeat, no timeout.
  *  - Never invents history: the title states only what is known; no checkpoint, summary or decision is written.
  */
 import { mutateState, readState } from './state-keeper.js';
-import { STORY_ID_RE, MAX_PREVIOUS_OWNERS } from './types.js';
+import { STORY_ID_RE, MAX_PREVIOUS_OWNERS, MAX_PRIOR_SESSIONS } from './types.js';
 import { ValidationError, MissionNotFoundError, InvalidTransitionError } from './errors.js';
 import { nextMissionId } from './mission.js';
 export function enrollmentIdentity(ctx) {
@@ -51,6 +58,23 @@ function decide(state, ctx) {
         return { kind: 'reuse', mission: mine[0] };
     return { kind: 'conflict', candidates: mine, reason: 'several active missions belong to this context; name one explicitly' };
 }
+function sessionRelation(owner, sessionId) {
+    if (sessionId === undefined || owner.sessionId === sessionId)
+        return 'same';
+    if (owner.priorSessions?.some((p) => p.sessionId === sessionId) || owner.previous?.some((p) => p.sessionId === sessionId))
+        return 'displaced';
+    return owner.sessionId === undefined ? 'adopt' : 'resume';
+}
+function sessionConflict(m, sessionId) {
+    const owner = m.owner;
+    return {
+        status: 'CONFLICT',
+        missionId: null,
+        candidates: [m.id],
+        reason: `session ${sessionId} was already superseded on ${m.id}; session ${owner.sessionId ?? 'UNKNOWN'} is its current session, so two sessions of this worktree are active at once. ` +
+            `Nothing was changed. To make this session the owner run \`monolith mission handoff ${m.id} --agent ${owner.agent} --session ${sessionId} --reason "..."\`; otherwise continue in session ${owner.sessionId ?? 'UNKNOWN'}.`,
+    };
+}
 function conflict(d) {
     return { status: 'CONFLICT', missionId: null, reason: d.reason, candidates: d.candidates.map((m) => m.id) };
 }
@@ -71,8 +95,13 @@ export async function enrollMission(target, ctx) {
             return { status: 'SKIPPED', missionId: null, reason: 'not an implementation action; no mission is registered for reading or discussion' };
         // Fast path (no lock, no write): the common repeated call from the same session.
         const quick = decide(await readState(target), ctx);
-        if (quick.kind === 'reuse' && (ctx.sessionId === undefined || quick.mission.owner?.sessionId === ctx.sessionId)) {
-            return { status: 'REUSED', missionId: quick.mission.id, reason: 'active mission of this execution context' };
+        if (quick.kind === 'reuse') {
+            const rel = sessionRelation(quick.mission.owner, ctx.sessionId);
+            if (rel === 'same')
+                return { status: 'REUSED', missionId: quick.mission.id, reason: 'active mission of this execution context' };
+            // A refusal writes nothing, so a displaced session retrying on every tool call does not churn the state file.
+            if (rel === 'displaced')
+                return sessionConflict(quick.mission, ctx.sessionId);
         }
         const { result } = await mutateState(target, (draft) => {
             const d = decide(draft, ctx);
@@ -80,10 +109,19 @@ export async function enrollMission(target, ctx) {
                 return conflict(d);
             if (d.kind === 'reuse') {
                 const owner = d.mission.owner;
-                const resumedFrom = ctx.sessionId !== undefined && owner.sessionId !== undefined && owner.sessionId !== ctx.sessionId ? owner.sessionId : undefined;
-                if (ctx.sessionId !== undefined && owner.sessionId !== ctx.sessionId) {
+                const rel = sessionRelation(owner, ctx.sessionId);
+                if (rel === 'displaced')
+                    return sessionConflict(d.mission, ctx.sessionId);
+                let resumedFrom;
+                if (rel !== 'same') {
+                    const now = new Date().toISOString();
+                    if (rel === 'resume') {
+                        resumedFrom = owner.sessionId;
+                        const prior = [...(owner.priorSessions ?? []), { sessionId: owner.sessionId, supersededAt: now, supersededBy: ctx.sessionId }];
+                        owner.priorSessions = prior.slice(-MAX_PRIOR_SESSIONS);
+                    }
                     owner.sessionId = ctx.sessionId;
-                    d.mission.updatedAt = new Date().toISOString();
+                    d.mission.updatedAt = now;
                 }
                 return { status: 'REUSED', missionId: d.mission.id, reason: 'active mission of this execution context', ...(resumedFrom !== undefined ? { resumedFromSession: resumedFrom } : {}) };
             }
@@ -146,6 +184,10 @@ export async function handoffMission(target, missionId, ctx, reason) {
             owner.branch = ctx.branch;
         if (previous.length > 0)
             owner.previous = previous.slice(-MAX_PREVIOUS_OWNERS);
+        // Sessions displaced earlier stay excluded; the session being handed the Mission is, by this explicit act, not.
+        const carried = (m.owner?.priorSessions ?? []).filter((p) => p.sessionId !== ctx.sessionId);
+        if (carried.length > 0)
+            owner.priorSessions = carried;
         m.owner = owner;
         m.updatedAt = now;
         return m;

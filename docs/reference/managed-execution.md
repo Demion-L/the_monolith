@@ -31,9 +31,9 @@ changed; use Git and `monolith evidence` for that.
 | Status | Meaning |
 |---|---|
 | `CREATED` | the first implementation action of this execution context registered a new Mission |
-| `REUSED` | the context's active Mission is used; nothing new is recorded (a restarted session updates `owner.sessionId` only) |
+| `REUSED` | the context's active Mission is used; no new Mission is recorded (a new session id resuming it updates `owner.sessionId` and records the displaced one in `owner.priorSessions`) |
 | `SKIPPED` | the observed action is not implementation (`intent: "read"`); state untouched |
-| `CONFLICT` | ownership is ambiguous (several candidates, or a different Story was requested); an explicit choice is required |
+| `CONFLICT` | ownership is ambiguous (several candidates, a different Story was requested, or a session that was already superseded is active again); an explicit choice is required |
 | `UNAVAILABLE` | enrollment could not be performed (state unreadable, lock, write failure); nothing is assumed |
 
 - **Execution context** = `{ agent, worktree (real path), sessionId?, branch?, storyId?, source }`. The worktree is the
@@ -53,7 +53,7 @@ CLI for any host: `monolith mission enroll [--agent <name>] [--session <id>] [--
 ## Ownership
 
 `Mission.owner` (optional, so Durable State stays schema v3 and old files remain valid and are never re-interpreted):
-`agent`, `worktree`, `sessionId`, `branch`, `source`, `enrolledAt`, `previous[]` (explicit handoffs).
+`agent`, `worktree`, `sessionId`, `branch`, `source`, `enrolledAt`, `previous[]` (explicit handoffs), `priorSessions[]` (sessions superseded by a resume, newest last, at most 20; older entries are dropped).
 
 - An **owned** Mission can be checkpointed or finished only from its owner's worktree; from another worktree the CLI refuses
   and changes nothing (`MissionOwnershipError`). A Mission without an owner (every manual/legacy Mission) is unrestricted.
@@ -62,6 +62,35 @@ CLI for any host: `monolith mission enroll [--agent <name>] [--session <id>] [--
 - Ownership is **coordination, not authentication.** A session id or path proves nothing about who is calling; it prevents
   accidents between cooperating agents. It is not a security boundary.
 - An older MONOLITH binary that rewrites `state.json` drops `owner`; it cannot corrupt the file.
+
+### Session recovery vs concurrent sessions
+
+The owner is the context `(agent, worktree)`; `sessionId` records which session is currently driving the Mission. MONOLITH
+has no heartbeat and does not guess whether a session is alive, so the policy rests on one observable fact:
+
+| Caller's session id | Result |
+|---|---|
+| the recorded one, or none supplied | `REUSED`, nothing written (idempotent) |
+| none recorded yet on the Mission | `REUSED`; the id is adopted, no displacement is recorded |
+| unseen | `REUSED` **recovery**: `owner.sessionId` becomes the caller, the displaced id is appended to `owner.priorSessions`, the caller is told (`resumedFromSession`) |
+| one already superseded (in `priorSessions`) or released by a handoff (`previous[]`) | `CONFLICT`: evidence that two sessions of this worktree are active at once (or that a displaced session was resumed after its replacement ended; see the limits). Nothing is written, ownership is not flipped back, the managed write is denied with the remedy |
+
+Resolve a conflict explicitly: continue in the current session, or run `monolith mission handoff <id> --agent <agent>
+--session <id> --reason "..."` from the session that should own the Mission. The handoff records the previous owner
+session and keeps the other session excluded, so the conflict moves instead of disappearing.
+
+Known limits:
+- A new session id arises from a fresh start, `/clear` or `--fork-session`; a plain `--resume`/`--continue` keeps the id
+  (verified from `claude --help`, not from MONOLITH). Recovery by a plain resume is therefore the owner session itself and is
+  idempotent.
+- The first takeover by a new session id is indistinguishable from recovery and is allowed. It is detected only when the
+  original session acts again, and that session is then the one refused.
+- A displaced session resumed *after* its replacement has ended looks the same as concurrency and is refused until an
+  explicit `handoff`. This is a deliberate false positive: MONOLITH has no evidence that the other session ended.
+- `priorSessions` keeps the last 20 displacements; older ones are dropped without a marker, so a session displaced more
+  than 20 times ago is treated as unseen. The list is a detection aid, not a complete ownership history.
+- Two sessions that never act again after being displaced leave only the `priorSessions` trace. This is coordination, not
+  authentication.
 
 ### Crash recovery and liveness
 

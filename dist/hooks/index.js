@@ -167,7 +167,7 @@ export async function handlePreToolUse(input, cwd = process.cwd()) {
                 ? { hookSpecificOutput: { hookEventName: 'PreToolUse', additionalContext: `MONOLITH: resumed mission ${result.missionId} of this worktree (previous session ${one(result.resumedFromSession)}). Check its checkpoints (\`monolith mission checkpoints ${result.missionId}\`) before continuing.` } }
                 : null;
         case 'CONFLICT':
-            return deny(`MONOLITH Managed Execution: ${one(result.reason)} (${(result.candidates ?? []).join(', ')}). This ${one(input.tool_name ?? 'tool')} call was blocked and nothing was changed. Resolve it with \`monolith mission current\`, \`monolith mission finish\` or \`monolith mission handoff\`. ${stop}`);
+            return deny(`MONOLITH Managed Execution: ${sanitizeSingleLine(result.reason).slice(0, 700)} (${(result.candidates ?? []).join(', ')}). This ${one(input.tool_name ?? 'tool')} call was blocked and nothing was changed. Resolve it with \`monolith mission current\`, \`monolith mission finish\` or \`monolith mission handoff\`. ${stop}`);
         default:
             if (cfg.onEnrollmentFailure === 'allow') {
                 return { systemMessage: `MONOLITH Managed Execution: enrolment failed (${one(result.reason)}); the write proceeds because execution.onEnrollmentFailure is "allow". This write is NOT tracked by a mission.` };

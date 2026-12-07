@@ -8,6 +8,7 @@ export type {
   Checkpoint,
   MissionOwner,
   PreviousOwner,
+  PriorSession,
 } from './types.js';
 export { STATE_SCHEMA_VERSION, STORY_ID_RE, createInitialState } from './types.js';
 

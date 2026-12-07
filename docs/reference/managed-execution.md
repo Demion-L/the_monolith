@@ -24,6 +24,28 @@ The adapter holds no business logic. There is no second Mission registry: the ex
 across linked worktrees in the git common directory) stays the one authority. Operational state is not evidence that code
 changed; use Git and `monolith evidence` for that.
 
+## What is enforced, and where
+
+**Mission Auto-Enrollment** (Core: `enrollMission`, `monolith mission enroll`) and **Managed Execution** (the project mode plus
+the host hook) are separate. Enrollment is always available and is idempotent, but nothing calls it unless an
+agent or a host does. Enforcement exists only where a host routes an action through a hook that calls it.
+
+| Situation | Registration is | Mechanism |
+|---|---|---|
+| `execution.mode: "managed"` **and** the PreToolUse hook installed in the host (Claude Code) | **enforced** for hook-routed file tools and Bash: no controlled write proceeds without a Mission, a failed enrolment is denied (exit 2 / `deny`), a missing CLI or a crashing hook fails closed | Core + hook |
+| `managed`, hook **not** installed (or only in user-level settings, which are not inspected) | **not enforced**; `monolith hook status` exits 2 and `handover check` reports `EXECUTION_ENFORCEMENT_UNCONFIRMED` | none |
+| `onEnrollmentFailure: "allow"` | **not enforced**: the write proceeds with a visible "NOT tracked" warning | warning only |
+| `monolith.config.json` unreadable or `execution` invalid | **not enforced**: mode is unknowable; the hook warns and lets the write through | warning only |
+| mode `off`, or no `execution` key (**the default**) | **not enforced**: nothing enrols; `handover check` does not evaluate untracked implementation (`untrackedImplementation: null`) | agent instructions only (`AGENTS.md`, `CLAUDE.md`) |
+| host without a MONOLITH adapter (anything but Claude Code today), MCP tools, programs an agent starts, a user in a terminal | **not enforced** | none |
+
+Reading, discussion and exploration create no Mission in any row. These rows are pinned by `src/hooks/enforcement-boundary.test.ts`,
+which runs the exact command `monolith hook print-config --managed` generates, in a real shell.
+
+Enrollment is opt-in by contract: installing MONOLITH enables nothing, and MONOLITH never edits Claude Code settings. A project
+that wants "no implementation without a Mission" therefore needs both parts, set by its owner: `"execution": {"mode": "managed"}`
+in `monolith.config.json` and the hook from `monolith hook print-config --managed` in `.claude/settings.json`.
+
 ## Mission enrollment (Core)
 
 `enrollMission(target, context)` returns one of:

@@ -85,12 +85,15 @@ export function createTransportServer(opts: TransportServerOptions): { server: S
 
   const server = createServer((req, res) => {
     void (async () => {
-      const done = (status: number): void => log(`${req.method ?? '?'} ${req.url === MCP_PATH ? MCP_PATH : '<other>'} -> ${status}`);
+      // A proxy or client may add a query string or a trailing slash; the route is the path only.
+      const path = (req.url ?? '').split('?')[0] ?? '';
+      const isMcp = path === MCP_PATH || path === `${MCP_PATH}/`;
+      const done = (status: number): void => log(`${req.method ?? '?'} ${isMcp ? MCP_PATH : '<other>'} -> ${status}`);
       try {
         if (!hostAllowed(req.headers.host)) return (fail(res, 421, 'HOST_NOT_ALLOWED'), done(421));
         if (req.headers.origin !== undefined) return (fail(res, 403, 'ORIGIN_NOT_ALLOWED'), done(403));
         if (!tokenOk(req.headers.authorization, opts.token)) return (fail(res, 401, 'UNAUTHORIZED', { 'WWW-Authenticate': 'Bearer' }), done(401));
-        if (req.url !== MCP_PATH) return (fail(res, 404, 'NOT_FOUND'), done(404));
+        if (!isMcp) return (fail(res, 404, 'NOT_FOUND'), done(404));
         if (req.method !== 'POST') return (fail(res, 405, 'METHOD_NOT_ALLOWED', { Allow: 'POST' }), done(405));
         if (!/^application\/json(\s*;|$)/i.test(req.headers['content-type'] ?? '')) return (fail(res, 415, 'JSON_REQUIRED'), done(415));
         const body = await readBody(req);

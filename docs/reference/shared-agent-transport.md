@@ -40,13 +40,20 @@ Status (derived, never stored): `published` → (owner approves) `approved` → 
 `cancelled` from any open state. A lease that expires or is released returns the task to `approved`; the next claim
 takes over and fences the previous holder out.
 
-Authorization boundaries:
+Authorization — what is enforced and what is only procedure (verified by running the Managed Execution hook):
 
-- **Publishing authorizes nothing.** `claim` is refused (`NOT_APPROVED`) until the owner ran `transport approve`.
-  The MCP surface has no approve, claim, report or cancel tool, so a remote caller can propose but not authorize or execute.
-- **Claiming does not bypass Mission enrolment.** `claim` records operational state only. Any file write Claude Code then
-  makes is enrolled by the Managed Execution hook as usual. The hook treats `transport get|list|publish|claim|heartbeat|report|info`
-  as governed (operational state, ownership-checked) and `init|approve|cancel|serve` as ordinary commands.
+- **Enforced:** the `transport claim` command refuses an unapproved task (`NOT_APPROVED`), a wrong executor, a second live
+  claim (`LEASE_HELD`) and a report from anyone but the current lease holder. The MCP surface has no approve, claim, report
+  or cancel tool, so a remote MCP caller cannot take any of those steps.
+- **NOT enforced — approval is procedural.** `transport approve` has no owner-only restriction. An agent with a shell can run
+  it on its own assignment: Managed Execution does not deny it, it only enrols the command as implementation work in the
+  agent's Mission and lets it run. `--by` is a free label. The same agent could also skip `claim` entirely: nothing ties file
+  writes to an approved or claimed task. So "approved" means "the owner (or someone with shell access) ran approve", not
+  "a human authorized this work". Reliable owner-only approval needs infrastructure or a policy decision outside this PoC
+  (for example an approval given from an owner-controlled context the agent cannot reach).
+- **Claiming does not bypass Mission governance, and does not replace it.** `claim` is classified as governed (operational state), so
+  it neither enrols nor requires a Mission; every later file write is enrolled by the hook as usual. Approval and enrolment are
+  independent: neither implies the other.
 - **A report is a statement.** It is returned with `evidence: "REPORTED"`. Verification stays `monolith evidence run`.
 - **A report closes the transport task only**, never a Mission or Story.
 
@@ -86,7 +93,7 @@ Methods: `initialize`, `ping`, `tools/list`, `tools/call`. Tools: `publish_task`
   token can publish; anyone with local write access to `.monolith/durable/` is outside every guarantee (same-UID adversary,
   ADR-013 TM-C unsupported). Approval is a local-CLI convention: an agent with a shell could run `approve` itself — the
   owner must run it. This is a PoC limit, not a hardened gate.
-- Task text is data from a remote party, not an instruction to the executor beyond what the owner approved.
+- Task text comes from a remote party and is data. Reading a task, even an approved one, grants the executor nothing the owner has not granted it directly.
 - `.monolith/durable/` is git-ignored (operational data must not be committed).
 
 ## Local startup
@@ -98,6 +105,17 @@ MONOLITH_TRANSPORT_TOKEN=$(openssl rand -hex 24) monolith transport serve --port
 # Claude Code, any shell:
 monolith transport list --project <project> --status approved
 ```
+
+## MCP compatibility notes (reviewed with synthetic requests; no real ChatGPT)
+
+- Works: `initialize` (echoes a supported protocol version), `notifications/*` (202), `ping`, `tools/list`, `tools/call`;
+  clients sending `Accept: application/json, text/event-stream` and `Mcp-Protocol-Version` get plain JSON; `GET`/`DELETE /mcp`
+  answer 405 (a client that probes for an SSE stream must accept that); `POST /mcp?x=1` and `/mcp/` are accepted.
+- Behind an HTTPS proxy or tunnel: the public hostname must be listed with `--allow-host` (exact match); `X-Forwarded-*` is ignored.
+  The server never sees TLS; the proxy terminates it.
+- **Open blocker, unverified:** every path, including `/.well-known/oauth-*`, answers 401 without OAuth metadata. A connector that
+  only supports OAuth or no authentication cannot use a static bearer token. Whether the ChatGPT connector can send one is unknown.
+- Not implemented: SSE/streamed responses, sessions, JSON-RPC batch, resources, prompts. None is needed for the four tools.
 
 ## Live acceptance (NOT yet performed)
 

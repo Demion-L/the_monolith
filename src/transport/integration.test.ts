@@ -150,6 +150,20 @@ describe('local integration: MCP over HTTP + CLI share one store', () => {
     });
   });
 
+  it('accepts the MCP route with a query string or trailing slash, and serializes parallel identical publishes', async () => {
+    await cli('init');
+    await withServer(async (rpc, url) => {
+      const post = (u: string): Promise<Response> => fetch(u, { method: 'POST', headers: { 'content-type': 'application/json', authorization: `Bearer ${TOKEN}` }, body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'ping' }) });
+      expect((await post(`${url}?via=proxy`)).status).toBe(200);
+      expect((await post(`${url}/`)).status).toBe(200);
+      expect((await post(`${url}x`)).status).toBe(404);
+      const results = await Promise.all(Array.from({ length: 12 }, () => tool(rpc, 'publish_task', { title: 'P', instructions: 'I', clientRef: 'par' })));
+      expect(results.filter((r) => r.created).length).toBe(1);
+      expect(new Set(results.map((r) => r.task.taskId)).size).toBe(1);
+      expect((await tool(rpc, 'list_tasks', {})).length).toBe(1);
+    });
+  });
+
   it('refuses a request when the store was never initialized (no silent creation)', async () => {
     const r = await cli('publish', '--title', 'T', '--instructions', 'I');
     expect(r.code).toBe(1);

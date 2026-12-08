@@ -145,5 +145,9 @@ for executor `claude-code` (at most 5 IDs and titles, `src/transport/inbox.ts`).
 State on every start: no new store, daemon or poller. It claims, approves and executes nothing; `published` (unapproved),
 `claimed`, closed and other-executor tasks are not listed. Read a task with `monolith transport get <id>`; claim only when
 the owner wants it worked on. "Approved" stays the procedural `owner.approval` observation, not cryptographic authorization.
-Limits: the hook sees only the store of the project directory it runs in (a separate worktree has its own
-`.monolith/durable/`), a session already running does not see later approvals, and a missing store lists nothing.
+Store location: a checkout with its own `.monolith/durable/` uses it (always wins). A linked git worktree with none of its
+own uses the store of the repository's MAIN checkout (same git common directory); nothing is copied, migrated or created.
+Other repositories and plain directories never fall back (`src/transport/store-location.ts`). The same rule applies to every
+`monolith transport` command, so a task listed in a worktree session can be read and claimed there.
+Limits: a session already running does not see later approvals, a missing store lists nothing, and an explicit local store in
+a worktree isolates it from the main checkout's tasks.

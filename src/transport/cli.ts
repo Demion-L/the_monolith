@@ -27,6 +27,7 @@ import { initializeDurable, openDurable } from '../durable/cli.js';
 import { resolveMonolithRoot } from '../root/index.js';
 import { TransportError, TransportService } from './service.js';
 import type { TransportStatus } from './service.js';
+import { transportProjectDir } from './store-location.js';
 import { createTransportServer, instanceIdOf } from './server.js';
 
 export interface TransportIo {
@@ -60,7 +61,7 @@ class Usage extends Error {}
 export async function runTransport(args: string[], io: TransportIo): Promise<number> {
   const [sub, ...rest] = args;
   const json = (v: unknown): void => io.out(JSON.stringify(v, null, 2));
-  const project = resolve(io.cwd, flag(rest, '--project') ?? '.');
+  const project = transportProjectDir(resolve(io.cwd, flag(rest, '--project') ?? '.')); // a linked worktree uses the main checkout's store when it has none of its own
   const stdin = io.readStdin ?? ((): string => readFileSync(0, 'utf8'));
   try {
     if (sub === undefined) throw new Usage('init | info | publish | get | list | approve | claim | heartbeat | report | cancel | serve');

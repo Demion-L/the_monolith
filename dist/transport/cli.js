@@ -25,6 +25,7 @@ import { DurableError } from '../durable/errors.js';
 import { initializeDurable, openDurable } from '../durable/cli.js';
 import { resolveMonolithRoot } from '../root/index.js';
 import { TransportError, TransportService } from './service.js';
+import { transportProjectDir } from './store-location.js';
 import { createTransportServer, instanceIdOf } from './server.js';
 const STATUSES = ['published', 'approved', 'claimed', 'reported', 'failed', 'cancelled'];
 function flag(args, name) {
@@ -46,7 +47,7 @@ class Usage extends Error {
 export async function runTransport(args, io) {
     const [sub, ...rest] = args;
     const json = (v) => io.out(JSON.stringify(v, null, 2));
-    const project = resolve(io.cwd, flag(rest, '--project') ?? '.');
+    const project = transportProjectDir(resolve(io.cwd, flag(rest, '--project') ?? '.')); // a linked worktree uses the main checkout's store when it has none of its own
     const stdin = io.readStdin ?? (() => readFileSync(0, 'utf8'));
     try {
         if (sub === undefined)

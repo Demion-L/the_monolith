@@ -1,0 +1,35 @@
+/**
+ * `monolith transport ...` — the local interface of the Shared Agent Transport (executor and owner side).
+ *
+ *   monolith transport init                                   make the durable store writable (owner, once)
+ *   monolith transport info                                   instance id + store state
+ *   monolith transport publish --title T (--instructions X | --instructions-stdin) [--client-ref R] [--executor E] [--publisher P]
+ *   monolith transport get <taskId>
+ *   monolith transport list [--status S] [--executor E]
+ *   monolith transport approve <taskId> [--by NAME]           OWNER decision: allows the task to be claimed
+ *   monolith transport claim <taskId> [--executor E] [--owner O] [--lease-minutes N]
+ *   monolith transport heartbeat <taskId> --owner O [--lease-minutes N]
+ *   monolith transport report <taskId> --owner O --outcome completed|failed --summary S [--details D | --details-stdin]
+ *   monolith transport cancel <taskId> --reason R [--by NAME]
+ *   monolith transport serve [--port N] [--allow-host H ...]  MCP over HTTP on 127.0.0.1 (token: MONOLITH_TRANSPORT_TOKEN)
+ *
+ * Every command accepts `--project <dir>` (default: the current directory). The executor and the MCP server must
+ * point at the same project to share state. Output is JSON; errors are `CODE: message` on stderr, exit 1.
+ * Nothing here starts, finishes or enrols a Mission, and `report` records a statement, not verification.
+ */
+export interface TransportIo {
+    cwd: string;
+    out: (s: string) => void;
+    err: (s: string) => void;
+    readStdin?: () => string;
+    env?: NodeJS.ProcessEnv;
+    /** Test seam: called with the running server instead of blocking until a signal. */
+    onServing?: (info: {
+        port: number;
+        token: string;
+        close: () => Promise<void>;
+    }) => Promise<void> | void;
+}
+export declare function runTransport(args: string[], io: TransportIo): Promise<number>;
+export declare function runTransportCommand(args: string[]): Promise<void>;
+//# sourceMappingURL=cli.d.ts.map

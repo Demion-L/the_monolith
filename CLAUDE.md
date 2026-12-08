@@ -85,8 +85,13 @@ it off explicitly; after a crash or restart, the same worktree reuses its Missio
 edit the config to get past a denial; report it. `monolith hook status` shows whether enforcement is active.
 
 The hooks run this repository's own tracked build (`dist/cli/index.js` via `CLAUDE_PROJECT_DIR`), not a global install, and
-block controlled writes (exit 2) when it is missing or crashes: restore it with `pnpm build` in a terminal. Source edits reach the
-hook only after `pnpm build`. Bare `monolith ...` commands you run still use `PATH`; keep it at a current build.
+the PreToolUse hook carries `--require-managed`: a broken or contradictory `monolith.config.json` denies controlled writes
+instead of disabling enforcement (reads and `monolith` commands keep working; the owner fixes the config in a terminal).
+Blocked because `dist/` is missing or crashes: run `pnpm build` in a terminal. Source edits reach the hooks only after `pnpm build`.
+
+At session start the hook defines `monolith` for your Bash commands as this worktree's own build, so `monolith mission ...`,
+`monolith governance check` and the like use compatible code; `type monolith` shows it. If it does not say "shell function",
+use `node dist/cli/index.js <args>` for the command. Reference: `docs/reference/managed-execution.md`.
 
 ---
 

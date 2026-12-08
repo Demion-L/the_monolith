@@ -179,12 +179,36 @@ tree is dirty with no owned Mission.
 - User-level (global) Claude Code settings are not inspected by `hook status`; a missing project hook is reported as
   "not found in project settings", and an agent (or user) with write access can edit the config or the settings. Since a
   managed project's own config can be edited by an enrolled agent, it is a coordination guard against accidents.
-- If `monolith.config.json` cannot be read (unreadable, invalid JSON) or `execution.mode` is not `off`/`managed`, the mode is unknowable: the hook warns loudly and does **not** govern the write. This is deliberate: the configuration is the only declaration of intent, and failing closed on an unreadable file would block every user who merely has a broken config. A declared `"mode": "managed"` is the exception: an invalid `onEnrollmentFailure` keeps it managed with the strict default `deny` (the problem is reported with each enrolled write and by `monolith hook status`, exit 2). `monolith hook status` and `monolith handover check` report an unknowable mode as a configuration problem. Decision pending: how to make a managed project fail closed on a corrupt config without affecting everyone else.
+- If `monolith.config.json` cannot be read (unreadable, invalid JSON) or `execution.mode` is not `off`/`managed`, the mode is unknowable: the hook warns loudly and does **not** govern the write. This is deliberate: the configuration is the only declaration of intent, and failing closed on an unreadable file would block every user who merely has a broken config. A declared `"mode": "managed"` is the exception: an invalid `onEnrollmentFailure` keeps it managed with the strict default `deny` (the problem is reported with each enrolled write and by `monolith hook status`, exit 2). `monolith hook status` and `monolith handover check` report an unknowable mode as a configuration problem. To make a project fail closed on a corrupt config, its owner can add the explicit marker described next.
 
 ### Disabling safely
 
 Set `"execution": { "mode": "off" }` (or remove the key) — the hook becomes a silent no-op — and/or remove the PreToolUse
 entry from your Claude Code settings. Nothing in the Mission record needs cleaning up; existing Missions remain.
+
+## The `--require-managed` marker (explicit, project-scoped)
+
+`monolith hook print-config --managed --require-managed` generates the PreToolUse command with `--require-managed`:
+`monolith hook pre-tool-use --require-managed`. It is an **argument of the hook command in the project's own Claude Code
+settings**: the owner's declaration that this project must be managed. It is read from the command line only, never from the
+hook's stdin, a transcript, a tool call or the environment, so nothing the agent says or runs can set it. Without it nothing
+changes anywhere.
+
+| Marker | `monolith.config.json` | Controlled implementation |
+|---|---|---|
+| absent | missing / `off` | allowed, ungoverned (existing behaviour) |
+| absent | `managed` | enrolled / denied on conflict (existing behaviour) |
+| absent | invalid JSON, unreadable, unknown mode | allowed with a loud "NOT governed" warning (existing behaviour) |
+| present | `managed` (even with an invalid `onEnrollmentFailure`, which falls back to `deny`) | enrolled / denied on conflict |
+| present | invalid JSON, unreadable, unknown mode, `off`, missing | **denied** |
+
+A denial names the category of the problem only (never configuration content) and the recovery: the owner fixes
+`monolith.config.json` in a terminal so it contains `{"execution": {"mode": "managed"}}` (check with `monolith hook status`,
+which exits 2 and says "REQUIRED"), or removes the marker to accept advisory mode. Reads, writes outside the worktree and
+`monolith …` diagnostics are not denied. If the hook crashes while the marker is present, the call is denied.
+
+This guards against **accidental** configuration failures in a cooperative setup. It does not resist removing the marker or
+the hook, editing the settings, or any execution path that does not pass through the hook.
 
 ## Repository-scoped hook: which `monolith` runs
 
@@ -198,8 +222,12 @@ fails closed (exit 2, with the remedy) when `$M` is missing or the build crashes
 - `dist/` is tracked and kept equal to the source by the build-integrity gate, so every worktree has the build of its own commit.
   Uncommitted edits to `src/` take effect for the hook only after `pnpm build`: the guard that governs the editor is never a
   half-edited source tree. A missing `dist/` blocks controlled writes until it is restored or rebuilt **in a terminal**.
-- It governs the hook only. The bare `monolith mission ...` commands agents run are still resolved through `PATH`; an old
-  install rewriting `state.json` can drop newer ownership fields. Keep `PATH` at a current build.
+- Agent commands: the `SessionStart` entry also appends `monolith() { node '<this worktree>/dist/cli/index.js' "$@"; }` to
+  `$CLAUDE_ENV_FILE`, so a bare `monolith mission ...` typed by the agent runs the same build (no `PATH` change, no global
+  install touched; the command text stays `monolith …`, so the hook still classifies it as governed). It takes effect from
+  the next session start (`startup`, `resume`, `clear`, `compact`) and only for the Bash tool; a terminal of yours still uses
+  your `PATH`, so there keep a current build (`type monolith` shows which one runs). An old install rewriting `state.json`
+  can drop newer ownership fields.
 - Relies on Claude Code exporting `CLAUDE_PROJECT_DIR` to hook commands (an unset variable blocks the write).
 
 ## Contract for future host adapters

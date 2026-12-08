@@ -23,7 +23,7 @@
  * Cost: one dashboard read per session start / stop, never per tool call.
  */
 import type { GovernanceReport } from '../governance/types.js';
-export declare const HOOK_USAGE = "Usage: monolith hook session-start | stop | pre-compact | pre-tool-use | status | print-config [--managed]";
+export declare const HOOK_USAGE = "Usage: monolith hook session-start | stop | pre-compact | pre-tool-use | status | print-config [--managed [--require-managed]]";
 export declare const HOST_AGENT = "claude-code";
 export declare const MAX_STDIN_BYTES: number;
 export interface HookInput {
@@ -64,7 +64,16 @@ export declare function buildExecutionLines(input: HookInput, cwd: string): Prom
  *       CONFLICT  -> deny
  *       UNAVAILABLE -> deny, or allow-with-warning when `execution.onEnrollmentFailure` is "allow"
  */
-export declare function handlePreToolUse(input: HookInput, cwd?: string): Promise<object | null>;
+export declare const REQUIRE_MANAGED_FLAG = "--require-managed";
+/**
+ * `requireManaged` is set ONLY by the `--require-managed` argument of the hook command in the project's own Claude
+ * Code settings: the owner's explicit declaration that this project must be managed. It is read from argv, never from
+ * stdin, a transcript or a tool argument. When it is set and the configuration does not say "managed" (invalid,
+ * unreadable, unknown, off or absent), controlled implementation is denied instead of ungoverned.
+ */
+export declare function handlePreToolUse(input: HookInput, cwd?: string, opts?: {
+    requireManaged?: boolean;
+}): Promise<object | null>;
 export declare function handleStop(projectRoot: string, input: HookInput, managedNote?: string | null): object | null;
 /**
  * PreCompact: text for the compaction summary. Plain stdout is the only channel Claude Code documents for it
@@ -72,6 +81,6 @@ export declare function handleStop(projectRoot: string, input: HookInput, manage
  */
 export declare function handlePreCompact(projectRoot: string, ownedIds?: string[] | null): string | null;
 /** Opt-in settings snippet. `|| true` and `command -v` keep a missing CLI from breaking the session. */
-export declare function hookConfigSnippet(managed?: boolean): string;
+export declare function hookConfigSnippet(managed?: boolean, requireManaged?: boolean): string;
 export declare function runHookCommand(args: string[], cwd?: string): Promise<number>;
 //# sourceMappingURL=index.d.ts.map

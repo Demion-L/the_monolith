@@ -35,13 +35,13 @@ import { enrollMission, currentMissions } from '../coordinatorium/enrollment.js'
 import { deriveExecutionContext, describeOwnership, resolveWorktreeRoot, type ExecutionContext } from '../coordinatorium/context.js';
 import { resolveStateLocation, stateReadTargetOf, stateWriteTargetOf } from '../coordinatorium/state-location.js';
 import { activeStoryIdentityOfActiveMd } from '../finalize/core.js';
-import { readProjectFile, resolveMonolithRoot } from '../root/index.js';
+import { readConfigFile, readProjectFile, resolveMonolithRoot } from '../root/index.js';
 import { readExecutionConfig } from '../coordinatorium/execution-config.js';
 import { listMissions } from '../coordinatorium/mission.js';
 import { classifyToolUse } from './classify.js';
 import { buildExecutionStatus } from './execution-status.js';
 
-export const HOOK_USAGE = 'Usage: monolith hook session-start | stop | pre-compact | pre-tool-use | status | print-config [--managed]';
+export const HOOK_USAGE = 'Usage: monolith hook session-start | stop | pre-compact | pre-tool-use | status | print-config [--managed [--require-managed]]';
 export const HOST_AGENT = 'claude-code';
 export const MAX_STDIN_BYTES = 256 * 1024;
 const MAX_LINES = 12;
@@ -158,10 +158,31 @@ function deny(reason: string): object {
  *       CONFLICT  -> deny
  *       UNAVAILABLE -> deny, or allow-with-warning when `execution.onEnrollmentFailure` is "allow"
  */
-export async function handlePreToolUse(input: HookInput, cwd: string = process.cwd()): Promise<object | null> {
+export const REQUIRE_MANAGED_FLAG = '--require-managed';
+
+/** Why a configuration cannot satisfy a project hook that REQUIRES managed mode. Categories only: no config content is echoed. */
+function requiredProblem(cfg: ReturnType<typeof readExecutionConfig>, configExists: boolean): string {
+  if (cfg.status === 'unreadable') return 'monolith.config.json is unreadable or is not valid JSON';
+  if (cfg.status === 'invalid') return 'monolith.config.json has an invalid or unknown execution.mode';
+  return configExists ? 'monolith.config.json sets execution.mode to "off", which contradicts the hook' : 'monolith.config.json does not enable execution.mode "managed"';
+}
+
+/**
+ * `requireManaged` is set ONLY by the `--require-managed` argument of the hook command in the project's own Claude
+ * Code settings: the owner's explicit declaration that this project must be managed. It is read from argv, never from
+ * stdin, a transcript or a tool argument. When it is set and the configuration does not say "managed" (invalid,
+ * unreadable, unknown, off or absent), controlled implementation is denied instead of ungoverned.
+ */
+export async function handlePreToolUse(input: HookInput, cwd: string = process.cwd(), opts: { requireManaged?: boolean } = {}): Promise<object | null> {
   const dir = hostDir(input, cwd);
   const root = resolveWorktreeRoot(dir);
   const cfg = readExecutionConfig(root);
+  if (opts.requireManaged === true && cfg.mode !== 'managed') {
+    const cls = classifyToolUse(input.tool_name, input.tool_input, dir, root);
+    if (cls.action !== 'implementation') return null;
+    const exists = readConfigFile(root).status !== 'absent';
+    return deny(`MONOLITH Managed Execution is REQUIRED by this project's hook, but ${requiredProblem(cfg, exists)}. This ${one(input.tool_name ?? 'tool')} call was blocked and nothing was changed. Recovery: the owner fixes monolith.config.json in a terminal so that it contains {"execution": {"mode": "managed"}} (check with \`monolith hook status\`), or removes ${REQUIRE_MANAGED_FLAG} from the project hook to accept advisory mode. Reading and \`monolith\` diagnostics still work. Tell the owner; do not work around this check.`);
+  }
   // An unknown mode governs nothing (documented, loud). A declared "managed" with a bad sibling value is still enforced.
   if (cfg.status !== 'ok' && cfg.mode !== 'managed') {
     return { systemMessage: `MONOLITH: execution mode could not be determined (${one(cfg.detail ?? '')}); this write is NOT governed by Managed Execution. Fix monolith.config.json.` };
@@ -253,7 +274,7 @@ export function handlePreCompact(projectRoot: string, ownedIds: string[] | null 
 }
 
 /** Opt-in settings snippet. `|| true` and `command -v` keep a missing CLI from breaking the session. */
-export function hookConfigSnippet(managed = false): string {
+export function hookConfigSnippet(managed = false, requireManaged = false): string {
   const cmd = (sub: string): string => `command -v monolith >/dev/null 2>&1 && monolith hook ${sub} || true`;
   const hooks: Record<string, unknown> = {
     SessionStart: [{ hooks: [{ type: 'command', command: cmd('session-start'), timeout: 20 }] }],
@@ -264,7 +285,7 @@ export function hookConfigSnippet(managed = false): string {
     // Fail closed: a missing CLI or a crashing hook must not become a silent bypass of the controlled tools.
     const strict =
       "command -v monolith >/dev/null 2>&1 || { echo 'MONOLITH Managed Execution: the monolith CLI was not found, so this write cannot be enrolled in a mission. Install it or remove this hook.' >&2; exit 2; }; " +
-      "monolith hook pre-tool-use || { echo 'MONOLITH Managed Execution: the hook failed; this write was blocked.' >&2; exit 2; }";
+      `monolith hook pre-tool-use${requireManaged ? ' ' + REQUIRE_MANAGED_FLAG : ''} || { echo 'MONOLITH Managed Execution: the hook failed; this write was blocked.' >&2; exit 2; }`;
     hooks.PreToolUse = [{ matcher: 'Write|Edit|MultiEdit|NotebookEdit|Bash', hooks: [{ type: 'command', command: strict, timeout: 30 }] }];
   }
   return JSON.stringify({ hooks }, null, 2);
@@ -285,7 +306,7 @@ async function readStdin(): Promise<string> {
 export async function runHookCommand(args: string[], cwd: string = process.cwd()): Promise<number> {
   const sub = args[0];
   if (sub === 'print-config') {
-    console.log(hookConfigSnippet(args.includes('--managed')));
+    console.log(hookConfigSnippet(args.includes('--managed'), args.includes('--managed') && args.includes(REQUIRE_MANAGED_FLAG)));
     if (args.includes('--managed')) {
       console.error('# Also set "execution": { "mode": "managed" } in monolith.config.json (the hook is a no-op until you do). Merge this snippet into .claude/settings.json yourself; nothing was written.');
     }
@@ -311,11 +332,11 @@ export async function runHookCommand(args: string[], cwd: string = process.cwd()
     const dir = hostDir(input, cwd);
     if (sub === 'pre-tool-use') {
       try {
-        const out = await handlePreToolUse(input, cwd);
+        const out = await handlePreToolUse(input, cwd, { requireManaged: args.includes(REQUIRE_MANAGED_FLAG) });
         if (out !== null) console.log(JSON.stringify(out));
       } catch (err) {
         // Fail closed for a controlled write in a managed project; never for anything else.
-        const managed = readExecutionConfig(resolveWorktreeRoot(dir)).mode === 'managed';
+        const managed = args.includes(REQUIRE_MANAGED_FLAG) || readExecutionConfig(resolveWorktreeRoot(dir)).mode === 'managed';
         console.log(JSON.stringify(managed ? deny(`MONOLITH Managed Execution: the hook failed (${one(err instanceof Error ? err.message : String(err))}); this call was blocked. Tell the owner; do not work around this check.`) : { systemMessage: 'MONOLITH hook failed safely; no action taken.' }));
       }
       return 0;

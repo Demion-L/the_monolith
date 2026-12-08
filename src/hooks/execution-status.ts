@@ -17,17 +17,20 @@ export interface ExecutionStatus {
   /** One-line honest summary for humans. */
   enforcement: 'inactive-off' | 'configured-hook-found' | 'configured-hook-not-found' | 'config-problem';
   summary: string;
+  /** The project hook carries `--require-managed`: the owner declared managed mode mandatory. */
+  requiresManaged: boolean;
 }
 
 const SETTINGS_FILES = ['.claude/settings.json', '.claude/settings.local.json'];
 const HOOK_MARK = 'monolith hook pre-tool-use';
+const REQUIRE_MARK = 'monolith hook pre-tool-use --require-managed';
 
-function settingsHasHook(text: string): boolean | null {
+function settingsHasHook(text: string, mark: string = HOOK_MARK): boolean | null {
   try {
     const parsed = JSON.parse(text) as { hooks?: { PreToolUse?: Array<{ hooks?: Array<{ command?: unknown }> }> } };
     const groups = parsed.hooks?.PreToolUse;
     if (!Array.isArray(groups)) return false;
-    return groups.some((g) => Array.isArray(g?.hooks) && g.hooks.some((h) => typeof h?.command === 'string' && h.command.includes(HOOK_MARK)));
+    return groups.some((g) => Array.isArray(g?.hooks) && g.hooks.some((h) => typeof h?.command === 'string' && h.command.includes(mark)));
   } catch {
     return null;
   }
@@ -50,8 +53,25 @@ export function findPreToolUseHook(projectRoot: string): ExecutionStatus['hook']
     : { installation: 'not-found', where: null, note: 'no PreToolUse hook found in .claude/settings.json or .claude/settings.local.json (user-level settings are not inspected)' };
 }
 
+function projectRequiresManaged(projectRoot: string): boolean {
+  for (const rel of SETTINGS_FILES) {
+    const r = readProjectFile(projectRoot, rel, { allowEmpty: true });
+    if (r.ok && settingsHasHook('content' in r ? r.content : '', REQUIRE_MARK) === true) return true;
+  }
+  return false;
+}
+
 export function buildExecutionStatus(projectRoot: string): ExecutionStatus {
   const config = readExecutionConfig(projectRoot);
+  const requiresManaged = projectRequiresManaged(projectRoot);
+  const base = buildBase(projectRoot, config);
+  if (requiresManaged && config.mode !== 'managed') {
+    return { ...base, enforcement: 'config-problem', requiresManaged, summary: `Managed Execution is REQUIRED by the project hook (--require-managed) but the configuration does not say "managed" (${config.status === 'unreadable' ? 'monolith.config.json is unreadable or invalid JSON' : config.status === 'invalid' ? 'an invalid execution value' : `mode: ${config.mode}`}); controlled implementation is DENIED until monolith.config.json is fixed.` };
+  }
+  return { ...base, requiresManaged };
+}
+
+function buildBase(projectRoot: string, config: ExecutionConfig): Omit<ExecutionStatus, 'requiresManaged'> {
   if (config.status !== 'ok' && config.mode === 'managed') {
     return { config, hook: findPreToolUseHook(projectRoot), enforcement: 'config-problem', summary: `Managed Execution is declared but the configuration has a problem (${config.detail}); the hook still enforces with onEnrollmentFailure "deny". Fix monolith.config.json.` };
   }

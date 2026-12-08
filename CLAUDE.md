@@ -72,6 +72,24 @@ Details: `AGENTS.md` → Project Brief.
 
 ---
 
+## Autonomous Development: Mission Enrollment
+
+No autonomous implementation without a traceable Mission (reading and discussion need none). `monolith mission current` shows
+this worktree's Mission; `monolith mission enroll` registers or reuses it. With Managed Execution enabled the hook enrols the first
+write and blocks a controlled write that cannot be enrolled. Never checkpoint or finish another context's Mission; take over only
+via `monolith mission handoff <id> --reason "..."`. Details: `docs/reference/managed-execution.md`.
+
+This repository runs with `execution.mode: managed` (`monolith.config.json`) and a project-scoped hook (`.claude/settings.json`).
+A denied write names its remedy: on a Story or session `CONFLICT`, finish the stale Mission (`monolith mission finish`) or hand
+it off explicitly; after a crash or restart, the same worktree reuses its Mission, so continue it. Do not disable the hook or
+edit the config to get past a denial; report it. `monolith hook status` shows whether enforcement is active.
+
+The hook runs the `monolith` found on `PATH`, and blocks writes (exit 2) when it is missing or crashes. Keep that binary at this
+repository's own build (`pnpm build`, then link it): a stale published install lacks newer ownership checks, e.g. the
+superseded-session refusal.
+
+---
+
 ## Autonomous Development: Reporting Discipline
 
 When you finish a stretch of autonomous work, your final report is a claim, not evidence. Before writing it:

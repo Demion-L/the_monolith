@@ -137,3 +137,13 @@ Prerequisites the owner must provide — none were done here:
 - Local integration: `src/transport/integration.test.ts` (real HTTP server + CLI + on-disk store, independent runtimes).
   The "ChatGPT" there is a local HTTP client; this proves the shared state, not live connectivity.
 - Manual multi-process demonstration with the built CLI: separate server process, four racing `claim` processes, server restart.
+
+## Approved-task inbox (SessionStart)
+
+At session start the Core SessionStart hook appends a short list of transport tasks that are **approved and unclaimed**
+for executor `claude-code` (at most 5 IDs and titles, `src/transport/inbox.ts`). It is read-only and derived from Durable
+State on every start: no new store, daemon or poller. It claims, approves and executes nothing; `published` (unapproved),
+`claimed`, closed and other-executor tasks are not listed. Read a task with `monolith transport get <id>`; claim only when
+the owner wants it worked on. "Approved" stays the procedural `owner.approval` observation, not cryptographic authorization.
+Limits: the hook sees only the store of the project directory it runs in (a separate worktree has its own
+`.monolith/durable/`), a session already running does not see later approvals, and a missing store lists nothing.

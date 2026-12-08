@@ -34,6 +34,7 @@ import { deriveExecutionContext, describeOwnership, resolveWorktreeRoot } from '
 import { resolveStateLocation, stateReadTargetOf, stateWriteTargetOf } from '../coordinatorium/state-location.js';
 import { activeStoryIdentityOfActiveMd } from '../finalize/core.js';
 import { readConfigFile, readProjectFile, resolveMonolithRoot } from '../root/index.js';
+import { buildInboxLines } from '../transport/inbox.js';
 import { readExecutionConfig } from '../coordinatorium/execution-config.js';
 import { listMissions } from '../coordinatorium/mission.js';
 import { classifyToolUse } from './classify.js';
@@ -359,6 +360,7 @@ export async function runHookCommand(args, cwd = process.cwd()) {
             catch {
                 extra = [];
             }
+            extra = [...extra, ...(await buildInboxLines(root))];
             console.log(JSON.stringify(handleSessionStart(root, extra)));
             return 0;
         }

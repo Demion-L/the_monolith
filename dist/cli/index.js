@@ -46,6 +46,8 @@ Commands:
               list | show | assess | packet | verify | retention.
   idea        Capture a deferred thought without leaving the current task, and
               recall it later: add | list | show. Plain Markdown files, no LLM.
+  spec        Project specification from conversational discovery: status | init |
+              propose | approve --digest <d>. A proposal is not an owner decision.
   finalize    Close a story with checked preconditions and controlled documentation
               updates: plan (read-only) | apply --approve <digest>.
   update      Bring an existing instance up to Idea Capture & Recall. Preview by
@@ -94,6 +96,9 @@ Idea usage:
   monolith idea add --title "..." (--description "..." | --description-stdin) [--context "..."] [--path <project-relative document file> ...]
   monolith idea list
   monolith idea show <id>
+
+Project specification usage:
+  monolith spec status [--json] | init | propose | approve --digest <16 hex>
 
 Finalize usage:
   monolith finalize plan  --proposal <file|-> [--json]
@@ -223,6 +228,11 @@ async function main() {
         case 'idea': {
             const { runIdeaCommand } = await import('../ideas/cli.js');
             await runIdeaCommand(args.slice(1));
+            break;
+        }
+        case 'spec': {
+            const { runSpecCommand } = await import('../spec/cli.js');
+            process.exitCode = await runSpecCommand(args.slice(1));
             break;
         }
         case 'finalize': {

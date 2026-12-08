@@ -38,6 +38,10 @@ On every session start, read in this order:
 8. `{{MONOLITH_ROOT}}/learning/injection-map.md` — load relevant lessons
 9. `{{MONOLITH_ROOT}}/protocols/cognition/cognitive-modes.md` — apply behavioral constraints
 
+10. Run `monolith spec status`. `Onboarding: OFFER` / `RESUME` means project intent is not yet established: follow
+    `{{MONOLITH_ROOT}}/skills/project-discovery/SKILL.md`. Do not implement the application before the owner has approved
+    the specification (`monolith spec approve`). `NOT_APPLICABLE`: do not start onboarding unprompted.
+
 See full sequence: `{{MONOLITH_ROOT}}/protocols/boot/boot-sequence.md`
 
 **Phase authority.** The active project phase MUST be determined exclusively from the `Active Phase` field in the `Current Focus` section of `{{MONOLITH_ROOT}}/context/maps/roadmap-index.md`. Working-memory documents MUST NOT independently define or override the active phase. If the roadmap is unavailable, report that explicitly; if no active phase is declared, do not assign one (no guessing from story or phase statuses). The current story and working context live in `{{MONOLITH_ROOT}}/memory/working/active.md`.

@@ -24,6 +24,7 @@ monolith validate   # check instance integrity (implemented, see below)
 monolith mission    # Tactical Coordinatorium: start|list|show|finish|checkpoint|checkpoints (implemented, experimental, ADR-008)
 monolith brief      # deterministic, read-only project-state summary [--max-chars N] [--strict] [--reconcile] (implemented)
 monolith idea       # capture and recall deferred ideas: add|list|show (implemented, IDEA-001A)
+monolith spec       # project specification from conversational discovery: status|init|propose|approve (implemented, experimental, SPEC-001A)
 monolith update     # bring an existing instance up to the agent entry point + Idea Capture [--apply] (implemented, DX-UPDATE-001/003)
 monolith durable    # Durable State: list|show|assess|packet|verify|retention (implemented; see below)
 monolith governance # read-only governance integrity check: governance check [--json] [--strict] (implemented; see below)
@@ -293,6 +294,18 @@ become anything.
   unattributed.
 - No LLM, network, search, reminders or automatic idea detection. Library entry:
   `import { ideas } from '@latysh-development/monolith'`.
+
+## `monolith spec`
+
+```
+monolith spec status [--json]        # state, digest, gaps, fresh/existing project, next step (read-only)
+monolith spec init                   # create the draft skeleton; never overwrites
+monolith spec propose                # mark the current text as proposed (refused while sections are missing/undiscussed)
+monolith spec approve --digest <d>   # owner: approve exactly the proposed text
+```
+
+Exit 0 on success, 1 on usage errors and refusals. Full description, states and the observed fresh-project run:
+`docs/reference/project-discovery.md`.
 
 ## `monolith finalize`
 

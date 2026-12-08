@@ -5,6 +5,25 @@ Before acting on any skill-triggering request, read the corresponding skill file
 
 ---
 
+## First contact: is the project defined yet? (check before replying)
+
+**Your first action in every session is a tool call: run `monolith spec status`** — before any reply, even to a plain
+greeting such as "hello". Do not answer first and check later.
+
+- `Onboarding: OFFER` (fresh project, no specification) or `RESUME` (a draft exists): the project's intent is not
+  established. Follow `{{MONOLITH_ROOT}}/skills/project-discovery/SKILL.md`: greet the user, say in a sentence or two what
+  MONOLITH can do here (a short conversation that becomes a written specification and a proposed phase plan, which they
+  review and approve), and open the discovery by asking what they want to build. If their first message already asks for
+  something specific, answer it, but still offer discovery. **Read the skill file before your first discovery reply**; its
+  essentials: ask at most **three** questions per turn (the most valuable ones, not a checklist); when the owner gives
+  their first substantive answer, run `monolith spec init` and record what they said in the specification file; keep
+  guesses under Assumptions and gaps under Unknowns; never state an inference as fact.
+- `NOT_APPLICABLE`: do not start onboarding unprompted.
+- **Never implement the application before the owner has approved the specification** (`monolith spec status` says
+  `APPROVED`). A `DRAFT` or `PROPOSED` specification is a proposal, not a decision.
+
+---
+
 ## Session Start (every session)
 
 Before starting any task, read in order:
@@ -33,6 +52,7 @@ When the user's request matches a trigger phrase, **read the skill file before t
 | "status", "what are we working on", "current status" | `{{MONOLITH_ROOT}}/skills/current-status/SKILL.md` |
 | "global overview", "project status", "global status" | `{{MONOLITH_ROOT}}/skills/global-status/SKILL.md` |
 | "analyze mistake", "learn from error", "self-improvement" | `{{MONOLITH_ROOT}}/skills/self-improvement/SKILL.md` |
+| "help me define this project", "what should we build", `monolith spec status` reports OFFER/RESUME | `{{MONOLITH_ROOT}}/skills/project-discovery/SKILL.md` |
 
 Full skill index: `{{MONOLITH_ROOT}}/skills/INDEX.md`
 Routing map: `{{MONOLITH_ROOT}}/context/maps/routing-map.md`

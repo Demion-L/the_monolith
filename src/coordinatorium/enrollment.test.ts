@@ -276,6 +276,11 @@ describe('execution config', () => {
     expect(readExecutionConfig(main)).toMatchObject({ mode: 'managed', onEnrollmentFailure: 'deny', status: 'ok' });
     writeFileSync(join(main, 'monolith.config.json'), JSON.stringify({ execution: { mode: 'strict' } }));
     expect(readExecutionConfig(main)).toMatchObject({ mode: 'off', status: 'invalid' });
+    // An explicit "managed" survives a bad sibling value (strict default); an unknown mode is never guessed.
+    writeFileSync(join(main, 'monolith.config.json'), JSON.stringify({ execution: { mode: 'managed', onEnrollmentFailure: 'alow' } }));
+    expect(readExecutionConfig(main)).toMatchObject({ mode: 'managed', onEnrollmentFailure: 'deny', status: 'invalid' });
+    writeFileSync(join(main, 'monolith.config.json'), JSON.stringify({ execution: { mode: 'off', onEnrollmentFailure: 'alow' } }));
+    expect(readExecutionConfig(main)).toMatchObject({ mode: 'off', status: 'invalid' });
     writeFileSync(join(main, 'monolith.config.json'), '{oops');
     expect(readExecutionConfig(main)).toMatchObject({ mode: 'off', status: 'unreadable' });
   });

@@ -5,7 +5,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "command -v monolith >/dev/null 2>&1 && monolith hook session-start || true",
+            "command": "M=\"${CLAUDE_PROJECT_DIR:-}/dist/cli/index.js\"; monolith() { node \"$M\" \"$@\"; }; [ -f \"$M\" ] && monolith hook session-start || true",
             "timeout": 20
           }
         ]
@@ -16,7 +16,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "command -v monolith >/dev/null 2>&1 && monolith hook stop || true",
+            "command": "M=\"${CLAUDE_PROJECT_DIR:-}/dist/cli/index.js\"; monolith() { node \"$M\" \"$@\"; }; [ -f \"$M\" ] && monolith hook stop || true",
             "timeout": 20
           }
         ]
@@ -27,7 +27,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "command -v monolith >/dev/null 2>&1 && monolith hook pre-compact || true",
+            "command": "M=\"${CLAUDE_PROJECT_DIR:-}/dist/cli/index.js\"; monolith() { node \"$M\" \"$@\"; }; [ -f \"$M\" ] && monolith hook pre-compact || true",
             "timeout": 20
           }
         ]
@@ -39,7 +39,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "command -v monolith >/dev/null 2>&1 || { echo 'MONOLITH Managed Execution: the monolith CLI was not found, so this write cannot be enrolled in a mission. Install it or remove this hook.' >&2; exit 2; }; monolith hook pre-tool-use || { echo 'MONOLITH Managed Execution: the hook failed; this write was blocked.' >&2; exit 2; }",
+            "command": "M=\"${CLAUDE_PROJECT_DIR:-}/dist/cli/index.js\"; monolith() { node \"$M\" \"$@\"; }; [ -f \"$M\" ] || { echo \"MONOLITH Managed Execution: $M is missing (or CLAUDE_PROJECT_DIR is unset), so this write cannot be enrolled in a mission. Run 'pnpm build' or restore dist/ in a terminal, then retry.\" >&2; exit 2; }; monolith hook pre-tool-use || { echo 'MONOLITH Managed Execution: the hook failed; this write was blocked.' >&2; exit 2; }",
             "timeout": 30
           }
         ]

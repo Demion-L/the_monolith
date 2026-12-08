@@ -84,9 +84,9 @@ A denied write names its remedy: on a Story or session `CONFLICT`, finish the st
 it off explicitly; after a crash or restart, the same worktree reuses its Mission, so continue it. Do not disable the hook or
 edit the config to get past a denial; report it. `monolith hook status` shows whether enforcement is active.
 
-The hook runs the `monolith` found on `PATH`, and blocks writes (exit 2) when it is missing or crashes. Keep that binary at this
-repository's own build (`pnpm build`, then link it): a stale published install lacks newer ownership checks, e.g. the
-superseded-session refusal.
+The hooks run this repository's own tracked build (`dist/cli/index.js` via `CLAUDE_PROJECT_DIR`), not a global install, and
+block controlled writes (exit 2) when it is missing or crashes: restore it with `pnpm build` in a terminal. Source edits reach the
+hook only after `pnpm build`. Bare `monolith ...` commands you run still use `PATH`; keep it at a current build.
 
 ---
 

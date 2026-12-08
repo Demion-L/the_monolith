@@ -179,12 +179,28 @@ tree is dirty with no owned Mission.
 - User-level (global) Claude Code settings are not inspected by `hook status`; a missing project hook is reported as
   "not found in project settings", and an agent (or user) with write access can edit the config or the settings. Since a
   managed project's own config can be edited by an enrolled agent, it is a coordination guard against accidents.
-- If `monolith.config.json` cannot be read, the mode is unknowable: the hook warns loudly and does **not** govern the write.
+- If `monolith.config.json` cannot be read (unreadable, invalid JSON) or `execution.mode` is not `off`/`managed`, the mode is unknowable: the hook warns loudly and does **not** govern the write. This is deliberate: the configuration is the only declaration of intent, and failing closed on an unreadable file would block every user who merely has a broken config. A declared `"mode": "managed"` is the exception: an invalid `onEnrollmentFailure` keeps it managed with the strict default `deny` (the problem is reported with each enrolled write and by `monolith hook status`, exit 2). `monolith hook status` and `monolith handover check` report an unknowable mode as a configuration problem. Decision pending: how to make a managed project fail closed on a corrupt config without affecting everyone else.
 
 ### Disabling safely
 
 Set `"execution": { "mode": "off" }` (or remove the key) — the hook becomes a silent no-op — and/or remove the PreToolUse
 entry from your Claude Code settings. Nothing in the Mission record needs cleaning up; existing Missions remain.
+
+## Repository-scoped hook: which `monolith` runs
+
+The generic snippet runs the `monolith` found on `PATH`, which can be an older install than the code a repository develops. A
+project that needs its own logic can run its tracked build instead, without a machine-specific path or a rebuild per call.
+MONOLITH Core does this in its `.claude/settings.json`: each command sets `M="${CLAUDE_PROJECT_DIR:-}/dist/cli/index.js"`, defines a shell function
+`monolith() { node "$M" "$@"; }` (so the text `monolith hook pre-tool-use` that `hook status` looks for stays intact), and
+fails closed (exit 2, with the remedy) when `$M` is missing or the build crashes. Session hooks (`SessionStart`, `Stop`,
+`PreCompact`) stay soft. Limits:
+
+- `dist/` is tracked and kept equal to the source by the build-integrity gate, so every worktree has the build of its own commit.
+  Uncommitted edits to `src/` take effect for the hook only after `pnpm build`: the guard that governs the editor is never a
+  half-edited source tree. A missing `dist/` blocks controlled writes until it is restored or rebuilt **in a terminal**.
+- It governs the hook only. The bare `monolith mission ...` commands agents run are still resolved through `PATH`; an old
+  install rewriting `state.json` can drop newer ownership fields. Keep `PATH` at a current build.
+- Relies on Claude Code exporting `CLAUDE_PROJECT_DIR` to hook commands (an unset variable blocks the write).
 
 ## Contract for future host adapters
 

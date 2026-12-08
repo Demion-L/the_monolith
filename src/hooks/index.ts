@@ -162,10 +162,12 @@ export async function handlePreToolUse(input: HookInput, cwd: string = process.c
   const dir = hostDir(input, cwd);
   const root = resolveWorktreeRoot(dir);
   const cfg = readExecutionConfig(root);
-  if (cfg.status !== 'ok') {
+  // An unknown mode governs nothing (documented, loud). A declared "managed" with a bad sibling value is still enforced.
+  if (cfg.status !== 'ok' && cfg.mode !== 'managed') {
     return { systemMessage: `MONOLITH: execution mode could not be determined (${one(cfg.detail ?? '')}); this write is NOT governed by Managed Execution. Fix monolith.config.json.` };
   }
   if (cfg.mode !== 'managed') return null;
+  const configNote = cfg.status !== 'ok' ? `MONOLITH: monolith.config.json has a problem (${one(cfg.detail ?? '')}); Managed Execution stays enforced with onEnrollmentFailure "deny". Fix monolith.config.json.` : null;
 
   const cls = classifyToolUse(input.tool_name, input.tool_input, dir, root);
   if (cls.action !== 'implementation') return null;
@@ -178,13 +180,14 @@ export async function handlePreToolUse(input: HookInput, cwd: string = process.c
   } catch (err) {
     result = { status: 'UNAVAILABLE' as const, missionId: null, reason: err instanceof Error ? one(`${err.name}: ${err.message}`) : 'unknown error' };
   }
+  const out = (o: object | null): object | null => (configNote === null ? o : { ...(o ?? {}), systemMessage: configNote });
   switch (result.status) {
     case 'CREATED':
-      return { hookSpecificOutput: { hookEventName: 'PreToolUse', additionalContext: `MONOLITH Managed Execution registered this implementation work as mission ${result.missionId} (owner: this worktree). Record real progress with \`monolith mission checkpoint ${result.missionId} --summary "..."\`; finish it with \`monolith mission finish\` only when the work is actually done.` } };
+      return out({ hookSpecificOutput: { hookEventName: 'PreToolUse', additionalContext: `MONOLITH Managed Execution registered this implementation work as mission ${result.missionId} (owner: this worktree). Record real progress with \`monolith mission checkpoint ${result.missionId} --summary "..."\`; finish it with \`monolith mission finish\` only when the work is actually done.` } });
     case 'REUSED':
-      return result.resumedFromSession !== undefined
+      return out(result.resumedFromSession !== undefined
         ? { hookSpecificOutput: { hookEventName: 'PreToolUse', additionalContext: `MONOLITH: resumed mission ${result.missionId} of this worktree (previous session ${one(result.resumedFromSession)}). Check its checkpoints (\`monolith mission checkpoints ${result.missionId}\`) before continuing.` } }
-        : null;
+        : null);
     case 'CONFLICT':
       return deny(`MONOLITH Managed Execution: ${sanitizeSingleLine(result.reason).slice(0, 700)} (${(result.candidates ?? []).join(', ')}). This ${one(input.tool_name ?? 'tool')} call was blocked and nothing was changed. Resolve it with \`monolith mission current\`, \`monolith mission finish\` or \`monolith mission handoff\`. ${stop}`);
     default:

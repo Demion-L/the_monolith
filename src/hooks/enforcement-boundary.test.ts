@@ -146,6 +146,18 @@ describe('where nothing is enforced (the verified gap, by design: Managed Execut
 
   });
 
+  it('an explicit managed mode with an invalid sibling value stays enforced (strict), reads still pass', async () => {
+    setExecution({ mode: 'managed', onEnrollmentFailure: 'alow' });
+    const r = host(write());
+    expect(r.exit).toBe(0);
+    expect(r.stdout).toContain('stays enforced');
+    expect(r.stdout).toContain('registered this implementation work');
+    expect(host(bash('git status'))).toMatchObject({ exit: 0, stdout: '' });
+    expect(await missions()).toHaveLength(1);
+    setExecution({ mode: 'mnaged' }); // an unknown mode is not guessed: previous documented behaviour
+    expect(host(write('b.ts')).stdout).toContain('NOT governed by Managed Execution');
+  });
+
   it('handover does not evaluate untracked implementation when mode is off; in managed mode it does', () => {
     writeFileSync(join(repo, 'edited-by-an-agent.ts'), 'x'); // dirty tree, no Mission anywhere
     setExecution(undefined);

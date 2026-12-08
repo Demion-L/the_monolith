@@ -42,6 +42,9 @@ export function findPreToolUseHook(projectRoot) {
 }
 export function buildExecutionStatus(projectRoot) {
     const config = readExecutionConfig(projectRoot);
+    if (config.status !== 'ok' && config.mode === 'managed') {
+        return { config, hook: findPreToolUseHook(projectRoot), enforcement: 'config-problem', summary: `Managed Execution is declared but the configuration has a problem (${config.detail}); the hook still enforces with onEnrollmentFailure "deny". Fix monolith.config.json.` };
+    }
     if (config.status !== 'ok') {
         return { config, hook: { installation: 'not-applicable', where: null, note: 'not checked' }, enforcement: 'config-problem', summary: `Execution mode could not be determined (${config.detail}); NOT managed until the configuration is fixed.` };
     }

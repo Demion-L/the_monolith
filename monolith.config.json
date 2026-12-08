@@ -28,5 +28,9 @@
       "planning": "default",
       "sensitive": "local"
     }
+  },
+  "execution": {
+    "mode": "managed",
+    "onEnrollmentFailure": "deny"
   }
 }

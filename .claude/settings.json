@@ -1,0 +1,49 @@
+{
+  "hooks": {
+    "SessionStart": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "M=\"${CLAUDE_PROJECT_DIR:-}/dist/cli/index.js\"; monolith() { node \"$M\" \"$@\"; }; [ -n \"$CLAUDE_ENV_FILE\" ] && node -e 'const q=(s)=>\"\\x27\"+s.replace(/\\x27/g,\"\\x27\\\\\\x27\\x27\")+\"\\x27\";require(\"fs\").appendFileSync(process.env.CLAUDE_ENV_FILE,\"monolith() { node \"+q(process.argv[1])+\" \\\"$@\\\"; }\\n\");' \"$M\"; [ -f \"$M\" ] && monolith hook session-start || true",
+            "timeout": 20
+          }
+        ]
+      }
+    ],
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "M=\"${CLAUDE_PROJECT_DIR:-}/dist/cli/index.js\"; monolith() { node \"$M\" \"$@\"; }; [ -f \"$M\" ] && monolith hook stop || true",
+            "timeout": 20
+          }
+        ]
+      }
+    ],
+    "PreCompact": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "M=\"${CLAUDE_PROJECT_DIR:-}/dist/cli/index.js\"; monolith() { node \"$M\" \"$@\"; }; [ -f \"$M\" ] && monolith hook pre-compact || true",
+            "timeout": 20
+          }
+        ]
+      }
+    ],
+    "PreToolUse": [
+      {
+        "matcher": "Write|Edit|MultiEdit|NotebookEdit|Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "M=\"${CLAUDE_PROJECT_DIR:-}/dist/cli/index.js\"; monolith() { node \"$M\" \"$@\"; }; [ -f \"$M\" ] || { echo \"MONOLITH Managed Execution: $M is missing (or CLAUDE_PROJECT_DIR is unset), so this write cannot be enrolled in a mission. Run 'pnpm build' or restore dist/ in a terminal, then retry.\" >&2; exit 2; }; monolith hook pre-tool-use --require-managed || { echo 'MONOLITH Managed Execution: the hook failed; this write was blocked.' >&2; exit 2; }",
+            "timeout": 30
+          }
+        ]
+      }
+    ]
+  }
+}

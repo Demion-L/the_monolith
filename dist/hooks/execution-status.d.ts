@@ -17,6 +17,8 @@ export interface ExecutionStatus {
     /** One-line honest summary for humans. */
     enforcement: 'inactive-off' | 'configured-hook-found' | 'configured-hook-not-found' | 'config-problem';
     summary: string;
+    /** The project hook carries `--require-managed`: the owner declared managed mode mandatory. */
+    requiresManaged: boolean;
 }
 export declare function findPreToolUseHook(projectRoot: string): ExecutionStatus['hook'];
 export declare function buildExecutionStatus(projectRoot: string): ExecutionStatus;

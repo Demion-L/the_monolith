@@ -40,6 +40,11 @@ export function readExecutionConfig(projectRoot: string): ExecutionConfig {
   const mode = o.mode ?? 'off';
   const policy = o.onEnrollmentFailure ?? 'deny';
   if (mode !== 'off' && mode !== 'managed') return { ...base, status: 'invalid', detail: `execution.mode must be "off" or "managed", got ${JSON.stringify(mode).slice(0, 40)}` };
-  if (policy !== 'deny' && policy !== 'allow') return { ...base, status: 'invalid', detail: `execution.onEnrollmentFailure must be "deny" or "allow", got ${JSON.stringify(policy).slice(0, 40)}` };
+  if (policy !== 'deny' && policy !== 'allow') {
+    const detail = `execution.onEnrollmentFailure must be "deny" or "allow", got ${JSON.stringify(policy).slice(0, 40)}`;
+    // An explicit "managed" is a declared intent that a typo in a sibling value must not turn into "off": keep it
+    // managed with the strict default and report the problem. Any other mode stays unknown (never guessed).
+    return mode === 'managed' ? { mode, onEnrollmentFailure: 'deny', status: 'invalid', detail } : { ...base, status: 'invalid', detail };
+  }
   return { mode, onEnrollmentFailure: policy, status: 'ok', detail: null };
 }

@@ -72,6 +72,29 @@ Details: `AGENTS.md` → Project Brief.
 
 ---
 
+## Autonomous Development: Mission Enrollment
+
+No autonomous implementation without a traceable Mission (reading and discussion need none). `monolith mission current` shows
+this worktree's Mission; `monolith mission enroll` registers or reuses it. With Managed Execution enabled the hook enrols the first
+write and blocks a controlled write that cannot be enrolled. Never checkpoint or finish another context's Mission; take over only
+via `monolith mission handoff <id> --reason "..."`. Details: `docs/reference/managed-execution.md`.
+
+This repository runs with `execution.mode: managed` (`monolith.config.json`) and a project-scoped hook (`.claude/settings.json`).
+A denied write names its remedy: on a Story or session `CONFLICT`, finish the stale Mission (`monolith mission finish`) or hand
+it off explicitly; after a crash or restart, the same worktree reuses its Mission, so continue it. Do not disable the hook or
+edit the config to get past a denial; report it. `monolith hook status` shows whether enforcement is active.
+
+The hooks run this repository's own tracked build (`dist/cli/index.js` via `CLAUDE_PROJECT_DIR`), not a global install, and
+the PreToolUse hook carries `--require-managed`: a broken or contradictory `monolith.config.json` denies controlled writes
+instead of disabling enforcement (reads and `monolith` commands keep working; the owner fixes the config in a terminal).
+Blocked because `dist/` is missing or crashes: run `pnpm build` in a terminal. Source edits reach the hooks only after `pnpm build`.
+
+At session start the hook defines `monolith` for your Bash commands as this worktree's own build, so `monolith mission ...`,
+`monolith governance check` and the like use compatible code; `type monolith` shows it. If it does not say "shell function",
+use `node dist/cli/index.js <args>` for the command. Reference: `docs/reference/managed-execution.md`.
+
+---
+
 ## Autonomous Development: Reporting Discipline
 
 When you finish a stretch of autonomous work, your final report is a claim, not evidence. Before writing it:

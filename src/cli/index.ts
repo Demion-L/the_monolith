@@ -43,6 +43,8 @@ Commands:
   brief       Print a deterministic, bounded summary of project state (Story,
               active Missions, latest Checkpoints, mandatory Protocols,
               accepted ADRs) — read-only, no LLM/network/ERG involved.
+  transport   Shared Agent Transport (PoC): task exchange between a planning agent
+              (MCP) and the local executor; run: monolith transport (no args) for usage.
   durable     Inspect and maintain Durable State (long-running task logs):
               list | show | assess | packet | verify | retention.
   idea        Capture a deferred thought without leaving the current task, and
@@ -236,6 +238,12 @@ async function main() {
     case 'durable': {
       const { runDurableCommand } = await import('../durable/cli.js');
       await runDurableCommand(args.slice(1));
+      break;
+    }
+
+    case 'transport': {
+      const { runTransportCommand } = await import('../transport/cli.js');
+      await runTransportCommand(args.slice(1));
       break;
     }
 

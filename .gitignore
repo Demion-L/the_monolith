@@ -1,3 +1,6 @@
 node_modules/
 tsconfig.tsbuildinfo
 package-lock.json
+
+# Shared Agent Transport / Durable State operational store (local, never committed)
+.monolith/durable/

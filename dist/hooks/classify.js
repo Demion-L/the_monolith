@@ -52,6 +52,9 @@ const GOVERNED_MONOLITH = {
     handover: true,
     hook: new Set(['status', 'print-config']),
     durable: new Set(['list', 'show', 'assess', 'packet', 'verify']),
+    // Shared Agent Transport: executor-side operations on operational state only (ownership/lease-checked). Owner and
+    // setup operations (init, approve, cancel, serve) are NOT governed, so an agent running them is enrolled.
+    transport: new Set(['info', 'publish', 'get', 'list', 'claim', 'heartbeat', 'report']),
     state: new Set(['status']),
     ui: true, // Mission Control is read-only
 };

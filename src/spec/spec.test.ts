@@ -110,7 +110,7 @@ describe('lifecycle on a real init-ed project', () => {
   it('the host agent configuration (hook install) does not make a fresh project existing', async () => {
     const d = await freshProject();
     const { mkdirSync } = await import('fs');
-    mkdirSync(join(d, '.claude'));
+    mkdirSync(join(d, '.claude'), { recursive: true }); // init already installs it for Claude Code
     writeFileSync(join(d, '.claude/settings.json'), '{}');
     expect(specStatus(d).freshness.fresh).toBe(true);
   });

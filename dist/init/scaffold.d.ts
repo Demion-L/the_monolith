@@ -8,6 +8,12 @@ export interface ScaffoldResult {
     dirsCreated: string[];
     /** Non-fatal write findings (e.g. best-effort platform). */
     warnings: WriteWarning[];
+    /**
+     * Claude Code SessionStart hook (first-contact discovery offer): 'installed' (new .claude/settings.json written),
+     * 'existing' (a .claude/settings.json or unsafe path was already there and was left untouched), or 'not-applicable'
+     * (another AI tool).
+     */
+    claudeHook: 'installed' | 'existing' | 'not-applicable';
 }
 /**
  * Preflight: compute every tracked template target path scaffoldInstance

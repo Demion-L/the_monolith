@@ -2,6 +2,7 @@
 import { readFileSync, existsSync, readdirSync, statSync } from 'fs';
 import { join, dirname, resolve, relative, basename } from 'path';
 import { fileURLToPath } from 'url';
+import { sessionStartConfigSnippet } from '../hooks/index.js';
 import { BLOCK_IDS, blockBody, placeholderFor, renderBlock } from '../managed/index.js';
 import { SafeWriteError, createFile, openParent, probeTarget, projectBoundary, resolveMonolithRootValue, } from '../root/index.js';
 const INSTRUCTION_FILE_MAP = {
@@ -154,6 +155,7 @@ export async function scaffoldInstance(targetDir, config) {
     const r = resolveMonolithRootValue(targetDir, config.monolithRoot).monolithRoot;
     const vars = buildVars({ ...config, monolithRoot: r });
     const dirsCreated = [];
+    let claudeHook = 'not-applicable';
     // `targetDir` is the project root the user pointed init at (it must exist,
     // as resolveMonolithRootValue already requires). Everything below it is checked.
     const w = { boundary: projectBoundary(targetDir), warnings: [], created: 0, templates: 0 };
@@ -190,6 +192,19 @@ export async function scaffoldInstance(targetDir, config) {
             if (existsSync(tplPath))
                 copyTemplate(w, tplPath, join(targetDir, instructionFileName), vars);
         }
+        // --- Claude Code: SessionStart hook so first contact does not depend on CLAUDE.md alone ---
+        // Created only when absent; an existing settings file (or a symlink/special file there) is never touched, and
+        // that is not an init conflict. Only SessionStart is installed: no PreToolUse, no Managed Execution.
+        if (config.aiTool === 'claude') {
+            const settings = join(targetDir, '.claude', 'settings.json');
+            if (probeTarget(w.boundary, settings).state === 'free') {
+                writeNew(w, settings, sessionStartConfigSnippet(), false);
+                claudeHook = 'installed';
+            }
+            else {
+                claudeHook = 'existing';
+            }
+        }
         // --- Empty dirs + .gitkeep ---
         createEmptyDirs(w, targetDir, r);
     }
@@ -204,5 +219,5 @@ export async function scaffoldInstance(targetDir, config) {
     dirsCreated.push(r, `${r}/memory`, `${r}/context`, `${r}/protocols`, `${r}/skills`, `${r}/governance`, `${r}/learning`, `${r}/tests`, `${r}/adr`);
     console.log(`  ✓ ${w.templates} files generated`);
     console.log(`  ✓ ${dirsCreated.length + 11} directories created`);
-    return { filesCreated: w.templates, dirsCreated, warnings: w.warnings };
+    return { filesCreated: w.templates, dirsCreated, warnings: w.warnings, claudeHook };
 }

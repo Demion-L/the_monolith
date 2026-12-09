@@ -3,6 +3,7 @@ import { readFileSync, existsSync, readdirSync, statSync } from 'fs';
 import { join, dirname, resolve, relative, basename } from 'path';
 import { fileURLToPath } from 'url';
 import type { ProjectConfig } from './types.js';
+import { sessionStartConfigSnippet } from '../hooks/index.js';
 import { BLOCK_IDS, blockBody, placeholderFor, renderBlock } from '../managed/index.js';
 import {
   SafeWriteError,
@@ -148,6 +149,12 @@ export interface ScaffoldResult {
   dirsCreated: string[];
   /** Non-fatal write findings (e.g. best-effort platform). */
   warnings: WriteWarning[];
+  /**
+   * Claude Code SessionStart hook (first-contact discovery offer): 'installed' (new .claude/settings.json written),
+   * 'existing' (a .claude/settings.json or unsafe path was already there and was left untouched), or 'not-applicable'
+   * (another AI tool).
+   */
+  claudeHook: 'installed' | 'existing' | 'not-applicable';
 }
 
 /**
@@ -211,6 +218,7 @@ export async function scaffoldInstance(
   const r = resolveMonolithRootValue(targetDir, config.monolithRoot).monolithRoot;
   const vars = buildVars({ ...config, monolithRoot: r });
   const dirsCreated: string[] = [];
+  let claudeHook: ScaffoldResult['claudeHook'] = 'not-applicable';
 
   // `targetDir` is the project root the user pointed init at (it must exist,
   // as resolveMonolithRootValue already requires). Everything below it is checked.
@@ -252,6 +260,19 @@ export async function scaffoldInstance(
       if (existsSync(tplPath)) copyTemplate(w, tplPath, join(targetDir, instructionFileName), vars);
     }
 
+    // --- Claude Code: SessionStart hook so first contact does not depend on CLAUDE.md alone ---
+    // Created only when absent; an existing settings file (or a symlink/special file there) is never touched, and
+    // that is not an init conflict. Only SessionStart is installed: no PreToolUse, no Managed Execution.
+    if (config.aiTool === 'claude') {
+      const settings = join(targetDir, '.claude', 'settings.json');
+      if (probeTarget(w.boundary, settings).state === 'free') {
+        writeNew(w, settings, sessionStartConfigSnippet(), false);
+        claudeHook = 'installed';
+      } else {
+        claudeHook = 'existing';
+      }
+    }
+
     // --- Empty dirs + .gitkeep ---
     createEmptyDirs(w, targetDir, r);
   } catch (err) {
@@ -281,5 +302,5 @@ export async function scaffoldInstance(
   console.log(`  ✓ ${w.templates} files generated`);
   console.log(`  ✓ ${dirsCreated.length + 11} directories created`);
 
-  return { filesCreated: w.templates, dirsCreated, warnings: w.warnings };
+  return { filesCreated: w.templates, dirsCreated, warnings: w.warnings, claudeHook };
 }

@@ -80,6 +80,11 @@ export declare function handleStop(projectRoot: string, input: HookInput, manage
  * (`systemMessage` is discarded). It states what MONOLITH knows; it records nothing and invents nothing.
  */
 export declare function handlePreCompact(projectRoot: string, ownedIds?: string[] | null): string | null;
+/**
+ * The SessionStart hook alone, as `monolith init` installs it for Claude Code. It only injects read-only context
+ * (including the project-discovery offer); it grants no execution privilege and does not enable Managed Execution.
+ */
+export declare function sessionStartConfigSnippet(): string;
 /** Opt-in settings snippet. `|| true` and `command -v` keep a missing CLI from breaking the session. */
 export declare function hookConfigSnippet(managed?: boolean, requireManaged?: boolean): string;
 export declare function runHookCommand(args: string[], cwd?: string): Promise<number>;

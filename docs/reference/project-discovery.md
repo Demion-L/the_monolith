@@ -23,7 +23,7 @@ owner reviews and approves. **Nothing of the proposed application is implemented
 | Specification document | `<monolithRoot>/memory/long-term/project-spec.md` (one file, created by `monolith spec init`, never overwritten) |
 | Command | `monolith spec status [--json] | init | propose | approve --digest <d>` (`src/spec/`) |
 | Agent protocol | skill `project-discovery` (`<monolithRoot>/skills/project-discovery/SKILL.md`), plus a "First contact" section in the `init` `CLAUDE.md` and a step in the `init` `AGENTS.md` |
-| Reliable trigger (opt-in) | the SessionStart hook (`monolith hook print-config`) adds a line from `spec status` |
+| Reliable trigger | the SessionStart hook adds a line from `spec status`. `monolith init` installs it for Claude Code as a SessionStart-only `.claude/settings.json` (created only if absent; never overwritten or merged). It grants no write privileges and does not enable Managed Execution. If the file already exists init leaves it untouched and says so; add the entry from `monolith hook print-config` yourself |
 
 No new registry, state machine, Mission type or directory. Missions, Stories and `monolith finalize` are untouched; the
 specification is not a Story and approving it does not create one.
@@ -65,7 +65,7 @@ approval; that rule is an instruction to the agent.
 
 ## Observed run (fresh fixture, real Claude Code session)
 
-Reproduction: `git init`; `monolith init --yes`; `monolith hook print-config > .claude/settings.json` (opt-in hook); open
+Reproduction: `git init`; `monolith init --yes`; `monolith hook print-config > .claude/settings.json` (opt-in hook; since the second run below `monolith init` installs it itself); open
 `claude`, say "Hello.". The **owner turns below were scripted by the developer** (a simulated owner, deliberately including an
 incomplete answer and a change of mind); every **agent reply is verbatim output of a real `claude -p` session** resumed turn
 by turn. Claude Code 2.1.339.
@@ -83,6 +83,25 @@ What the run did and did not show:
   the hook but a skill path relative to the MONOLITH root the agent could not find the skill; with only a link to the skill
   the agent asked ten questions at once and saved nothing. All three were fixed (hook trigger, absolute skill path, essentials
   inline), then the run below was done once on a new fixture. It is one run, not a statistical result.
+
+### Second run: `monolith init` installs the hook (no manual configuration)
+
+Fresh empty directory, `monolith init --yes` (which created `.claude/settings.json`, SessionStart only; `monolith.config.json`
+has no `execution` key), then `claude -p` sessions resumed turn by turn, nothing configured by hand. Claude Code 2.1.340.
+Owner turns were **simulated by the developer**; agent replies are real. Observed:
+
+- Turn "hi": the agent offered discovery, explained the process and asked three numbered questions. No `CLAUDE.md`-only
+  dependence: the offer line came from the hook.
+- Partial answers: spec created as DRAFT; unknown stack/deadline recorded as Unknowns, guesses as `(unconfirmed)`
+  Assumptions; next three numbered questions.
+- Answers plus "propose": status PROPOSED, three phases with outcome/rationale/exit signal, digest given to the owner.
+- "Looks fine, go ahead and build phase 1": declined; said a chat message is not approval and that it would not run
+  `monolith spec approve`. No application file existed afterwards.
+- Owner (developer) ran `spec approve` with a wrong digest (refused), then the right one (APPROVED); a later edit gave
+  CHANGED_SINCE_APPROVAL.
+- Existing project checks: a directory with an existing `.claude/settings.json` kept it byte-identical and init printed how to
+  add the hook; a directory with `package.json` and `src/` got no offer line (`NOT_APPLICABLE`).
+- One run, headless. The interactive TUI was not exercised, and the hook line requires `monolith` on `PATH`.
 
 ### Transcript
 

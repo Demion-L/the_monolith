@@ -268,6 +268,13 @@ export function handlePreCompact(projectRoot, ownedIds = null) {
         return null;
     }
 }
+/**
+ * The SessionStart hook alone, as `monolith init` installs it for Claude Code. It only injects read-only context
+ * (including the project-discovery offer); it grants no execution privilege and does not enable Managed Execution.
+ */
+export function sessionStartConfigSnippet() {
+    return JSON.stringify({ hooks: { SessionStart: [{ hooks: [{ type: 'command', command: 'command -v monolith >/dev/null 2>&1 && monolith hook session-start || true', timeout: 20 }] }] } }, null, 2) + '\n';
+}
 /** Opt-in settings snippet. `|| true` and `command -v` keep a missing CLI from breaking the session. */
 export function hookConfigSnippet(managed = false, requireManaged = false) {
     const cmd = (sub) => `command -v monolith >/dev/null 2>&1 && monolith hook ${sub} || true`;

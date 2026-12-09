@@ -91,6 +91,16 @@ export async function runInit(options: InitOptions = { targetDir: process.cwd() 
 
   console.log(`  AI tool:       ${config.aiTool} → ${instructionFile}`);
   console.log('');
+  if (result.claudeHook === 'installed') {
+    console.log('  Claude Code:   .claude/settings.json created (SessionStart hook: offers project discovery on first contact)');
+    console.log('                 It grants no write privileges and does not enable Managed Execution.');
+    console.log('');
+  } else if (result.claudeHook === 'existing') {
+    console.log('  Claude Code:   .claude/settings.json already exists (or is not a plain file) and was NOT modified.');
+    console.log('                 To get the first-contact discovery offer, add a SessionStart hook yourself:');
+    console.log('                 run `monolith hook print-config` and merge its SessionStart entry.');
+    console.log('');
+  }
   console.log('  Next steps:');
   console.log(`    1. Edit ${instructionFile} — verify skill triggers and paths`);
   console.log('    2. Edit AGENTS.md — add project description');

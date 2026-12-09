@@ -189,3 +189,39 @@ describe('modes and residue on a successful init', () => {
     expect(result.filesCreated).toBeGreaterThan(20);
   });
 });
+
+describe('Claude Code SessionStart hook installed by init (SPEC-001A first contact)', () => {
+  it('writes a SessionStart-only .claude/settings.json into a fresh project', async () => {
+    const r = await scaffoldInstance(project, CONFIG);
+    expect(r.claudeHook).toBe('installed');
+    const cfg = JSON.parse(readFileSync(join(project, '.claude', 'settings.json'), 'utf8'));
+    expect(Object.keys(cfg.hooks)).toEqual(['SessionStart']);
+    expect(cfg.hooks.SessionStart[0].hooks[0].command).toContain('monolith hook session-start');
+    // Discovery is not enforcement: init's config carries no managed-execution mode.
+    const mc = JSON.parse(readFileSync(join(project, 'monolith.config.json'), 'utf8'));
+    expect(mc.execution).toBeUndefined();
+  });
+
+  it('never touches an existing .claude/settings.json and does not treat it as a conflict', async () => {
+    mkdirSync(join(project, '.claude'));
+    writeFileSync(join(project, '.claude', 'settings.json'), '{"mine":true}\n');
+    expect(planScaffoldConflicts(project, CONFIG)).toEqual([]);
+    const r = await scaffoldInstance(project, CONFIG);
+    expect(r.claudeHook).toBe('existing');
+    expect(readFileSync(join(project, '.claude', 'settings.json'), 'utf8')).toBe('{"mine":true}\n');
+  });
+
+  it('does not write through a symlinked settings file', async () => {
+    mkdirSync(join(project, '.claude'));
+    symlinkSync(join(outside, 'x.json'), join(project, '.claude', 'settings.json'));
+    const r = await scaffoldInstance(project, CONFIG);
+    expect(r.claudeHook).toBe('existing');
+    expect(existsSync(join(outside, 'x.json'))).toBe(false);
+  });
+
+  it('installs nothing for other AI tools', async () => {
+    const r = await scaffoldInstance(project, { ...CONFIG, aiTool: 'cursor' });
+    expect(r.claudeHook).toBe('not-applicable');
+    expect(existsSync(join(project, '.claude'))).toBe(false);
+  });
+});

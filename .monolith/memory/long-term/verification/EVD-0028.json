@@ -1,0 +1,15 @@
+{
+  "schema": 1,
+  "id": "EVD-0028",
+  "storyId": "AGENT-COMM-001A",
+  "command": "npm run build",
+  "result": "pass",
+  "exitCode": 0,
+  "provenance": "OBSERVED",
+  "source": "monolith evidence run",
+  "recordedAt": "2026-12-09T11:43:56.301Z",
+  "gitHead": "6331827fc58a16a5b86e32f642ebbc3ba67f7e10",
+  "dirty": false,
+  "note": null,
+  "durationMs": 4355
+}

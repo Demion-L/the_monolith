@@ -23,6 +23,10 @@ export interface WakeItem {
     taskId: string;
     status: 'approved' | 'changes_requested';
     title: string;
+    approval?: {
+        by: string | null;
+        at: string | null;
+    };
 }
 /** Tasks for `executor` that currently warrant a notification. Read-only; any failure yields []. */
 export declare function collectWakeItems(projectDir: string, executor?: string): Promise<WakeItem[]>;

@@ -112,4 +112,14 @@ describe('safe wake-up waiter', () => {
     expect(m).not.toMatch(/\b(you must|execute it|run it now|claim it now)\b/i);
     expect(m).toContain('permission rules');
   });
+
+  it('shows the approval observation without presenting it as authentication', () => {
+    const m = renderWakeMessage([
+      { key: 'a', taskId: 'TX-1', status: 'approved', title: 'T', approval: { by: 'owner', at: '2026-01-01T00:00:00.000Z' } },
+      { key: 'b', taskId: 'TX-2', status: 'approved', title: 'U' },
+    ]);
+    expect(m).toContain('Owner Approval record in Durable State: by "owner" at 2026-01-01T00:00:00.000Z');
+    expect(m).toContain('no Owner Approval record observed');
+    expect(m).toContain('not an authenticated message from the owner');
+  });
 });

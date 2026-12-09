@@ -103,6 +103,15 @@ Owner turns were **simulated by the developer**; agent replies are real. Observe
   add the hook; a directory with `package.json` and `src/` got no offer line (`NOT_APPLICABLE`).
 - One run, headless. The interactive TUI was not exercised, and the hook line requires `monolith` on `PATH`.
 
+### Which `monolith` runs the hook
+
+The hook resolves `monolith` through `PATH`, and `--version` cannot tell a pre-SPEC-001A build from the current one. So the
+hook probes for the `spec` command: if `monolith` is missing, or the one on `PATH` has no `spec` command, it prints a
+`MONOLITH WARNING` line (which reaches the agent as context, and the agent told the owner in a real run) instead of staying
+silent; it still exits 0 because discovery is optional. Install the current package globally (`npm install -g
+@latysh-development/monolith`) or, for source development, put the repository build first on `PATH`. Managed Execution
+hooks are a different mechanism and keep their own fail-closed behaviour.
+
 ### Transcript
 
 ```text

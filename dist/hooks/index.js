@@ -273,7 +273,15 @@ export function handlePreCompact(projectRoot, ownedIds = null) {
  * (including the project-discovery offer); it grants no execution privilege and does not enable Managed Execution.
  */
 export function sessionStartConfigSnippet() {
-    return JSON.stringify({ hooks: { SessionStart: [{ hooks: [{ type: 'command', command: 'command -v monolith >/dev/null 2>&1 && monolith hook session-start || true', timeout: 20 }] }] } }, null, 2) + '\n';
+    // Optional discovery hook: it never blocks the session (always exits 0), but it must not fail silently either. The
+    // version string cannot tell a pre-SPEC-001A CLI apart, so probe for the `spec` command itself. Plain stdout from a
+    // SessionStart hook reaches the agent as context, so the owner is told. This does not touch Managed Execution hooks.
+    const command = 'if ! command -v monolith >/dev/null 2>&1; then ' +
+        'echo "MONOLITH WARNING: the monolith command is not on PATH, so project discovery and project context are unavailable. Tell the owner to install the current @latysh-development/monolith and restart."; ' +
+        'elif monolith spec status 2>&1 | grep -q "^Unknown command"; then ' +
+        'echo "MONOLITH WARNING: the monolith on PATH ($(command -v monolith)) is too old for project discovery (it has no spec command), so no discovery was offered. Tell the owner to upgrade it (npm install -g @latysh-development/monolith) or put the current build first on PATH, then restart."; ' +
+        'else monolith hook session-start; fi; true';
+    return JSON.stringify({ hooks: { SessionStart: [{ hooks: [{ type: 'command', command, timeout: 20 }] }] } }, null, 2) + '\n';
 }
 /** Opt-in settings snippet. `|| true` and `command -v` keep a missing CLI from breaking the session. */
 export function hookConfigSnippet(managed = false, requireManaged = false) {

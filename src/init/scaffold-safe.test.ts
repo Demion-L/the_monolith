@@ -196,7 +196,7 @@ describe('Claude Code SessionStart hook installed by init (SPEC-001A first conta
     expect(r.claudeHook).toBe('installed');
     const cfg = JSON.parse(readFileSync(join(project, '.claude', 'settings.json'), 'utf8'));
     expect(Object.keys(cfg.hooks)).toEqual(['SessionStart']);
-    expect(cfg.hooks.SessionStart[0].hooks[0].command).toContain('monolith hook session-start');
+    expect(cfg.hooks.SessionStart[0].hooks[0].command).toContain('monolith hook session-start'); expect(cfg.hooks.SessionStart[0].hooks[0].command).toContain('too old');
     // Discovery is not enforcement: init's config carries no managed-execution mode.
     const mc = JSON.parse(readFileSync(join(project, 'monolith.config.json'), 'utf8'));
     expect(mc.execution).toBeUndefined();

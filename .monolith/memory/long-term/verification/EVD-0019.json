@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "id": "EVD-0007",
+  "id": "EVD-0019",
   "storyId": null,
   "command": "pnpm tsc --noEmit -p tsconfig.json",
   "result": "pass",

@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "id": "EVD-0013",
+  "id": "EVD-0025",
   "storyId": null,
   "command": "npx tsc -p tsconfig.json --noEmit",
   "result": "pass",

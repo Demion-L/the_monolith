@@ -1,15 +1,15 @@
 {
   "schema": 1,
-  "id": "EVD-0014",
+  "id": "EVD-0024",
   "storyId": null,
   "command": "npx vitest run",
   "result": "pass",
   "exitCode": 0,
   "provenance": "OBSERVED",
   "source": "monolith evidence run",
-  "recordedAt": "2026-12-09T07:04:41.200Z",
-  "gitHead": "394204d6115e379bb3beb8eab1b1b5caeef8f757",
+  "recordedAt": "2026-12-09T06:43:10.052Z",
+  "gitHead": "ce92f0298c3de47639b5231df5b8514c31a16fa1",
   "dirty": false,
   "note": null,
-  "durationMs": 308804
+  "durationMs": 180267
 }

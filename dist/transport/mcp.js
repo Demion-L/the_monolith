@@ -1,9 +1,11 @@
 /**
  * Minimal MCP (JSON-RPC 2.0) surface of the Shared Agent Transport — the planning agent's side only.
  *
- * Exposes exactly five tools: publish a task, get a task, list tasks, get a report, identify the instance. There is deliberately NO tool
- * to approve, claim, report or cancel: those are the owner's and the executor's local CLI operations, so a
- * remote caller can propose work but cannot authorize or execute it.
+ * Exposes the planning agent's tools only: publish a task, get a task, list tasks, identify the instance, read reports
+ * (latest, one revision, history), read the review state, submit review feedback and accept a report. There is
+ * deliberately NO tool to approve, claim, report or cancel: those are the owner's and the executor's local CLI
+ * operations, so a remote caller can propose work and review results but cannot authorize or execute anything.
+ * Feedback is advisory within the approved task and never widens it.
  *
  * Transport-independent: `handleMcpMessage` maps one parsed JSON-RPC message to a response (or `null` for a
  * notification). Hand-written on purpose (initialize / ping / tools/list / tools/call only): no SDK dependency.
@@ -12,7 +14,7 @@ import { DurableError } from '../durable/errors.js';
 import { TransportError, assertTaskId } from './service.js';
 export const SUPPORTED_PROTOCOLS = ['2025-06-18', '2025-03-26', '2024-11-05'];
 export const SERVER_INFO = { name: 'monolith-core-agent-transport', version: '0.1.0' };
-const STATUSES = ['published', 'approved', 'claimed', 'reported', 'failed', 'cancelled'];
+const STATUSES = ['published', 'approved', 'claimed', 'reported', 'changes_requested', 'accepted', 'failed', 'cancelled'];
 export const TOOLS = [
     {
         name: 'publish_task',
@@ -32,7 +34,7 @@ export const TOOLS = [
     },
     {
         name: 'get_task',
-        description: 'Get a task by id: status (published, approved, claimed, reported, failed, cancelled), approval, claim and report.',
+        description: 'Get a task by id: status (published, approved, claimed, reported = awaiting review, changes_requested, accepted, failed, cancelled), approval, claim, latest report and review state.',
         inputSchema: { type: 'object', properties: { taskId: { type: 'string' } }, required: ['taskId'], additionalProperties: false },
         annotations: { readOnlyHint: true, openWorldHint: false },
     },
@@ -50,9 +52,47 @@ export const TOOLS = [
     },
     {
         name: 'get_report',
-        description: 'Get the executor\'s report for a task, or null while there is none. A report is a statement by the executor, not verified Evidence.',
+        description: 'Get a report of a task: the latest revision, or the one given by `revision`; null while there is none. A report is a statement by the executor, not verified Evidence. Includes the current review state.',
+        inputSchema: { type: 'object', properties: { taskId: { type: 'string' }, revision: { type: 'integer', minimum: 1 } }, required: ['taskId'], additionalProperties: false },
+        annotations: { readOnlyHint: true, openWorldHint: false },
+    },
+    {
+        name: 'get_report_history',
+        description: 'All report revisions of a task (oldest first, immutable) together with every review feedback entry and the review state.',
         inputSchema: { type: 'object', properties: { taskId: { type: 'string' } }, required: ['taskId'], additionalProperties: false },
         annotations: { readOnlyHint: true, openWorldHint: false },
+    },
+    {
+        name: 'get_review_state',
+        description: 'Current review state of a task (none, awaiting_review, changes_requested, accepted, not_reviewable), the revision under review and outstanding feedback.',
+        inputSchema: { type: 'object', properties: { taskId: { type: 'string' } }, required: ['taskId'], additionalProperties: false },
+        annotations: { readOnlyHint: true, openWorldHint: false },
+    },
+    {
+        name: 'submit_review_feedback',
+        description: 'Request changes on a report revision. Must name the LATEST revision (STALE_REVISION otherwise); write-once per revision. Feedback is advisory and applies only within the original owner-approved task: it grants no new scope, cannot reopen a cancelled or accepted task, and new objectives need separate owner authorization.',
+        inputSchema: {
+            type: 'object',
+            properties: {
+                taskId: { type: 'string' },
+                revision: { type: 'integer', minimum: 1, description: 'The report revision being reviewed.' },
+                comments: { type: 'string', maxLength: 20000, description: 'Actionable corrections within the approved task.' },
+            },
+            required: ['taskId', 'revision', 'comments'],
+            additionalProperties: false,
+        },
+        annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: false },
+    },
+    {
+        name: 'accept_report',
+        description: 'Accept a report revision (must be the latest). Acceptance finally closes the task; it cannot be undone through this interface.',
+        inputSchema: {
+            type: 'object',
+            properties: { taskId: { type: 'string' }, revision: { type: 'integer', minimum: 1 }, comments: { type: 'string', maxLength: 20000 } },
+            required: ['taskId', 'revision'],
+            additionalProperties: false,
+        },
+        annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: false },
     },
 ];
 const rpcError = (id, code, message) => ({ jsonrpc: '2.0', id, error: { code, message } });
@@ -99,8 +139,27 @@ async function callTool(svc, instanceId, name, args) {
             }
             case 'instance_info':
                 return toolText({ instanceId, server: SERVER_INFO.name });
-            case 'get_report':
-                return toolText(await svc.getReport(assertTaskId(args.taskId)));
+            case 'get_report': {
+                const rev = args.revision;
+                if (rev !== undefined && typeof rev !== 'number')
+                    return toolText({ error: 'INVALID_INPUT', message: 'revision must be an integer.' }, true);
+                return toolText(await svc.getReportRevision(assertTaskId(args.taskId), rev));
+            }
+            case 'get_report_history':
+                return toolText(await svc.reportHistory(assertTaskId(args.taskId)));
+            case 'get_review_state':
+                return toolText(await svc.getReview(assertTaskId(args.taskId)));
+            case 'submit_review_feedback':
+            case 'accept_report': {
+                if (typeof args.revision !== 'number')
+                    return toolText({ error: 'INVALID_INPUT', message: 'revision must be an integer.' }, true);
+                return toolText(await svc.submitReview(assertTaskId(args.taskId), {
+                    revision: args.revision,
+                    verdict: name === 'accept_report' ? 'accepted' : 'changes_requested',
+                    reviewer: 'chatgpt', // a label, not authentication (same as publisher)
+                    ...(typeof args.comments === 'string' ? { comments: args.comments } : {}),
+                }));
+            }
             default:
                 return toolText({ error: 'UNKNOWN_TOOL', message: 'unknown tool.' }, true);
         }

@@ -732,6 +732,28 @@ export class DurableTasks {
             };
         });
     }
+    /**
+     * Write-once observation: records `value` under `key` only if the key has never been observed, and runs the
+     * optional `guard` against the FRESH state inside the same compare-and-set append, so a precondition checked
+     * here cannot be invalidated by a concurrent writer between check and write. Never replaces a value:
+     * `created` (new), `same` (identical value already recorded: idempotent retry) or `different` (key taken;
+     * nothing written). A `guard` that throws aborts the write. A closed task refuses a new write.
+     */
+    async observeOnce(taskId, o, guard) {
+        assertNonEmpty('observation key', o.key, KEY_MAX);
+        const value = toJson(o.value, 'observation value');
+        const fingerprint = fingerprintOf(value);
+        return this.mutate(taskId, (s) => {
+            const existing = s.observations[o.key];
+            if (existing)
+                return { draft: null, result: () => (existing.fingerprint === fingerprint ? 'same' : 'different') };
+            guard?.(s);
+            return {
+                draft: draft('fact.observed', o.source ?? null, { key: o.key, fingerprint, value, source: o.source ?? null }),
+                result: () => 'created',
+            };
+        });
+    }
     // =========================================================================
     // Effects
     // =========================================================================

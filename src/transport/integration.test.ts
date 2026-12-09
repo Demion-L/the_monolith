@@ -182,10 +182,10 @@ describe('local integration: MCP over HTTP + CLI share one store', () => {
 
 describe('hook classification of the transport CLI', () => {
   it('governs executor-side operations; owner/setup operations are enrolled like any implementation', () => {
-    for (const op of ['get', 'list', 'publish', 'claim', 'heartbeat', 'report', 'info']) {
+    for (const op of ['get', 'list', 'publish', 'claim', 'heartbeat', 'report', 'reports', 'review', 'info']) {
       expect(classifyBashCommand(`monolith transport ${op} TX-1`).action).toBe('governed');
     }
-    for (const op of ['init', 'approve', 'cancel', 'serve']) {
+    for (const op of ['init', 'approve', 'feedback', 'accept', 'cancel', 'serve']) {
       expect(classifyBashCommand(`monolith transport ${op} TX-1`).action).toBe('implementation');
     }
     expect(classifyBashCommand('monolith transport').action).toBe('implementation');

@@ -20,13 +20,13 @@ export declare const TITLE_MAX = 200;
 export declare const INSTRUCTIONS_MAX = 20000;
 export declare const REPORT_SUMMARY_MAX = 3000;
 export declare const REPORT_DETAILS_MAX = 20000;
-export type TransportErrorCode = 'INVALID_INPUT' | 'NOT_A_TRANSPORT_TASK' | 'NOT_APPROVED' | 'WRONG_EXECUTOR' | 'NOT_CLAIM_OWNER' | 'ALREADY_CLOSED';
+export type TransportErrorCode = 'INVALID_INPUT' | 'NOT_A_TRANSPORT_TASK' | 'NOT_APPROVED' | 'WRONG_EXECUTOR' | 'NOT_CLAIM_OWNER' | 'ALREADY_CLOSED' | 'INVALID_REVIEW_STATE' | 'STALE_REVISION' | 'REVISION_CONFLICT';
 export declare class TransportError extends Error {
     readonly code: TransportErrorCode;
     constructor(code: TransportErrorCode, message: string);
 }
 /** Observable transport status. Derived from the durable state, never stored separately. */
-export type TransportStatus = 'published' | 'approved' | 'claimed' | 'reported' | 'failed' | 'cancelled';
+export type TransportStatus = 'published' | 'approved' | 'claimed' | 'reported' | 'changes_requested' | 'accepted' | 'failed' | 'cancelled';
 export interface PublishInput {
     /** Client-chosen stable reference. Publishing the same ref with the same content again is a no-op. */
     clientRef?: string;
@@ -57,13 +57,56 @@ export interface TaskView {
         leaseUntil: string;
         live: boolean;
     } | null;
+    /** The latest report revision (unchanged contract for existing clients). */
     report: ReportView | null;
+    review: ReviewSummary;
 }
+export interface FeedbackView {
+    /** The report revision this feedback reviews. */
+    revision: number;
+    verdict: ReviewVerdict;
+    reviewer: string;
+    comments: string;
+    createdAt: string;
+    notice: string;
+}
+export interface ReviewSummary {
+    state: ReviewState;
+    latestRevision: number;
+    /** The revision awaiting (or last given) a verdict; null while nothing was reported. */
+    underReview: number | null;
+    /** Feedback on the latest revision that the executor has not yet answered with a new revision. */
+    outstandingFeedback: FeedbackView | null;
+}
+export interface ReportInput {
+    owner: string;
+    outcome: 'completed' | 'failed';
+    summary: string;
+    details?: string;
+    gitRevisions?: string[];
+    evidenceIds?: string[];
+}
+export declare const REPORT_PREFIX = "report.";
+export declare const FEEDBACK_PREFIX = "feedback.";
+export declare const FEEDBACK_COMMENTS_MAX = 20000;
+export declare const MAX_REVISIONS = 50;
+export type ReviewState = 'none' | 'awaiting_review' | 'changes_requested' | 'accepted' | 'not_reviewable';
+export type ReviewVerdict = 'changes_requested' | 'accepted';
+/** What a review may and may not do. Shown to the executor with every feedback entry. */
+export declare const FEEDBACK_NOTICE = "Review feedback is advisory and applies only within the original approved task. It grants no new scope: new objectives, architectural changes or destructive actions need separate owner authorization.";
 export interface ReportView {
+    /** 1-based revision. Revisions are immutable once published. */
+    revision: number;
+    /** When the revision was published (legacy single reports: the task's last update). */
+    createdAt: string;
     outcome: 'completed' | 'failed';
     summary: string;
     details: string | null;
     reportedBy: string;
+    gitRevisions: string[];
+    evidenceIds: string[];
+    /** The feedback revision this report answers (the previous revision's feedback), or null for the first report. */
+    inResponseTo: number | null;
     /** Always `REPORTED`: a report is a statement. Verification is recorded separately (`monolith evidence run`). */
     evidence: 'REPORTED';
 }
@@ -122,15 +165,51 @@ export declare class TransportService {
     heartbeat(taskId: string, owner: string, leaseMs?: number): Promise<void>;
     private fenceFor;
     /**
-     * Final report by the current claim holder. It records a statement (`REPORTED`) and closes only the transport
-     * task: no Mission is touched and nothing is verified.
+     * Publishes the next report revision. Only the current claim holder can report; the first report and every report
+     * after `changes_requested` creates a NEW immutable revision (earlier ones are never touched). The task stays open
+     * for review: it is closed only by an accepted review. An identical retry of the latest revision is idempotent;
+     * a concurrent different report for the same slot is a `REVISION_CONFLICT`. A `failed` outcome ends the task as before.
+     * A report is a statement (`REPORTED`), not verification.
      */
-    report(taskId: string, opts: {
-        owner: string;
-        outcome: 'completed' | 'failed';
-        summary: string;
-        details?: string;
-    }): Promise<TaskView>;
+    report(taskId: string, opts: ReportInput): Promise<TaskView>;
+    private guarded;
+    /** All report revisions, oldest first. Legacy single-report tasks yield one entry. */
+    reportHistory(taskId: string): Promise<{
+        taskId: string;
+        status: TransportStatus;
+        reports: ReportView[];
+        feedback: FeedbackView[];
+        review: ReviewSummary;
+    }>;
+    /** One revision (default: the latest). `report` is null if there is none. */
+    getReportRevision(taskId: string, revision?: number): Promise<{
+        taskId: string;
+        status: TransportStatus;
+        report: ReportView | null;
+        review: ReviewSummary;
+    }>;
+    /** Feedback entries and the review state: what the executor reads before correcting. */
+    getReview(taskId: string): Promise<{
+        taskId: string;
+        status: TransportStatus;
+        review: ReviewSummary;
+        feedback: FeedbackView[];
+    }>;
+    /**
+     * Reviewer verdict on a report revision (planning agent via MCP, or the owner via CLI). Never authorizes anything:
+     * it needs an owner-approved, open task, targets exactly the latest revision, and cannot reopen a closed task.
+     * Identical retries are idempotent; a different verdict for an already reviewed revision is a `REVISION_CONFLICT`.
+     */
+    submitReview(taskId: string, input: {
+        revision: number;
+        verdict: ReviewVerdict;
+        reviewer: string;
+        comments?: string;
+    }): Promise<{
+        created: boolean;
+        task: TaskView;
+        feedback: FeedbackView;
+    }>;
     cancel(taskId: string, reason: string, actor: string): Promise<TaskView>;
 }
 export { ValidationError };

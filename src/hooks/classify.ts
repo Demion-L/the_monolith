@@ -71,8 +71,8 @@ const GOVERNED_MONOLITH: Record<string, ReadonlySet<string> | true> = {
   hook: new Set(['status', 'print-config']),
   durable: new Set(['list', 'show', 'assess', 'packet', 'verify']),
   // Shared Agent Transport: executor-side operations on operational state only (ownership/lease-checked). Owner and
-  // setup operations (init, approve, cancel, serve) are NOT governed, so an agent running them is enrolled.
-  transport: new Set(['info', 'publish', 'get', 'list', 'claim', 'heartbeat', 'report']),
+  // setup/reviewer operations (init, approve, feedback, accept, cancel, serve) are NOT governed, so an agent running them is enrolled.
+  transport: new Set(['info', 'publish', 'get', 'list', 'claim', 'heartbeat', 'report', 'reports', 'review']),
   state: new Set(['status']),
   ui: true, // Mission Control is read-only
 };

@@ -90,10 +90,10 @@ describe('TransportService (unit)', () => {
     expect(await code(svc.report(t1, { owner: 'claude-code-b', outcome: 'completed', summary: 's' }))).toBe('NOT_CLAIM_OWNER');
     const done = await svc.report(t1, { owner: 'claude-code-a', outcome: 'completed', summary: 'Implemented', details: 'diff stat' });
     expect(done.status).toBe('reported');
-    expect(done.report).toEqual({ outcome: 'completed', summary: 'Implemented', details: 'diff stat', reportedBy: 'claude-code-a', evidence: 'REPORTED' });
+    expect(done.report).toMatchObject({ revision: 1, outcome: 'completed', summary: 'Implemented', details: 'diff stat', reportedBy: 'claude-code-a', evidence: 'REPORTED' });
     expect((await svc.getReport(t2)).report).toBeNull(); // the other task is untouched
     expect((await svc.get(t2)).status).toBe('claimed');
-    expect(await code(svc.report(t1, { owner: 'claude-code-a', outcome: 'completed', summary: 'again' }))).toBe('ALREADY_CLOSED');
+    expect(await code(svc.report(t1, { owner: 'claude-code-a', outcome: 'completed', summary: 'again' }))).toBe('INVALID_REVIEW_STATE'); // revision 1 awaits review: no silent replacement
   });
 
   it('reports a failure and keeps it distinguishable', async () => {

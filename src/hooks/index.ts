@@ -13,6 +13,9 @@
  *   monolith hook pre-tool-use    PreToolUse (Managed Execution): when `execution.mode` is "managed", enrols the first
  *                                 implementation action in a Mission (Core `enrollMission`) and denies the controlled write
  *                                 if enrolment is impossible. Unmanaged projects: silent no-op. Reads never create a Mission.
+ *   monolith hook wait-inbox      asyncRewake waiter (opt-in, AGENT-COMM-001B): polls the durable task state read-only and exits 2
+ *                                 with a factual notice when an owner-approved task or requested changes appear for this
+ *                                 executor. A signal only: it claims, approves and authorizes nothing (`transport/wake.ts`).
  *   monolith hook status          Honest report of the execution mode and whether the hook is installed.
  *   monolith hook print-config [--managed]
  *                                 Prints the opt-in settings snippet to stdout. Writes nothing and
@@ -37,13 +40,14 @@ import { resolveStateLocation, stateReadTargetOf, stateWriteTargetOf } from '../
 import { activeStoryIdentityOfActiveMd } from '../finalize/core.js';
 import { readConfigFile, readProjectFile, resolveMonolithRoot } from '../root/index.js';
 import { buildInboxLines } from '../transport/inbox.js';
+import { runWaiter } from '../transport/wake.js';
 import { specSessionLines } from '../spec/cli.js';
 import { readExecutionConfig } from '../coordinatorium/execution-config.js';
 import { listMissions } from '../coordinatorium/mission.js';
 import { classifyToolUse } from './classify.js';
 import { buildExecutionStatus } from './execution-status.js';
 
-export const HOOK_USAGE = 'Usage: monolith hook session-start | stop | pre-compact | pre-tool-use | status | print-config [--managed [--require-managed]]';
+export const HOOK_USAGE = 'Usage: monolith hook session-start | stop | pre-compact | pre-tool-use | wait-inbox | status | print-config [--managed [--require-managed]] [--wake]';
 export const HOST_AGENT = 'claude-code';
 export const MAX_STDIN_BYTES = 256 * 1024;
 const MAX_LINES = 12;
@@ -293,13 +297,19 @@ export function sessionStartConfigSnippet(): string {
 }
 
 /** Opt-in settings snippet. `|| true` and `command -v` keep a missing CLI from breaking the session. */
-export function hookConfigSnippet(managed = false, requireManaged = false): string {
+export function hookConfigSnippet(managed = false, requireManaged = false, wake = false): string {
   const cmd = (sub: string): string => `command -v monolith >/dev/null 2>&1 && monolith hook ${sub} || true`;
   const hooks: Record<string, unknown> = {
     SessionStart: [{ hooks: [{ type: 'command', command: cmd('session-start'), timeout: 20 }] }],
     Stop: [{ hooks: [{ type: 'command', command: cmd('stop'), timeout: 20 }] }],
     PreCompact: [{ hooks: [{ type: 'command', command: cmd('pre-compact'), timeout: 20 }] }],
   };
+  if (wake) {
+    // Must NOT end in `|| true`: the waiter's exit code 2 is the wake signal. A missing CLI is silently nothing.
+    const waiter = { type: 'command', command: 'command -v monolith >/dev/null 2>&1 || exit 0; monolith hook wait-inbox', asyncRewake: true, timeout: 3600 };
+    (hooks.SessionStart as Array<{ hooks: unknown[] }>)[0]?.hooks.push(waiter);
+    (hooks.Stop as Array<{ hooks: unknown[] }>)[0]?.hooks.push(waiter); // re-arms the waiter after a wake; the per-session lock prevents duplicates
+  }
   if (managed) {
     // Fail closed: a missing CLI or a crashing hook must not become a silent bypass of the controlled tools.
     const strict =
@@ -325,7 +335,7 @@ async function readStdin(): Promise<string> {
 export async function runHookCommand(args: string[], cwd: string = process.cwd()): Promise<number> {
   const sub = args[0];
   if (sub === 'print-config') {
-    console.log(hookConfigSnippet(args.includes('--managed'), args.includes('--managed') && args.includes(REQUIRE_MANAGED_FLAG)));
+    console.log(hookConfigSnippet(args.includes('--managed'), args.includes('--managed') && args.includes(REQUIRE_MANAGED_FLAG), args.includes('--wake')));
     if (args.includes('--managed')) {
       console.error('# Also set "execution": { "mode": "managed" } in monolith.config.json (the hook is a no-op until you do). Merge this snippet into .claude/settings.json yourself; nothing was written.');
     }
@@ -339,7 +349,7 @@ export async function runHookCommand(args: string[], cwd: string = process.cwd()
     console.log(`  hook: ${st.hook.installation} — ${st.hook.note}`);
     return st.enforcement === 'configured-hook-not-found' || st.enforcement === 'config-problem' ? 2 : 0;
   }
-  if (sub !== 'session-start' && sub !== 'stop' && sub !== 'pre-compact' && sub !== 'pre-tool-use') {
+  if (sub !== 'session-start' && sub !== 'stop' && sub !== 'pre-compact' && sub !== 'pre-tool-use' && sub !== 'wait-inbox') {
     console.error(HOOK_USAGE);
     return 1;
   }
@@ -349,6 +359,11 @@ export async function runHookCommand(args: string[], cwd: string = process.cwd()
   try {
     input = parseHookInput(await readStdin());
     const dir = hostDir(input, cwd);
+    if (sub === 'wait-inbox') {
+      const r = await runWaiter({ projectDir: resolveWorktreeRoot(dir), sessionId: input.session_id ?? 'no-session' });
+      if (r.message !== undefined) console.error(r.message);
+      return r.exit;
+    }
     if (sub === 'pre-tool-use') {
       try {
         const out = await handlePreToolUse(input, cwd, { requireManaged: args.includes(REQUIRE_MANAGED_FLAG) });

@@ -12,6 +12,9 @@
  *   monolith hook pre-tool-use    PreToolUse (Managed Execution): when `execution.mode` is "managed", enrols the first
  *                                 implementation action in a Mission (Core `enrollMission`) and denies the controlled write
  *                                 if enrolment is impossible. Unmanaged projects: silent no-op. Reads never create a Mission.
+ *   monolith hook wait-inbox      asyncRewake waiter (opt-in, AGENT-COMM-001B): polls the durable task state read-only and exits 2
+ *                                 with a factual notice when an owner-approved task or requested changes appear for this
+ *                                 executor. A signal only: it claims, approves and authorizes nothing (`transport/wake.ts`).
  *   monolith hook status          Honest report of the execution mode and whether the hook is installed.
  *   monolith hook print-config [--managed]
  *                                 Prints the opt-in settings snippet to stdout. Writes nothing and
@@ -23,7 +26,7 @@
  * Cost: one dashboard read per session start / stop, never per tool call.
  */
 import type { GovernanceReport } from '../governance/types.js';
-export declare const HOOK_USAGE = "Usage: monolith hook session-start | stop | pre-compact | pre-tool-use | status | print-config [--managed [--require-managed]]";
+export declare const HOOK_USAGE = "Usage: monolith hook session-start | stop | pre-compact | pre-tool-use | wait-inbox | status | print-config [--managed [--require-managed]] [--wake]";
 export declare const HOST_AGENT = "claude-code";
 export declare const MAX_STDIN_BYTES: number;
 export interface HookInput {
@@ -86,6 +89,6 @@ export declare function handlePreCompact(projectRoot: string, ownedIds?: string[
  */
 export declare function sessionStartConfigSnippet(): string;
 /** Opt-in settings snippet. `|| true` and `command -v` keep a missing CLI from breaking the session. */
-export declare function hookConfigSnippet(managed?: boolean, requireManaged?: boolean): string;
+export declare function hookConfigSnippet(managed?: boolean, requireManaged?: boolean, wake?: boolean): string;
 export declare function runHookCommand(args: string[], cwd?: string): Promise<number>;
 //# sourceMappingURL=index.d.ts.map

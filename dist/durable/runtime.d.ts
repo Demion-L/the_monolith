@@ -379,6 +379,18 @@ export declare class DurableTasks {
         source?: string;
     }): Promise<void>;
     /**
+     * Write-once observation: records `value` under `key` only if the key has never been observed, and runs the
+     * optional `guard` against the FRESH state inside the same compare-and-set append, so a precondition checked
+     * here cannot be invalidated by a concurrent writer between check and write. Never replaces a value:
+     * `created` (new), `same` (identical value already recorded: idempotent retry) or `different` (key taken;
+     * nothing written). A `guard` that throws aborts the write. A closed task refuses a new write.
+     */
+    observeOnce(taskId: string, o: {
+        key: string;
+        value: unknown;
+        source?: string;
+    }, guard?: (s: TaskState) => void): Promise<'created' | 'same' | 'different'>;
+    /**
      * Runs `fn` at most once *as far as the log can tell*, and records what happened.
      * `key` should also be the idempotency key sent to the external system.
      *

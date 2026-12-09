@@ -30,6 +30,14 @@ export class TransportError extends Error {
         this.code = code;
     }
 }
+export const REPORT_PREFIX = 'report.';
+export const FEEDBACK_PREFIX = 'feedback.';
+export const FEEDBACK_COMMENTS_MAX = 20_000;
+export const MAX_REVISIONS = 50;
+const GIT_REV_RE = /^[0-9a-f]{7,40}$/;
+const EVIDENCE_ID_RE = /^EVD-[0-9]{4,}$/;
+/** What a review may and may not do. Shown to the executor with every feedback entry. */
+export const FEEDBACK_NOTICE = 'Review feedback is advisory and applies only within the original approved task. It grants no new scope: new objectives, architectural changes or destructive actions need separate owner authorization.';
 function str(name, v, max, required = true) {
     if (typeof v !== 'string') {
         if (!required && v === undefined)
@@ -73,6 +81,70 @@ function approvalOf(s) {
         return { approved: true, by: typeof v.by === 'string' ? v.by : null, at: typeof v.at === 'string' ? v.at : null };
     return { approved: false, by: null, at: null };
 }
+function revisionsOf(s, prefix) {
+    const out = new Map();
+    for (const [key, o] of Object.entries(s.observations)) {
+        if (!key.startsWith(prefix))
+            continue;
+        const n = Number(key.slice(prefix.length));
+        if (Number.isInteger(n) && n >= 1 && n <= MAX_REVISIONS && String(n) === key.slice(prefix.length))
+            out.set(n, o.value);
+    }
+    return out;
+}
+function strList(v) { return Array.isArray(v) ? v.filter((x) => typeof x === 'string') : []; }
+function storedReports(s) {
+    const out = [];
+    for (const [n, v] of [...revisionsOf(s, REPORT_PREFIX)].sort((x, y) => x[0] - y[0])) {
+        const r = v;
+        if (!r || typeof r.summary !== 'string')
+            continue;
+        out.push({
+            revision: n, createdAt: String(r.createdAt ?? ''), outcome: 'completed', summary: r.summary,
+            details: typeof r.details === 'string' ? r.details : null, reportedBy: String(r.reportedBy ?? ''),
+            gitRevisions: strList(r.gitRevisions), evidenceIds: strList(r.evidenceIds),
+            inResponseTo: typeof r.inResponseTo === 'number' ? r.inResponseTo : null, evidence: 'REPORTED',
+        });
+    }
+    return out;
+}
+function storedFeedback(s) {
+    const out = [];
+    for (const [n, v] of [...revisionsOf(s, FEEDBACK_PREFIX)].sort((x, y) => x[0] - y[0])) {
+        const f = v;
+        if (!f || (f.verdict !== 'changes_requested' && f.verdict !== 'accepted'))
+            continue;
+        out.push({ revision: n, verdict: f.verdict, reviewer: String(f.reviewer ?? ''), comments: String(f.comments ?? ''), createdAt: String(f.createdAt ?? ''), notice: FEEDBACK_NOTICE });
+    }
+    return out;
+}
+/** All report revisions: the versioned ones, or the single legacy report of a task closed by the pre-review transport. */
+function reportsOf(s) {
+    const versioned = storedReports(s);
+    if (versioned.length > 0)
+        return versioned;
+    if (s.status === 'completed') {
+        const r = s.result;
+        if (r && typeof r.summary === 'string') {
+            return [{ revision: 1, createdAt: s.updatedAt, outcome: 'completed', summary: r.summary, details: typeof r.details === 'string' ? r.details : null, reportedBy: String(r.reportedBy ?? ''), gitRevisions: [], evidenceIds: [], inResponseTo: null, evidence: 'REPORTED' }];
+        }
+    }
+    if (s.status === 'failed') {
+        return [{ revision: 1, createdAt: s.updatedAt, outcome: 'failed', summary: s.error ?? '', details: null, reportedBy: s.lease?.owner ?? '', gitRevisions: [], evidenceIds: [], inResponseTo: null, evidence: 'REPORTED' }];
+    }
+    return [];
+}
+function reviewOf(s) {
+    const versioned = storedReports(s);
+    if (versioned.length === 0) {
+        // A task closed by the pre-review transport keeps its single report but cannot be reviewed or reopened.
+        return { state: s.status === 'completed' || s.status === 'failed' ? 'not_reviewable' : 'none', latestRevision: reportsOf(s).length, underReview: null, outstandingFeedback: null };
+    }
+    const latest = versioned[versioned.length - 1];
+    const fb = storedFeedback(s).find((f) => f.revision === latest.revision) ?? null;
+    const state = fb === null ? 'awaiting_review' : fb.verdict === 'accepted' ? 'accepted' : 'changes_requested';
+    return { state, latestRevision: latest.revision, underReview: latest.revision, outstandingFeedback: fb && fb.verdict === 'changes_requested' ? fb : null };
+}
 function statusOf(s, now) {
     if (s.status === 'completed')
         return 'reported';
@@ -80,22 +152,30 @@ function statusOf(s, now) {
         return 'failed';
     if (s.status === 'cancelled')
         return 'cancelled';
+    const review = reviewOf(s).state;
+    if (review === 'accepted')
+        return 'accepted';
+    if (review === 'awaiting_review')
+        return 'reported';
     if (s.lease && !s.lease.released && Date.parse(s.lease.leaseUntil) > now.getTime())
         return 'claimed';
+    if (review === 'changes_requested')
+        return 'changes_requested';
     return approvalOf(s).approved ? 'approved' : 'published';
 }
 function reportOf(s) {
-    if (s.status === 'completed') {
-        const r = s.result;
-        if (r && typeof r.summary === 'string') {
-            return { outcome: 'completed', summary: r.summary, details: typeof r.details === 'string' ? r.details : null, reportedBy: String(r.reportedBy ?? ''), evidence: 'REPORTED' };
-        }
-    }
-    if (s.status === 'failed') {
-        const last = s.lease?.owner ?? '';
-        return { outcome: 'failed', summary: s.error ?? '', details: null, reportedBy: last, evidence: 'REPORTED' };
-    }
-    return null;
+    const all = reportsOf(s);
+    return all.length > 0 ? all[all.length - 1] : null;
+}
+function names(label, v, re, max = 20) {
+    if (v === undefined)
+        return [];
+    if (!Array.isArray(v) || v.length > max)
+        throw new TransportError('INVALID_INPUT', `${label} must be a list of at most ${max} entries.`);
+    for (const x of v)
+        if (typeof x !== 'string' || !re.test(x))
+            throw new TransportError('INVALID_INPUT', `${label} entry "${String(x).slice(0, 40)}" is not valid.`);
+    return [...new Set(v)];
 }
 export class TransportService {
     tasks;
@@ -128,6 +208,7 @@ export class TransportService {
                 ? { owner: lease.owner, epoch: lease.epoch, leaseUntil: lease.leaseUntil, live: Date.parse(lease.leaseUntil) > this.now().getTime() }
                 : null,
             report: reportOf(state),
+            review: reviewOf(state),
         };
     }
     /** Publishes a task. Idempotent: the same request returns the same task with `created: false`. */
@@ -205,6 +286,11 @@ export class TransportService {
             throw new TransportError('ALREADY_CLOSED', `the task is ${state.status}.`);
         if (!approvalOf(state).approved)
             throw new TransportError('NOT_APPROVED', 'the owner has not approved this task for execution.');
+        const review = reviewOf(state).state;
+        if (review === 'awaiting_review')
+            throw new TransportError('INVALID_REVIEW_STATE', 'the latest report awaits review; nothing to claim until changes are requested.');
+        if (review === 'accepted')
+            throw new TransportError('ALREADY_CLOSED', 'the task was accepted.');
         const fence = await this.tasks.claim(taskId, { owner, ...(opts.leaseMs !== undefined ? { leaseMs: opts.leaseMs } : {}) });
         return { fence, task: this.view(await this.tasks.getState(taskId), input) };
     }
@@ -222,27 +308,128 @@ export class TransportService {
         return { taskId, owner, epoch: state.lease.epoch };
     }
     /**
-     * Final report by the current claim holder. It records a statement (`REPORTED`) and closes only the transport
-     * task: no Mission is touched and nothing is verified.
+     * Publishes the next report revision. Only the current claim holder can report; the first report and every report
+     * after `changes_requested` creates a NEW immutable revision (earlier ones are never touched). The task stays open
+     * for review: it is closed only by an accepted review. An identical retry of the latest revision is idempotent;
+     * a concurrent different report for the same slot is a `REVISION_CONFLICT`. A `failed` outcome ends the task as before.
+     * A report is a statement (`REPORTED`), not verification.
      */
     async report(taskId, opts) {
         const summary = str('summary', opts.summary, REPORT_SUMMARY_MAX);
         const details = opts.details === undefined || opts.details === '' ? null : str('details', opts.details, REPORT_DETAILS_MAX);
         if (opts.outcome !== 'completed' && opts.outcome !== 'failed')
             throw new TransportError('INVALID_INPUT', 'outcome must be completed or failed.');
-        const fence = await this.fenceFor(taskId, name('owner', opts.owner));
-        try {
-            if (opts.outcome === 'completed')
-                await this.tasks.complete(fence, { outcome: 'completed', summary, details, reportedBy: fence.owner });
-            else
+        const gitRevisions = names('gitRevisions', opts.gitRevisions, GIT_REV_RE);
+        const evidenceIds = names('evidenceIds', opts.evidenceIds, EVIDENCE_ID_RE);
+        const owner = name('owner', opts.owner);
+        const { state } = await this.load(taskId);
+        if (state.status !== 'active')
+            throw new TransportError('ALREADY_CLOSED', `the task is ${state.status}.`);
+        const review = reviewOf(state);
+        if (review.state === 'accepted')
+            throw new TransportError('ALREADY_CLOSED', 'the task was accepted.');
+        if (review.state === 'awaiting_review') {
+            // Retry after a lost response (the claim was released with the first publication): the identical latest report is returned as is.
+            const last = reportOf(state);
+            if (opts.outcome === 'completed' && last.summary === summary && last.details === details && last.reportedBy === owner
+                && JSON.stringify(last.gitRevisions) === JSON.stringify(gitRevisions) && JSON.stringify(last.evidenceIds) === JSON.stringify(evidenceIds))
+                return this.get(taskId);
+            throw new TransportError('INVALID_REVIEW_STATE', `revision ${review.latestRevision} awaits review; a new revision needs requested changes.`);
+        }
+        const fence = await this.fenceFor(taskId, owner);
+        if (opts.outcome === 'failed') {
+            try {
                 await this.tasks.fail(fence, summary, { details });
+            }
+            catch (err) {
+                if (err instanceof DurableError && err.code === 'TASK_CLOSED')
+                    throw new TransportError('ALREADY_CLOSED', 'the task is closed.');
+                throw err;
+            }
+            return this.get(taskId);
+        }
+        const revision = review.latestRevision + 1;
+        if (revision > MAX_REVISIONS)
+            throw new TransportError('INVALID_REVIEW_STATE', `a task holds at most ${MAX_REVISIONS} report revisions.`);
+        const value = {
+            revision, outcome: 'completed', summary, details, reportedBy: fence.owner, gitRevisions, evidenceIds,
+            inResponseTo: review.state === 'changes_requested' ? review.latestRevision : null, createdAt: this.now().toISOString(),
+        };
+        const result = await this.guarded(taskId, REPORT_PREFIX + revision, value, 'executor-cli', (s) => {
+            // Re-checked on the fresh state inside the append: lease still ours, review state unchanged.
+            if (!s.lease || s.lease.released || s.lease.owner !== fence.owner || s.lease.epoch !== fence.epoch)
+                throw new TransportError('NOT_CLAIM_OWNER', 'the claim was lost.');
+            const now = reviewOf(s);
+            if (now.latestRevision !== review.latestRevision || (now.state !== 'none' && now.state !== 'changes_requested')) {
+                throw new TransportError('REVISION_CONFLICT', 'the review state changed concurrently.');
+            }
+        });
+        if (result === 'different')
+            throw new TransportError('REVISION_CONFLICT', `report revision ${revision} was already published with different content.`);
+        if (result === 'created')
+            await this.tasks.release(fence); // the next revision needs a fresh claim (a new fencing epoch)
+        return this.get(taskId);
+    }
+    async guarded(taskId, key, value, source, guard) {
+        try {
+            return await this.tasks.observeOnce(taskId, { key, value, source }, guard);
         }
         catch (err) {
             if (err instanceof DurableError && err.code === 'TASK_CLOSED')
-                throw new TransportError('ALREADY_CLOSED', 'the task already has a report.');
+                throw new TransportError('ALREADY_CLOSED', 'the task is closed.');
             throw err;
         }
-        return this.get(taskId);
+    }
+    /** All report revisions, oldest first. Legacy single-report tasks yield one entry. */
+    async reportHistory(taskId) {
+        const { state } = await this.load(taskId);
+        return { taskId, status: statusOf(state, this.now()), reports: reportsOf(state), feedback: storedFeedback(state), review: reviewOf(state) };
+    }
+    /** One revision (default: the latest). `report` is null if there is none. */
+    async getReportRevision(taskId, revision) {
+        const h = await this.reportHistory(taskId);
+        if (revision !== undefined && (!Number.isInteger(revision) || revision < 1))
+            throw new TransportError('INVALID_INPUT', 'revision must be a positive integer.');
+        const report = revision === undefined ? (h.reports[h.reports.length - 1] ?? null) : (h.reports.find((r) => r.revision === revision) ?? null);
+        return { taskId, status: h.status, report, review: h.review };
+    }
+    /** Feedback entries and the review state: what the executor reads before correcting. */
+    async getReview(taskId) {
+        const h = await this.reportHistory(taskId);
+        return { taskId, status: h.status, review: h.review, feedback: h.feedback };
+    }
+    /**
+     * Reviewer verdict on a report revision (planning agent via MCP, or the owner via CLI). Never authorizes anything:
+     * it needs an owner-approved, open task, targets exactly the latest revision, and cannot reopen a closed task.
+     * Identical retries are idempotent; a different verdict for an already reviewed revision is a `REVISION_CONFLICT`.
+     */
+    async submitReview(taskId, input) {
+        if (!Number.isInteger(input.revision) || input.revision < 1)
+            throw new TransportError('INVALID_INPUT', 'revision must be a positive integer.');
+        if (input.verdict !== 'changes_requested' && input.verdict !== 'accepted')
+            throw new TransportError('INVALID_INPUT', 'verdict must be changes_requested or accepted.');
+        const reviewer = name('reviewer', input.reviewer);
+        const comments = input.verdict === 'changes_requested' ? str('comments', input.comments, FEEDBACK_COMMENTS_MAX) : str('comments', input.comments, FEEDBACK_COMMENTS_MAX, false);
+        const { state } = await this.load(taskId);
+        if (state.status !== 'active')
+            throw new TransportError('ALREADY_CLOSED', `the task is ${state.status}.`);
+        if (!approvalOf(state).approved)
+            throw new TransportError('NOT_APPROVED', 'the owner has not approved this task.');
+        const check = (s) => {
+            const r = reviewOf(s);
+            if (r.state === 'none' || r.state === 'not_reviewable')
+                throw new TransportError('INVALID_REVIEW_STATE', 'the task has no reviewable report.');
+            if (input.revision !== r.latestRevision)
+                throw new TransportError('STALE_REVISION', `revision ${input.revision} is not the latest (${r.latestRevision}).`);
+        };
+        check(state);
+        const value = { revision: input.revision, verdict: input.verdict, reviewer, comments, createdAt: this.now().toISOString() };
+        const result = await this.guarded(taskId, FEEDBACK_PREFIX + input.revision, value, 'reviewer', check);
+        if (result === 'different')
+            throw new TransportError('REVISION_CONFLICT', `revision ${input.revision} already has different feedback; feedback is write-once.`);
+        const task = await this.get(taskId);
+        const feedback = storedFeedback((await this.load(taskId)).state).find((f) => f.revision === input.revision);
+        return { created: result === 'created', task, feedback };
     }
     async cancel(taskId, reason, actor) {
         await this.load(taskId);

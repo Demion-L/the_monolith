@@ -10,7 +10,12 @@
  *   monolith transport approve <taskId> [--by NAME]           OWNER decision: allows the task to be claimed
  *   monolith transport claim <taskId> [--executor E] [--owner O] [--lease-minutes N]
  *   monolith transport heartbeat <taskId> --owner O [--lease-minutes N]
- *   monolith transport report <taskId> --owner O --outcome completed|failed --summary S [--details D | --details-stdin]
+ *   monolith transport report <taskId> --owner O --outcome completed|failed --summary S [--details D | --details-stdin] [--git-rev SHA ...] [--evidence EVD-NNNN ...]
+ *                                                             publishes the next immutable report revision (after requested changes: a new claim first)
+ *   monolith transport reports <taskId> [--revision N]        report history (or one revision) with feedback and review state
+ *   monolith transport review <taskId>                        review state + feedback (what the executor reads before correcting)
+ *   monolith transport feedback <taskId> --revision N --comments C [--by NAME]   request changes (reviewer/owner)
+ *   monolith transport accept <taskId> --revision N [--comments C] [--by NAME]   accept the latest revision: closes the task
  *   monolith transport cancel <taskId> --reason R [--by NAME]
  *   monolith transport serve [--port N] [--allow-host H ...]  MCP over HTTP on 127.0.0.1 (token: MONOLITH_TRANSPORT_TOKEN)
  *
@@ -27,7 +32,7 @@ import { resolveMonolithRoot } from '../root/index.js';
 import { TransportError, TransportService } from './service.js';
 import { transportProjectDir } from './store-location.js';
 import { createTransportServer, instanceIdOf } from './server.js';
-const STATUSES = ['published', 'approved', 'claimed', 'reported', 'failed', 'cancelled'];
+const STATUSES = ['published', 'approved', 'claimed', 'reported', 'changes_requested', 'accepted', 'failed', 'cancelled'];
 function flag(args, name) {
     const i = args.indexOf(name);
     return i >= 0 ? args[i + 1] : undefined;
@@ -51,7 +56,7 @@ export async function runTransport(args, io) {
     const stdin = io.readStdin ?? (() => readFileSync(0, 'utf8'));
     try {
         if (sub === undefined)
-            throw new Usage('init | info | publish | get | list | approve | claim | heartbeat | report | cancel | serve');
+            throw new Usage('init | info | publish | get | list | approve | claim | heartbeat | report | reports | review | feedback | accept | cancel | serve');
         if (sub === 'init') {
             json({ store: initializeDurable(project), instanceId: instanceIdOf(resolveMonolithRoot(project).projectRoot) });
             return 0;
@@ -118,7 +123,34 @@ export async function runTransport(args, io) {
                 if (!owner || !summary || (outcome !== 'completed' && outcome !== 'failed'))
                     throw new Usage('report <taskId> --owner O --outcome completed|failed --summary S [--details D | --details-stdin]');
                 const details = rest.includes('--details-stdin') ? stdin() : flag(rest, '--details');
-                json(await svc.report(needId(), { owner, outcome, summary, ...(details !== undefined ? { details } : {}) }));
+                const gitRevisions = flags(rest, '--git-rev');
+                const evidenceIds = flags(rest, '--evidence');
+                json(await svc.report(needId(), {
+                    owner, outcome, summary,
+                    ...(details !== undefined ? { details } : {}),
+                    ...(gitRevisions.length ? { gitRevisions } : {}),
+                    ...(evidenceIds.length ? { evidenceIds } : {}),
+                }));
+                return 0;
+            }
+            case 'reports': {
+                const rev = flag(rest, '--revision');
+                json(rev === undefined ? await svc.reportHistory(needId()) : await svc.getReportRevision(needId(), Number(rev)));
+                return 0;
+            }
+            case 'review':
+                json(await svc.getReview(needId()));
+                return 0;
+            case 'feedback':
+            case 'accept': {
+                const rev = flag(rest, '--revision');
+                const comments = flag(rest, '--comments');
+                if (rev === undefined || (sub === 'feedback' && !comments))
+                    throw new Usage(sub === 'feedback' ? 'feedback <taskId> --revision N --comments C [--by NAME]' : 'accept <taskId> --revision N [--comments C] [--by NAME]');
+                json(await svc.submitReview(needId(), {
+                    revision: Number(rev), verdict: sub === 'feedback' ? 'changes_requested' : 'accepted',
+                    reviewer: flag(rest, '--by') ?? 'owner', ...(comments !== undefined ? { comments } : {}),
+                }));
                 return 0;
             }
             case 'cancel': {
@@ -151,7 +183,7 @@ export async function runTransport(args, io) {
                 return 0;
             }
             default:
-                throw new Usage('init | info | publish | get | list | approve | claim | heartbeat | report | cancel | serve');
+                throw new Usage('init | info | publish | get | list | approve | claim | heartbeat | report | reports | review | feedback | accept | cancel | serve');
         }
     }
     catch (err) {

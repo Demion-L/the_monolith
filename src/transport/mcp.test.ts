@@ -19,7 +19,7 @@ describe('MCP surface (unit)', () => {
     expect(await handleMcpMessage(s, 'inst', { jsonrpc: '2.0', id: 2, method: 'ping' })).toMatchObject({ result: {} });
     expect(await handleMcpMessage(s, 'inst', { jsonrpc: '2.0', method: 'notifications/initialized' })).toBeNull();
     const names = TOOLS.map((t) => t.name).sort();
-    expect(names).toEqual(['get_report', 'get_task', 'instance_info', 'list_tasks', 'publish_task']);
+    expect(names).toEqual(['accept_report', 'get_report', 'get_report_history', 'get_review_state', 'get_task', 'instance_info', 'list_tasks', 'publish_task', 'submit_review_feedback']);
     for (const forbidden of ['approve', 'claim', 'report_task', 'cancel', 'complete']) expect(names.some((n) => n.includes(forbidden))).toBe(false);
   });
 

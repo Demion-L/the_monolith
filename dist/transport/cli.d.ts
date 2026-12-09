@@ -9,7 +9,12 @@
  *   monolith transport approve <taskId> [--by NAME]           OWNER decision: allows the task to be claimed
  *   monolith transport claim <taskId> [--executor E] [--owner O] [--lease-minutes N]
  *   monolith transport heartbeat <taskId> --owner O [--lease-minutes N]
- *   monolith transport report <taskId> --owner O --outcome completed|failed --summary S [--details D | --details-stdin]
+ *   monolith transport report <taskId> --owner O --outcome completed|failed --summary S [--details D | --details-stdin] [--git-rev SHA ...] [--evidence EVD-NNNN ...]
+ *                                                             publishes the next immutable report revision (after requested changes: a new claim first)
+ *   monolith transport reports <taskId> [--revision N]        report history (or one revision) with feedback and review state
+ *   monolith transport review <taskId>                        review state + feedback (what the executor reads before correcting)
+ *   monolith transport feedback <taskId> --revision N --comments C [--by NAME]   request changes (reviewer/owner)
+ *   monolith transport accept <taskId> --revision N [--comments C] [--by NAME]   accept the latest revision: closes the task
  *   monolith transport cancel <taskId> --reason R [--by NAME]
  *   monolith transport serve [--port N] [--allow-host H ...]  MCP over HTTP on 127.0.0.1 (token: MONOLITH_TRANSPORT_TOKEN)
  *

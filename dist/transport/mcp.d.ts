@@ -1,9 +1,11 @@
 /**
  * Minimal MCP (JSON-RPC 2.0) surface of the Shared Agent Transport — the planning agent's side only.
  *
- * Exposes exactly five tools: publish a task, get a task, list tasks, get a report, identify the instance. There is deliberately NO tool
- * to approve, claim, report or cancel: those are the owner's and the executor's local CLI operations, so a
- * remote caller can propose work but cannot authorize or execute it.
+ * Exposes the planning agent's tools only: publish a task, get a task, list tasks, identify the instance, read reports
+ * (latest, one revision, history), read the review state, submit review feedback and accept a report. There is
+ * deliberately NO tool to approve, claim, report or cancel: those are the owner's and the executor's local CLI
+ * operations, so a remote caller can propose work and review results but cannot authorize or execute anything.
+ * Feedback is advisory within the approved task and never widens it.
  *
  * Transport-independent: `handleMcpMessage` maps one parsed JSON-RPC message to a response (or `null` for a
  * notification). Hand-written on purpose (initialize / ping / tools/list / tools/call only): no SDK dependency.
@@ -61,7 +63,7 @@ export declare const TOOLS: readonly [{
     };
 }, {
     readonly name: "get_task";
-    readonly description: "Get a task by id: status (published, approved, claimed, reported, failed, cancelled), approval, claim and report.";
+    readonly description: "Get a task by id: status (published, approved, claimed, reported = awaiting review, changes_requested, accepted, failed, cancelled), approval, claim, latest report and review state.";
     readonly inputSchema: {
         readonly type: "object";
         readonly properties: {
@@ -107,7 +109,28 @@ export declare const TOOLS: readonly [{
     };
 }, {
     readonly name: "get_report";
-    readonly description: "Get the executor's report for a task, or null while there is none. A report is a statement by the executor, not verified Evidence.";
+    readonly description: "Get a report of a task: the latest revision, or the one given by `revision`; null while there is none. A report is a statement by the executor, not verified Evidence. Includes the current review state.";
+    readonly inputSchema: {
+        readonly type: "object";
+        readonly properties: {
+            readonly taskId: {
+                readonly type: "string";
+            };
+            readonly revision: {
+                readonly type: "integer";
+                readonly minimum: 1;
+            };
+        };
+        readonly required: readonly ["taskId"];
+        readonly additionalProperties: false;
+    };
+    readonly annotations: {
+        readonly readOnlyHint: true;
+        readonly openWorldHint: false;
+    };
+}, {
+    readonly name: "get_report_history";
+    readonly description: "All report revisions of a task (oldest first, immutable) together with every review feedback entry and the review state.";
     readonly inputSchema: {
         readonly type: "object";
         readonly properties: {
@@ -120,6 +143,79 @@ export declare const TOOLS: readonly [{
     };
     readonly annotations: {
         readonly readOnlyHint: true;
+        readonly openWorldHint: false;
+    };
+}, {
+    readonly name: "get_review_state";
+    readonly description: "Current review state of a task (none, awaiting_review, changes_requested, accepted, not_reviewable), the revision under review and outstanding feedback.";
+    readonly inputSchema: {
+        readonly type: "object";
+        readonly properties: {
+            readonly taskId: {
+                readonly type: "string";
+            };
+        };
+        readonly required: readonly ["taskId"];
+        readonly additionalProperties: false;
+    };
+    readonly annotations: {
+        readonly readOnlyHint: true;
+        readonly openWorldHint: false;
+    };
+}, {
+    readonly name: "submit_review_feedback";
+    readonly description: "Request changes on a report revision. Must name the LATEST revision (STALE_REVISION otherwise); write-once per revision. Feedback is advisory and applies only within the original owner-approved task: it grants no new scope, cannot reopen a cancelled or accepted task, and new objectives need separate owner authorization.";
+    readonly inputSchema: {
+        readonly type: "object";
+        readonly properties: {
+            readonly taskId: {
+                readonly type: "string";
+            };
+            readonly revision: {
+                readonly type: "integer";
+                readonly minimum: 1;
+                readonly description: "The report revision being reviewed.";
+            };
+            readonly comments: {
+                readonly type: "string";
+                readonly maxLength: 20000;
+                readonly description: "Actionable corrections within the approved task.";
+            };
+        };
+        readonly required: readonly ["taskId", "revision", "comments"];
+        readonly additionalProperties: false;
+    };
+    readonly annotations: {
+        readonly readOnlyHint: false;
+        readonly destructiveHint: false;
+        readonly idempotentHint: true;
+        readonly openWorldHint: false;
+    };
+}, {
+    readonly name: "accept_report";
+    readonly description: "Accept a report revision (must be the latest). Acceptance finally closes the task; it cannot be undone through this interface.";
+    readonly inputSchema: {
+        readonly type: "object";
+        readonly properties: {
+            readonly taskId: {
+                readonly type: "string";
+            };
+            readonly revision: {
+                readonly type: "integer";
+                readonly minimum: 1;
+            };
+            readonly comments: {
+                readonly type: "string";
+                readonly maxLength: 20000;
+            };
+        };
+        readonly required: readonly ["taskId", "revision"];
+        readonly additionalProperties: false;
+    };
+    readonly annotations: {
+        readonly readOnlyHint: false;
+        readonly destructiveHint: false;
+        readonly idempotentHint: true;
         readonly openWorldHint: false;
     };
 }];

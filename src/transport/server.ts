@@ -17,6 +17,7 @@ import type { IncomingMessage, Server, ServerResponse } from 'http';
 import { createHash, timingSafeEqual } from 'crypto';
 import { handleMcpMessage } from './mcp.js';
 import type { TransportService } from './service.js';
+import type { ProjectInspector } from './inspect.js';
 
 export const MCP_PATH = '/mcp';
 export const MAX_BODY_BYTES = 128 * 1024;
@@ -27,6 +28,8 @@ export interface TransportServerOptions {
   /** Shared secret the caller must present as a bearer token. At least 24 characters. */
   token: string;
   instanceId: string;
+  /** Read-only project self-inspection (optional; the inspection tools answer INSPECTION_UNAVAILABLE without it). */
+  inspector?: ProjectInspector;
   /** Extra Host header values accepted (e.g. a tunnel hostname). Loopback names are always accepted. */
   allowedHosts?: string[];
   log?: (line: string) => void;
@@ -105,7 +108,7 @@ export function createTransportServer(opts: TransportServerOptions): { server: S
           return (send(res, 400, { jsonrpc: '2.0', id: null, error: { code: -32700, message: 'Parse error' } }), done(400));
         }
         if (Array.isArray(msg)) return (send(res, 400, { jsonrpc: '2.0', id: null, error: { code: -32600, message: 'Batch requests are not supported' } }), done(400));
-        const out = await handleMcpMessage(opts.service, opts.instanceId, msg);
+        const out = await handleMcpMessage(opts.service, opts.instanceId, msg, opts.inspector);
         if (out === null) {
           res.writeHead(202, { 'Cache-Control': 'no-store' });
           res.end();

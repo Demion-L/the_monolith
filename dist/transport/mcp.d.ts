@@ -1,6 +1,7 @@
 /**
  * Minimal MCP (JSON-RPC 2.0) surface of the Shared Agent Transport — the planning agent's side only.
  *
+ * Also exposes read-only project self-inspection tools (see `inspect.ts`; MONOLITH-SELF-001).
  * Exposes the planning agent's tools only: publish a task, get a task, list tasks, identify the instance, read reports
  * (latest, one revision, history), read the review state, submit review feedback and accept a report. There is
  * deliberately NO tool to approve, claim, report or cancel: those are the owner's and the executor's local CLI
@@ -12,6 +13,7 @@
  */
 import { TransportService } from './service.js';
 import type { TransportStatus } from './service.js';
+import type { ProjectInspector } from './inspect.js';
 export declare const SUPPORTED_PROTOCOLS: readonly ["2025-06-18", "2025-03-26", "2024-11-05"];
 export declare const SERVER_INFO: {
     name: string;
@@ -218,8 +220,152 @@ export declare const TOOLS: readonly [{
         readonly idempotentHint: true;
         readonly openWorldHint: false;
     };
+}, {
+    readonly name: "get_project_status";
+    readonly description: "Read-only project status of MONOLITH itself: name, current story excerpt, active Missions, counts, governance result and ERROR-level blockers, observation time.";
+    readonly inputSchema: {
+        readonly type: "object";
+        readonly properties: {};
+        readonly additionalProperties: false;
+    };
+    readonly annotations: {
+        readonly readOnlyHint: true;
+        readonly openWorldHint: false;
+    };
+}, {
+    readonly name: "list_stories";
+    readonly description: "List Stories declared in story-index.md (compact: id, title, REPORTED status, linked Missions, source path). Optional status substring filter and limit (default 50, max 100).";
+    readonly inputSchema: {
+        readonly type: "object";
+        readonly properties: {
+            readonly status: {
+                readonly type: "string";
+                readonly maxLength: 80;
+            };
+            readonly limit: {
+                readonly type: "integer";
+                readonly minimum: 1;
+                readonly maximum: 100;
+            };
+        };
+        readonly additionalProperties: false;
+    };
+    readonly annotations: {
+        readonly readOnlyHint: true;
+        readonly openWorldHint: false;
+    };
+}, {
+    readonly name: "get_story";
+    readonly description: "Get one Story by id: title, lifecycle state, description (the story-index section, bounded), explicitly labelled Acceptance Criteria / Dependencies / References (null when not recorded; never generated), source path and version.";
+    readonly inputSchema: {
+        readonly type: "object";
+        readonly properties: {
+            readonly id: {
+                readonly type: "string";
+                readonly maxLength: 64;
+            };
+        };
+        readonly required: readonly ["id"];
+        readonly additionalProperties: false;
+    };
+    readonly annotations: {
+        readonly readOnlyHint: true;
+        readonly openWorldHint: false;
+    };
+}, {
+    readonly name: "list_adrs";
+    readonly description: "List ADRs (id, title, status, path, supersedes). Does not load ADR content.";
+    readonly inputSchema: {
+        readonly type: "object";
+        readonly properties: {
+            readonly limit: {
+                readonly type: "integer";
+                readonly minimum: 1;
+                readonly maximum: 100;
+            };
+        };
+        readonly additionalProperties: false;
+    };
+    readonly annotations: {
+        readonly readOnlyHint: true;
+        readonly openWorldHint: false;
+    };
+}, {
+    readonly name: "get_adr";
+    readonly description: "Get one ADR by id (e.g. ADR-020): content (bounded; truncated flag and total size), source path and a content version hash.";
+    readonly inputSchema: {
+        readonly type: "object";
+        readonly properties: {
+            readonly id: {
+                readonly type: "string";
+                readonly maxLength: 16;
+            };
+        };
+        readonly required: readonly ["id"];
+        readonly additionalProperties: false;
+    };
+    readonly annotations: {
+        readonly readOnlyHint: true;
+        readonly openWorldHint: false;
+    };
+}, {
+    readonly name: "list_evidence";
+    readonly description: "List Evidence records, newest first (id, story, claim, result, provenance, path). provenance REPORTED is an agent statement, not independent verification. Optional filters: result, storyId.";
+    readonly inputSchema: {
+        readonly type: "object";
+        readonly properties: {
+            readonly result: {
+                readonly type: "string";
+                readonly maxLength: 16;
+            };
+            readonly storyId: {
+                readonly type: "string";
+                readonly maxLength: 64;
+            };
+            readonly limit: {
+                readonly type: "integer";
+                readonly minimum: 1;
+                readonly maximum: 100;
+            };
+        };
+        readonly additionalProperties: false;
+    };
+    readonly annotations: {
+        readonly readOnlyHint: true;
+        readonly openWorldHint: false;
+    };
+}, {
+    readonly name: "get_evidence";
+    readonly description: "Get one Evidence record by id (EVD-NNNN), including its note. Negative results are shown as recorded.";
+    readonly inputSchema: {
+        readonly type: "object";
+        readonly properties: {
+            readonly id: {
+                readonly type: "string";
+                readonly maxLength: 16;
+            };
+        };
+        readonly required: readonly ["id"];
+        readonly additionalProperties: false;
+    };
+    readonly annotations: {
+        readonly readOnlyHint: true;
+        readonly openWorldHint: false;
+    };
+}, {
+    readonly name: "get_git_state";
+    readonly description: "Fixed read-only Git summary: branch, HEAD sha, aggregate change counts (no file names), upstream ahead/behind, worktrees (names only), local branches.";
+    readonly inputSchema: {
+        readonly type: "object";
+        readonly properties: {};
+        readonly additionalProperties: false;
+    };
+    readonly annotations: {
+        readonly readOnlyHint: true;
+        readonly openWorldHint: false;
+    };
 }];
 /** One JSON-RPC message in, one response out; `null` for a notification (no response is sent). */
-export declare function handleMcpMessage(svc: TransportService, instanceId: string, msg: unknown): Promise<RpcResponse | null>;
+export declare function handleMcpMessage(svc: TransportService, instanceId: string, msg: unknown, inspector?: ProjectInspector): Promise<RpcResponse | null>;
 export {};
 //# sourceMappingURL=mcp.d.ts.map

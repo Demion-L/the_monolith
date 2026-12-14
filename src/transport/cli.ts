@@ -34,6 +34,7 @@ import { TransportError, TransportService } from './service.js';
 import type { TransportStatus } from './service.js';
 import { transportProjectDir } from './store-location.js';
 import { createTransportServer, instanceIdOf } from './server.js';
+import { ProjectInspector } from './inspect.js';
 
 export interface TransportIo {
   cwd: string;
@@ -173,7 +174,7 @@ export async function runTransport(args: string[], io: TransportIo): Promise<num
         const port = Number(flag(rest, '--port') ?? 8787);
         if (!Number.isInteger(port) || port < 0 || port > 65535) throw new Usage('serve [--port N] [--allow-host H ...]');
         const { server, listen } = createTransportServer({
-          service: svc, token, instanceId, allowedHosts: flags(rest, '--allow-host'), log: (l) => io.err(l),
+          service: svc, token, instanceId, inspector: new ProjectInspector(root.projectRoot), allowedHosts: flags(rest, '--allow-host'), log: (l) => io.err(l),
         });
         const bound = await listen(port);
         io.out(JSON.stringify({ listening: `http://127.0.0.1:${bound}/mcp`, instanceId, ...(given ? {} : { token }) }));

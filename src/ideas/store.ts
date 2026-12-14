@@ -21,7 +21,8 @@
  * reservations of ideas that no longer have a file.
  */
 
-import { lstatSync, readdirSync } from 'fs';
+import { createHash } from 'crypto';
+import { lstatSync, readdirSync, unlinkSync } from 'fs';
 import { join } from 'path';
 import {
   RootContainmentError,
@@ -43,9 +44,12 @@ import { IDEA_LIMITS, IdeaError, type Idea, type IdeaEntry, type NewIdea, type N
 
 const IDEAS_REL = 'memory/long-term/ideas';
 const IDS_DIR = '.ids';
+const OPS_DIR = '.ops';
 const MARKER_RE = /^(IDEA-\d{3,9})$/;
 const MAX_IDEA_NUMBER = 999_999_999;
 const MAX_ALLOCATION_ATTEMPTS = 64;
+const CLAIM_WAIT_STEPS = 100;
+const CLAIM_WAIT_MS = 20;
 
 export interface IdeaStore {
   projectRoot: string;
@@ -177,14 +181,17 @@ export function addIdea(store: IdeaStore, input: NewIdea, opts: AddIdeaOptions =
   }
 
   // Idempotency (TODO): the same operationId with the same content returns the stored record; with different content it is refused.
-  // Single writer assumed: two processes racing on one NEW operationId can both pass this check (documented limit).
-  if (input.todo !== undefined) {
+  const existing = (): AddIdeaResult | null => {
+    if (input.todo === undefined) return null;
     for (const e of listIdeas(store)) {
       if (!e.ok || e.idea.todo?.operationId !== input.todo.operationId) continue;
       if (!sameContent(e.idea, input)) throw new IdeaError('IDEA_CONFLICT', `operationId "${input.todo.operationId}" already registered ${e.idea.id} with different content; nothing was written.`);
       return { idea: e.idea, path: join(store.dirAbs, ideaFileName(e.idea.id)), created: false };
     }
-  }
+    return null;
+  };
+  const found = existing();
+  if (found) return found;
 
   let parent;
   try {
@@ -203,6 +210,49 @@ export function addIdea(store: IdeaStore, input: NewIdea, opts: AddIdeaOptions =
   }
 
   const createdAt = (opts.now ?? (() => new Date()))().toISOString();
+
+  // Cross-process claim of a TODO operationId: an exclusive marker file, so two processes racing on one NEW operationId cannot both
+  // create a record. The loser waits (bounded) for the winner's record and then answers like any repeat; a claim whose record
+  // never appears (the winner crashed between claim and write) is refused with a message, never guessed at.
+  let claim: { dir: string; name: string } | null = null;
+  if (input.todo !== undefined) {
+    let ops;
+    try {
+      ops = openParent(store.boundary, join(store.dirAbs, OPS_DIR), { create: true, ops: opts.ops });
+    } catch (err) {
+      if (err instanceof SafeWriteError) throw unsafe(err);
+      throw err;
+    }
+    const name = createHash('sha256').update(input.todo.operationId).digest('hex').slice(0, 32);
+    let won: boolean;
+    try {
+      won = reserveId(ops, name, createdAt, opts);
+    } catch (err) {
+      if (err instanceof SafeWriteError) throw unsafe(err);
+      throw err;
+    }
+    if (!won) {
+      for (let i = 0; i < CLAIM_WAIT_STEPS; i++) {
+        const seen = existing();
+        if (seen) return seen;
+        Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, CLAIM_WAIT_MS);
+      }
+      const seen = existing();
+      if (seen) return seen;
+      throw new IdeaError('IDEA_CONFLICT', `operationId "${input.todo.operationId}" is claimed but no record exists (another writer is still working, or it was interrupted); nothing was written. Retry later or use a new operationId.`);
+    }
+    claim = { dir: join(store.dirAbs, OPS_DIR), name };
+  }
+  const release = (): void => {
+    if (claim === null) return;
+    try {
+      unlinkSync(join(claim.dir, claim.name));
+    } catch {
+      /* the marker stays: a retry then reports "claimed but no record" instead of guessing */
+    }
+  };
+
+  try {
   try {
     // Ideas created before IDEA-001D have no marker: protect them from now on.
     for (const existing of scanIds(store)) reserveId(markers, existing, createdAt, opts);
@@ -250,6 +300,11 @@ export function addIdea(store: IdeaStore, input: NewIdea, opts: AddIdeaOptions =
     }
   }
   throw new IdeaError('IDEA_ID_EXHAUSTED', `could not allocate an idea id after ${MAX_ALLOCATION_ATTEMPTS} attempts; nothing was written.`);
+  } catch (err) {
+    // A successful create returns before this point, so nothing was published here.
+    release();
+    throw err;
+  }
 }
 
 function readIdeaFile(store: IdeaStore, id: string): ProjectFileRead {

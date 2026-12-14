@@ -68,11 +68,11 @@ describe('TODO in the Idea Store', () => {
     expect(b.idea.id).not.toBe(a.idea.id);
   });
 
-  it('creates nothing but the idea file and its id marker (no Mission, Story or state)', () => {
+  it('creates nothing but the idea file, its id marker and its operation claim (no Mission, Story or state)', () => {
     addTodo(ideaStore(project), todo());
     expect(readdirSync(join(project, '.monolith')).sort()).toEqual(['memory']);
     expect(readdirSync(join(project, '.monolith', 'memory')).sort()).toEqual(['long-term']);
-    expect(readdirSync(ideasDir).sort()).toEqual(['.ids', 'IDEA-001.md']);
+    expect(readdirSync(ideasDir).sort()).toEqual(['.ids', '.ops', 'IDEA-001.md']);
   });
 
   it('ordinary ideas are unchanged: no TODO keys, not listed as TODOs, getTodo says not found', () => {

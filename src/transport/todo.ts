@@ -1,0 +1,117 @@
+/**
+ * TODO management over the existing Core MCP (create_todo / list_todos / get_todo).
+ *
+ * A TODO is an Idea-Store record with fixed-schema metadata (`src/ideas/`): there is no second registry and no path argument.
+ * `create_todo` is the ONLY write here and is declared as a write tool. It registers a PROPOSAL: it approves nothing and starts
+ * no Story or Mission. Evidence ids must exist. Idempotency is by `operationId` (cross-process safe, see `addIdea`).
+ */
+
+import { listEvidence } from '../handover/evidence.js';
+import { IdeaError, TODO_PRIORITIES, TODO_TYPES, addTodo, getTodo, ideaStore, listTodos } from '../ideas/index.js';
+import type { Idea } from '../ideas/index.js';
+import { InspectError, MAX_CONTENT_CHARS, MAX_LIST_ITEMS, DEFAULT_LIST_ITEMS } from './inspect.js';
+
+const IDEA_ID = /^IDEA-\d{3,9}$/;
+const CREATE_KEYS = new Set(['title', 'description', 'operationId', 'todoType', 'priority', 'source', 'project', 'evidence', 'context']);
+const NOTE = 'Proposal record in the Idea Store, not an approved engineering decision. Registering it started no Story or Mission and authorizes no work.';
+
+function only(args: Record<string, unknown>, allowed: Set<string>): void {
+  for (const k of Object.keys(args)) if (!allowed.has(k)) throw new InspectError('INVALID_INPUT', `unknown argument "${k.slice(0, 40)}".`);
+}
+
+/** IdeaError -> fixed codes. Only validation/conflict text (which carries no path) is passed through. */
+function mapped(err: unknown): never {
+  if (err instanceof InspectError) throw err;
+  if (err instanceof IdeaError) {
+    if (err.code === 'IDEA_INVALID_INPUT') throw new InspectError('INVALID_INPUT', err.message);
+    if (err.code === 'IDEA_CONFLICT') throw new InspectError('CONFLICT', err.message);
+    if (err.code === 'IDEA_NOT_FOUND' || err.code === 'IDEA_INVALID_ID') throw new InspectError('NOT_FOUND', 'no such TODO.');
+    throw new InspectError('SOURCE_UNAVAILABLE', 'the Idea Store is not available for this operation.');
+  }
+  throw err;
+}
+
+export class TodoTools {
+  constructor(private readonly projectRoot: string) {}
+
+  private view(i: Idea, monolithRoot: string, full: boolean): Record<string, unknown> {
+    const t = i.todo!;
+    return {
+      id: i.id,
+      title: i.title,
+      todoType: t.todoType,
+      priority: t.priority,
+      status: i.status,
+      source: t.source,
+      project: t.project ?? null,
+      evidence: t.evidence,
+      operationId: t.operationId,
+      createdAt: i.createdAt,
+      proposal: true,
+      path: `${monolithRoot}/memory/long-term/ideas/${i.id}.md`,
+      ...(full
+        ? { description: i.description.slice(0, MAX_CONTENT_CHARS), descriptionTruncated: i.description.length > MAX_CONTENT_CHARS, context: i.context ?? null, note: NOTE }
+        : { excerpt: i.description.slice(0, 300) }),
+    };
+  }
+
+  create(args: Record<string, unknown>): unknown {
+    only(args, CREATE_KEYS);
+    const evidence = args.evidence;
+    if (evidence !== undefined && Array.isArray(evidence)) {
+      const listing = listEvidence(this.projectRoot);
+      const known = new Set(listing.records.map((r) => r.id));
+      const missing = evidence.filter((e) => typeof e === 'string' && !known.has(e));
+      if (missing.length > 0) throw new InspectError('INVALID_INPUT', `unknown Evidence id: ${missing.slice(0, 5).map((m) => String(m).slice(0, 20)).join(', ')} (not found among ${listing.records.length} readable records).`);
+    }
+    try {
+      const store = ideaStore(this.projectRoot);
+      const r = addTodo(store, {
+        title: args.title as string,
+        description: args.description as string,
+        ...(args.context !== undefined ? { context: args.context as string } : {}),
+        todo: {
+          operationId: args.operationId as string,
+          todoType: args.todoType as never,
+          priority: args.priority as never,
+          source: (args.source ?? 'chatgpt') as string, // a label, not authentication (same as publisher/reviewer)
+          ...(args.project !== undefined ? { project: args.project as string } : {}),
+          ...(evidence !== undefined ? { evidence: evidence as string[] } : {}),
+        },
+      });
+      return { saved: true, created: r.created, ...this.view(r.idea, store.monolithRoot, true) };
+    } catch (err) {
+      return mapped(err);
+    }
+  }
+
+  list(args: Record<string, unknown>): unknown {
+    only(args, new Set(['status', 'todoType', 'priority', 'limit']));
+    const { status, todoType, priority, limit } = args;
+    if (todoType !== undefined && !(TODO_TYPES as readonly unknown[]).includes(todoType)) throw new InspectError('INVALID_INPUT', `todoType must be one of ${TODO_TYPES.join(' | ')}.`);
+    if (priority !== undefined && !(TODO_PRIORITIES as readonly unknown[]).includes(priority)) throw new InspectError('INVALID_INPUT', `priority must be one of ${TODO_PRIORITIES.join(' | ')}.`);
+    if (status !== undefined && typeof status !== 'string') throw new InspectError('INVALID_INPUT', 'status must be a string.');
+    if (limit !== undefined && (typeof limit !== 'number' || !Number.isInteger(limit) || limit < 1)) throw new InspectError('INVALID_INPUT', 'limit must be a positive integer.');
+    const n = Math.min((limit as number | undefined) ?? DEFAULT_LIST_ITEMS, MAX_LIST_ITEMS);
+    try {
+      const store = ideaStore(this.projectRoot);
+      const all = listTodos(store)
+        .filter((i) => (status === undefined || i.status === status) && (todoType === undefined || i.todo!.todoType === todoType) && (priority === undefined || i.todo!.priority === priority))
+        .reverse(); // newest first
+      return { items: all.slice(0, n).map((i) => this.view(i, store.monolithRoot, false)), total: all.length, truncated: all.length > n };
+    } catch (err) {
+      return mapped(err);
+    }
+  }
+
+  get(args: Record<string, unknown>): unknown {
+    only(args, new Set(['id']));
+    if (typeof args.id !== 'string' || !IDEA_ID.test(args.id)) throw new InspectError('INVALID_INPUT', 'id is not a valid identifier.');
+    try {
+      const store = ideaStore(this.projectRoot);
+      return this.view(getTodo(store, args.id), store.monolithRoot, true);
+    } catch (err) {
+      return mapped(err);
+    }
+  }
+}

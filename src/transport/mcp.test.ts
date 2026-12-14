@@ -3,7 +3,7 @@ import { DurableTasks, MemoryEventStore } from '../durable/index.js';
 import { TransportService } from './service.js';
 import { handleMcpMessage, TOOLS } from './mcp.js';
 
-const INSPECT = ['get_project_status', 'list_stories', 'get_story', 'list_adrs', 'get_adr', 'list_evidence', 'get_evidence', 'get_git_state'];
+const INSPECT = ['list_missions', 'get_mission', 'get_blockers', 'get_recent_activity', 'create_todo', 'list_todos', 'get_todo', 'get_project_status', 'list_stories', 'get_story', 'list_adrs', 'get_adr', 'list_evidence', 'get_evidence', 'get_git_state'];
 const svc = (): TransportService => new TransportService(new DurableTasks({ store: new MemoryEventStore() }));
 const call = async (s: TransportService, name: string, args: unknown): Promise<{ isError?: boolean; data: any }> => {
   const r = await handleMcpMessage(s, 'inst', { jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name, arguments: args } });

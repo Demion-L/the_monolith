@@ -18,6 +18,7 @@ import { createHash, timingSafeEqual } from 'crypto';
 import { handleMcpMessage } from './mcp.js';
 import type { TransportService } from './service.js';
 import type { ProjectInspector } from './inspect.js';
+import type { TodoTools } from './todo.js';
 
 export const MCP_PATH = '/mcp';
 export const MAX_BODY_BYTES = 128 * 1024;
@@ -30,6 +31,8 @@ export interface TransportServerOptions {
   instanceId: string;
   /** Read-only project self-inspection (optional; the inspection tools answer INSPECTION_UNAVAILABLE without it). */
   inspector?: ProjectInspector;
+  /** TODO management over the Idea Store (optional; the TODO tools answer TODO_UNAVAILABLE without it). create_todo is a WRITE. */
+  todos?: TodoTools;
   /** Extra Host header values accepted (e.g. a tunnel hostname). Loopback names are always accepted. */
   allowedHosts?: string[];
   log?: (line: string) => void;
@@ -108,7 +111,7 @@ export function createTransportServer(opts: TransportServerOptions): { server: S
           return (send(res, 400, { jsonrpc: '2.0', id: null, error: { code: -32700, message: 'Parse error' } }), done(400));
         }
         if (Array.isArray(msg)) return (send(res, 400, { jsonrpc: '2.0', id: null, error: { code: -32600, message: 'Batch requests are not supported' } }), done(400));
-        const out = await handleMcpMessage(opts.service, opts.instanceId, msg, opts.inspector);
+        const out = await handleMcpMessage(opts.service, opts.instanceId, msg, opts.inspector, opts.todos);
         if (out === null) {
           res.writeHead(202, { 'Cache-Control': 'no-store' });
           res.end();

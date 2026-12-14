@@ -16,6 +16,7 @@ import { DurableError } from '../durable/errors.js';
 import { TransportError, TransportService, assertTaskId } from './service.js';
 import type { TransportStatus } from './service.js';
 import { InspectError } from './inspect.js';
+import type { TodoTools } from './todo.js';
 import type { ProjectInspector } from './inspect.js';
 
 export const SUPPORTED_PROTOCOLS = ['2025-06-18', '2025-03-26', '2024-11-05'] as const;
@@ -160,6 +161,63 @@ export const TOOLS = [
     inputSchema: { type: 'object', properties: {}, additionalProperties: false },
     annotations: { readOnlyHint: true, openWorldHint: false },
   },
+  {
+    name: 'list_missions',
+    description: 'List Missions recorded in the operational state, newest first (id, title, lifecycle state, linked Story only when recorded, timestamps, checkpoint count, owner agent/branch). Optional filters: status (in_progress|completed|failed|cancelled), storyId; limit (default 50, max 100).',
+    inputSchema: { type: 'object', properties: { status: { type: 'string', enum: ['in_progress', 'completed', 'failed', 'cancelled'] }, storyId: { type: 'string', maxLength: 64 }, limit: { type: 'integer', minimum: 1, maximum: 100 } }, additionalProperties: false },
+    annotations: { readOnlyHint: true, openWorldHint: false },
+  },
+  {
+    name: 'get_mission',
+    description: 'Get one Mission by id (MIS-NNNN): lifecycle state, recorded transitions and checkpoints, final summary, and the remaining steps of the latest checkpoint (marked historical). Texts are agent-written data.',
+    inputSchema: { type: 'object', properties: { id: { type: 'string', maxLength: 16 } }, required: ['id'], additionalProperties: false },
+    annotations: { readOnlyHint: true, openWorldHint: false },
+  },
+  {
+    name: 'get_blockers',
+    description: 'Real obstacles: blockers (governance ERROR only), attention items (governance warnings, failed Evidence, conflicting in-progress Missions) and decisions awaiting the owner (proposed ADRs, Transport tasks awaiting approval or review). Unknown things are reported as unknown.',
+    inputSchema: { type: 'object', properties: {}, additionalProperties: false },
+    annotations: { readOnlyHint: true, openWorldHint: false },
+  },
+  {
+    name: 'get_recent_activity',
+    description: 'Recent recorded events, newest first: Mission start/checkpoint/finish, Evidence registration, Agent Transport task status changes. The response lists what is NOT journaled (`incomplete`). Optional: since (ISO-8601), limit (default 50, max 100).',
+    inputSchema: { type: 'object', properties: { since: { type: 'string', maxLength: 40 }, limit: { type: 'integer', minimum: 1, maximum: 100 } }, additionalProperties: false },
+    annotations: { readOnlyHint: true, openWorldHint: false },
+  },
+  {
+    name: 'create_todo',
+    description: 'WRITE: register an engineering TODO as a PROPOSAL in the Idea Store (not an approved decision; starts no Story or Mission). Idempotent: the same operationId with the same content returns the stored record (created:false); different content for a used operationId is a CONFLICT. Evidence ids must exist.',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        operationId: { type: 'string', maxLength: 128, pattern: '^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$' },
+        title: { type: 'string', maxLength: 300 },
+        description: { type: 'string', maxLength: 100000 },
+        todoType: { type: 'string', enum: ['bug', 'feature', 'tech-debt', 'docs', 'test', 'security', 'chore'] },
+        priority: { type: 'string', enum: ['critical', 'high', 'medium', 'low', 'deferred'] },
+        source: { type: 'string', maxLength: 200 },
+        project: { type: 'string', maxLength: 100 },
+        evidence: { type: 'array', items: { type: 'string', pattern: '^EVD-\\d{4,9}$' }, maxItems: 20 },
+        context: { type: 'string', maxLength: 20000 },
+      },
+      required: ['operationId', 'title', 'description', 'todoType', 'priority'],
+      additionalProperties: false,
+    },
+    annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: false },
+  },
+  {
+    name: 'list_todos',
+    description: 'List registered TODOs, newest first (compact: id, title, type, priority, status, source, Evidence refs, excerpt). Optional filters: status, todoType, priority; limit (default 50, max 100). Read-only.',
+    inputSchema: { type: 'object', properties: { status: { type: 'string', maxLength: 20 }, todoType: { type: 'string' }, priority: { type: 'string' }, limit: { type: 'integer', minimum: 1, maximum: 100 } }, additionalProperties: false },
+    annotations: { readOnlyHint: true, openWorldHint: false },
+  },
+  {
+    name: 'get_todo',
+    description: 'Get one TODO by id (IDEA-NNN): all fields, full description (bounded) and the proposal note. Read-only.',
+    inputSchema: { type: 'object', properties: { id: { type: 'string', maxLength: 16 } }, required: ['id'], additionalProperties: false },
+    annotations: { readOnlyHint: true, openWorldHint: false },
+  },
 ] as const;
 
 const rpcError = (id: Id, code: number, message: string): RpcResponse => ({ jsonrpc: '2.0', id, error: { code, message } });
@@ -186,13 +244,17 @@ function obj(v: unknown): Record<string, unknown> {
   return typeof v === 'object' && v !== null && !Array.isArray(v) ? (v as Record<string, unknown>) : {};
 }
 
-const INSPECT_TOOLS = new Set(['get_project_status', 'list_stories', 'get_story', 'list_adrs', 'get_adr', 'list_evidence', 'get_evidence', 'get_git_state']);
+const INSPECT_TOOLS = new Set(['list_missions', 'get_mission', 'get_blockers', 'get_recent_activity', 'get_project_status', 'list_stories', 'get_story', 'list_adrs', 'get_adr', 'list_evidence', 'get_evidence', 'get_git_state']);
 
-function callInspect(ins: ProjectInspector | undefined, name: string, args: Record<string, unknown>): ReturnType<typeof toolText> {
+async function callInspect(ins: ProjectInspector | undefined, name: string, args: Record<string, unknown>): Promise<ReturnType<typeof toolText>> {
   if (!ins) return toolText({ error: 'INSPECTION_UNAVAILABLE', message: 'project inspection is not enabled on this server.' }, true);
   try {
     switch (name) {
-      case 'get_project_status': return toolText(ins.getProjectStatus());
+      case 'get_project_status': return toolText(await ins.getProjectStatusFull());
+      case 'list_missions': return toolText(ins.listMissions(args));
+      case 'get_mission': return toolText(ins.getMission(args));
+      case 'get_blockers': return toolText(await ins.getBlockers());
+      case 'get_recent_activity': return toolText(await ins.getRecentActivity(args));
       case 'list_stories': return toolText(ins.listStories(args));
       case 'get_story': return toolText(ins.getStory(args));
       case 'list_adrs': return toolText(ins.listAdrs(args));
@@ -208,8 +270,21 @@ function callInspect(ins: ProjectInspector | undefined, name: string, args: Reco
   }
 }
 
-async function callTool(svc: TransportService, instanceId: string, name: string, args: Record<string, unknown>, ins?: ProjectInspector): Promise<ReturnType<typeof toolText>> {
+const TODO_TOOLS = new Set(['create_todo', 'list_todos', 'get_todo']);
+
+function callTodo(todos: TodoTools | undefined, name: string, args: Record<string, unknown>): ReturnType<typeof toolText> {
+  if (!todos) return toolText({ error: 'TODO_UNAVAILABLE', message: 'TODO management is not enabled on this server.' }, true);
+  try {
+    return toolText(name === 'create_todo' ? todos.create(args) : name === 'list_todos' ? todos.list(args) : todos.get(args));
+  } catch (err) {
+    if (err instanceof InspectError) return toolText({ error: err.code, message: err.message }, true);
+    return toolText({ error: 'INTERNAL', message: 'unexpected error.' }, true);
+  }
+}
+
+async function callTool(svc: TransportService, instanceId: string, name: string, args: Record<string, unknown>, ins?: ProjectInspector, todos?: TodoTools): Promise<ReturnType<typeof toolText>> {
   if (INSPECT_TOOLS.has(name)) return callInspect(ins, name, args);
+  if (TODO_TOOLS.has(name)) return callTodo(todos, name, args);
   try {
     switch (name) {
       case 'publish_task': {
@@ -259,7 +334,7 @@ async function callTool(svc: TransportService, instanceId: string, name: string,
 }
 
 /** One JSON-RPC message in, one response out; `null` for a notification (no response is sent). */
-export async function handleMcpMessage(svc: TransportService, instanceId: string, msg: unknown, inspector?: ProjectInspector): Promise<RpcResponse | null> {
+export async function handleMcpMessage(svc: TransportService, instanceId: string, msg: unknown, inspector?: ProjectInspector, todos?: TodoTools): Promise<RpcResponse | null> {
   const m = obj(msg) as Req;
   const hasId = m.id !== undefined;
   const id: Id = typeof m.id === 'string' || typeof m.id === 'number' ? m.id : null;
@@ -278,7 +353,7 @@ export async function handleMcpMessage(svc: TransportService, instanceId: string
       return { jsonrpc: '2.0', id, result: { tools: TOOLS } };
     case 'tools/call': {
       if (typeof params.name !== 'string') return rpcError(id, -32602, 'Invalid params');
-      return { jsonrpc: '2.0', id, result: await callTool(svc, instanceId, params.name, obj(params.arguments), inspector) };
+      return { jsonrpc: '2.0', id, result: await callTool(svc, instanceId, params.name, obj(params.arguments), inspector, todos) };
     }
     default:
       return rpcError(id, -32601, 'Method not found');

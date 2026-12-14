@@ -6,6 +6,7 @@
  * no Story or Mission. Evidence ids must exist. Idempotency is by `operationId` (cross-process safe, see `addIdea`).
  */
 
+import { MAX_EVIDENCE_FILE_BYTES, parseEvidence } from '../handover/evidence.js';
 import { readProjectFile } from '../root/index.js';
 import { IdeaError, TODO_PRIORITIES, TODO_TYPES, addTodo, getTodo, ideaStore, listTodos } from '../ideas/index.js';
 import type { Idea } from '../ideas/index.js';
@@ -66,7 +67,12 @@ export class TodoTools {
       const repeat = typeof args.operationId === 'string' && listTodos(store).some((t) => t.todo!.operationId === args.operationId);
       if (!repeat && Array.isArray(evidence)) {
         // Existence by direct lookup of the one validated id (no listing ceiling); the id pattern keeps it a plain file name.
-        const missing = evidence.filter((e) => typeof e !== 'string' || !EVIDENCE_ID.test(e) || !readProjectFile(this.projectRoot, `${store.monolithRoot}/memory/long-term/verification/${e}.json`, { maxBytes: 256 * 1024, allowEmpty: false, strictUtf8: true }).ok);
+        const exists = (e: unknown): boolean => {
+          if (typeof e !== 'string' || !EVIDENCE_ID.test(e)) return false;
+          const r = readProjectFile(this.projectRoot, `${store.monolithRoot}/memory/long-term/verification/${e}.json`, { maxBytes: MAX_EVIDENCE_FILE_BYTES, allowEmpty: false, strictUtf8: true });
+          return r.ok && parseEvidence(r.content, e) !== null; // a real, parseable record whose id matches, as get_evidence would read it
+        };
+        const missing = evidence.filter((e) => !exists(e));
         if (missing.length > 0) throw new InspectError('INVALID_INPUT', `unknown Evidence id: ${missing.slice(0, 5).map((m) => String(m).slice(0, 20)).join(', ')}.`);
       }
       const r = addTodo(store, {

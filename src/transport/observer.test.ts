@@ -198,6 +198,19 @@ describe('TODO over MCP', () => {
     expect(again.data).toMatchObject({ saved: true, created: false, id: first.data.id });
     expect((await call('create_todo', args({ operationId: 'op-new' }))).data.error).toBe('INVALID_INPUT');
   });
+  it('does not accept a corrupt or foreign Evidence file as existing', async () => {
+    const ev = join(dir, '.monolith/memory/long-term/verification');
+    writeFileSync(join(ev, 'EVD-0005.json'), 'not json at all');
+    writeFileSync(join(ev, 'EVD-0006.json'), '{}');
+    for (const id of ['EVD-0005', 'EVD-0006']) expect((await call('create_todo', args({ operationId: `op-${id}`, evidence: [id] }))).data.error, id).toBe('INVALID_INPUT');
+    expect((await call('list_todos')).data.total).toBe(0);
+  });
+  it('hides the TODO tools from tools/list when they are not enabled', async () => {
+    const listed = async (todos?: TodoTools) => ((await handleMcpMessage(svc, 'inst', { jsonrpc: '2.0', id: 1, method: 'tools/list' }, undefined, todos)) as any).result.tools.map((t: any) => t.name);
+    expect(await listed()).not.toContain('create_todo');
+    expect(await listed(new TodoTools(dir))).toContain('create_todo');
+    expect(await listed()).toContain('publish_task');
+  });
   it('refuses a reused operationId with different content', async () => {
     await call('create_todo', args());
     const r = await call('create_todo', args({ priority: 'high' }));

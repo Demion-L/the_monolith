@@ -142,4 +142,15 @@ describe('TODO in the Idea Store', () => {
     expect(r.created).toBe(true);
     expect(listTodos(s)).toHaveLength(2);
   });
+
+  it('a claim whose mtime is in the future is also treated as stale', () => {
+    const s = ideaStore(project);
+    addTodo(s, todo({ operationId: 'seed' }));
+    const marker = join(ideasDir, '.ops', createHash('sha256').update('op-future').digest('hex').slice(0, 32));
+    writeFileSync(marker, 'claimed\n');
+    const future = new Date(Date.now() + 3_600_000);
+    utimesSync(marker, future, future);
+    expect(addTodo(s, todo({ operationId: 'op-future' })).created).toBe(true);
+    expect(readdirSync(join(ideasDir, '.ops')).filter((n) => n.includes('.stale.'))).toEqual([]);
+  });
 });

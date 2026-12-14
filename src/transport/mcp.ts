@@ -350,7 +350,7 @@ export async function handleMcpMessage(svc: TransportService, instanceId: string
     case 'ping':
       return { jsonrpc: '2.0', id, result: {} };
     case 'tools/list':
-      return { jsonrpc: '2.0', id, result: { tools: TOOLS } };
+      return { jsonrpc: '2.0', id, result: { tools: todos ? TOOLS : TOOLS.filter((t) => !TODO_TOOLS.has(t.name)) } };
     case 'tools/call': {
       if (typeof params.name !== 'string') return rpcError(id, -32602, 'Invalid params');
       return { jsonrpc: '2.0', id, result: await callTool(svc, instanceId, params.name, obj(params.arguments), inspector, todos) };

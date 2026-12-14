@@ -338,7 +338,7 @@ export async function handleMcpMessage(svc, instanceId, msg, inspector, todos) {
         case 'ping':
             return { jsonrpc: '2.0', id, result: {} };
         case 'tools/list':
-            return { jsonrpc: '2.0', id, result: { tools: TOOLS } };
+            return { jsonrpc: '2.0', id, result: { tools: todos ? TOOLS : TOOLS.filter((t) => !TODO_TOOLS.has(t.name)) } };
         case 'tools/call': {
             if (typeof params.name !== 'string')
                 return rpcError(id, -32602, 'Invalid params');

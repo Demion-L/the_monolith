@@ -22,7 +22,7 @@
  */
 
 import { createHash } from 'crypto';
-import { lstatSync, readdirSync, statSync, unlinkSync } from 'fs';
+import { lstatSync, readdirSync, renameSync, statSync, unlinkSync } from 'fs';
 import { join } from 'path';
 import {
   RootContainmentError,
@@ -239,7 +239,14 @@ export function addIdea(store: IdeaStore, input: NewIdea, opts: AddIdeaOptions =
         if (seen) return seen;
         // No record and an old claim: its writer died. Take the claim over (a release by a failed writer is picked up the same way).
         try {
-          if (Date.now() - statSync(join(store.dirAbs, OPS_DIR, name)).mtimeMs > STALE_CLAIM_MS) unlinkSync(join(store.dirAbs, OPS_DIR, name));
+          const markerPath = join(store.dirAbs, OPS_DIR, name);
+          const age = Date.now() - statSync(markerPath).mtimeMs;
+          if (age > STALE_CLAIM_MS || age < -STALE_CLAIM_MS) {
+            // Move it aside under a unique name instead of unlinking: a competing taker can then never delete a FRESH claim by mistake.
+            const aside = `${markerPath}.stale.${process.pid}.${Date.now()}`;
+            renameSync(markerPath, aside);
+            unlinkSync(aside);
+          }
         } catch {
           /* gone or unreadable: the next reserve attempt decides */
         }
@@ -248,6 +255,14 @@ export function addIdea(store: IdeaStore, input: NewIdea, opts: AddIdeaOptions =
         } catch (err) {
           if (err instanceof SafeWriteError) throw unsafe(err);
           throw err;
+        }
+        if (won) {
+          // We took the claim over: a record may have appeared meanwhile; if so, give the claim back and answer as a repeat.
+          const raced = existing();
+          if (raced) {
+            try { unlinkSync(join(store.dirAbs, OPS_DIR, name)); } catch { /* leave it: a record exists */ }
+            return raced;
+          }
         }
         if (!won) Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, CLAIM_WAIT_MS);
       }

@@ -18,6 +18,7 @@
  *   monolith transport accept <taskId> --revision N [--comments C] [--by NAME]   accept the latest revision: closes the task
  *   monolith transport cancel <taskId> --reason R [--by NAME]
  *   monolith transport serve [--port N] [--allow-host H ...] [--read-only]  MCP over HTTP on 127.0.0.1 (token: MONOLITH_TRANSPORT_TOKEN)
+ *     --read-only hides and disables the TODO tools (create_todo, list_todos, get_todo); the Agent Transport tools are unchanged.
  *
  * Every command accepts `--project <dir>` (default: the current directory). The executor and the MCP server must
  * point at the same project to share state. Output is JSON; errors are `CODE: message` on stderr, exit 1.

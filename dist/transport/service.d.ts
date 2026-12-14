@@ -208,6 +208,7 @@ export declare class TransportService {
         comments?: string;
     }): Promise<{
         created: boolean;
+        closePending: boolean;
         task: TaskView;
         feedback: FeedbackView;
     }>;

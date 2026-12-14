@@ -269,6 +269,19 @@ describe('accepted review closes the Durable Task (TRANSPORT-ACCEPT-001)', () =>
     await svc.submitReview(id, { revision: 1, verdict: 'accepted', reviewer: 'chatgpt' });
     expect((await tasks.getState(id)).status).toBe('active');
     expect((await svc.get(id)).status).toBe('accepted');
+    const r = await svc.submitReview(id, { revision: 1, verdict: 'accepted', reviewer: 'chatgpt' });
+    expect(r.closePending).toBe(true); // visible, not silent
+  });
+
+  it('reserves the closer owner name and rejects a different reviewer after the close', async () => {
+    const { svc } = setup();
+    const id = (await svc.publish({ ...pub, clientRef: 'res' })).task.taskId;
+    await svc.approve(id, 'owner');
+    expect(await code(svc.claim(id, { executor: 'claude-code', owner: 'transport-accept' }))).toBe('INVALID_INPUT');
+    await svc.claim(id, { executor: 'claude-code', owner: 'claude-code-a' });
+    await svc.report(id, rep('claude-code-a', 'first'));
+    await svc.submitReview(id, { revision: 1, verdict: 'accepted', reviewer: 'a' });
+    expect(await code(svc.submitReview(id, { revision: 1, verdict: 'accepted', reviewer: 'b', comments: 'x' }))).toBe('REVISION_CONFLICT');
   });
 
   it('never turns cancellation or failure into acceptance', async () => {

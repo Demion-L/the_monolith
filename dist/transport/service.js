@@ -284,6 +284,8 @@ export class TransportService {
             throw new TransportError('WRONG_EXECUTOR', `the task is addressed to "${input.executor}".`);
         if (!owner.startsWith(`${executor}-`) && owner !== executor)
             throw new TransportError('INVALID_INPUT', `owner must be "${executor}" or start with "${executor}-".`);
+        if (owner === ACCEPT_CLOSER)
+            throw new TransportError('INVALID_INPUT', `owner "${ACCEPT_CLOSER}" is reserved for closing accepted tasks.`);
         if (state.status !== 'active')
             throw new TransportError('ALREADY_CLOSED', `the task is ${state.status}.`);
         if (!approvalOf(state).approved)
@@ -416,10 +418,11 @@ export class TransportService {
         if (state.status === 'completed') {
             // Closed by an earlier acceptance: an identical `accepted` retry is idempotent; anything else cannot reopen it.
             const done = storedFeedback(state).find((f) => f.revision === input.revision);
-            if (input.verdict === 'accepted' && reviewOf(state).state === 'accepted' && done?.verdict === 'accepted') {
-                return { created: false, task: await this.get(taskId), feedback: done };
+            if (input.verdict === 'accepted' && reviewOf(state).state === 'accepted' && done?.verdict === 'accepted'
+                && done.reviewer === reviewer && done.comments === (comments ?? '')) {
+                return { created: false, closePending: false, task: await this.get(taskId), feedback: done };
             }
-            if (reviewOf(state).state === 'accepted' && done && done.verdict !== input.verdict) {
+            if (reviewOf(state).state === 'accepted' && done) {
                 throw new TransportError('REVISION_CONFLICT', `revision ${input.revision} already has different feedback; feedback is write-once.`);
             }
         }
@@ -443,11 +446,11 @@ export class TransportService {
             : await this.guarded(taskId, FEEDBACK_PREFIX + input.revision, value, 'reviewer', check);
         if (result === 'different')
             throw new TransportError('REVISION_CONFLICT', `revision ${input.revision} already has different feedback; feedback is write-once.`);
-        if (input.verdict === 'accepted')
-            await this.closeAccepted(taskId, input.revision, reviewer);
+        // closePending: the acceptance is recorded but the Durable Task is still open (a live foreign lease or a transient failure); an identical accepted retry completes it.
+        const closePending = input.verdict === 'accepted' ? !(await this.closeAccepted(taskId, input.revision, reviewer)) : false;
         const task = await this.get(taskId);
         const feedback = storedFeedback((await this.load(taskId)).state).find((f) => f.revision === input.revision);
-        return { created: result === 'created', task, feedback };
+        return { created: result === 'created', closePending, task, feedback };
     }
     /**
      * Closes the Durable Task after the reviewer accepted the latest revision (TRANSPORT-ACCEPT-001). This is a transport
@@ -463,8 +466,8 @@ export class TransportService {
             fence = await this.tasks.claim(taskId, { owner: ACCEPT_CLOSER });
         }
         catch (err) {
-            if (err instanceof DurableError && (err.code === 'LEASE_HELD' || err.code === 'TASK_CLOSED'))
-                return;
+            if (err instanceof DurableError)
+                return (await this.tasks.getState(taskId)).status === 'completed'; // lease held, orphaned/pending requirement, closed: deferred, acceptance stays recorded
             throw err;
         }
         try {
@@ -473,9 +476,10 @@ export class TransportService {
         catch (err) {
             // Lost the race (fenced out by a duplicate closer) or the task was closed meanwhile: the other writer decides.
             if (err instanceof DurableError && (err.code === 'STALE_FENCE' || err.code === 'TASK_CLOSED'))
-                return;
+                return (await this.tasks.getState(taskId)).status === 'completed';
             throw err;
         }
+        return true;
     }
     async cancel(taskId, reason, actor) {
         await this.load(taskId);

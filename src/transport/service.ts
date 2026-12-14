@@ -398,6 +398,7 @@ export class TransportService {
     const owner = name('owner', opts.owner);
     if (executor !== input.executor) throw new TransportError('WRONG_EXECUTOR', `the task is addressed to "${input.executor}".`);
     if (!owner.startsWith(`${executor}-`) && owner !== executor) throw new TransportError('INVALID_INPUT', `owner must be "${executor}" or start with "${executor}-".`);
+    if (owner === ACCEPT_CLOSER) throw new TransportError('INVALID_INPUT', `owner "${ACCEPT_CLOSER}" is reserved for closing accepted tasks.`);
     if (state.status !== 'active') throw new TransportError('ALREADY_CLOSED', `the task is ${state.status}.`);
     if (!approvalOf(state).approved) throw new TransportError('NOT_APPROVED', 'the owner has not approved this task for execution.');
     const review = reviewOf(state).state;
@@ -507,7 +508,7 @@ export class TransportService {
    * it needs an owner-approved, open task, targets exactly the latest revision, and cannot reopen a closed task.
    * Identical retries are idempotent; a different verdict for an already reviewed revision is a `REVISION_CONFLICT`.
    */
-  async submitReview(taskId: string, input: { revision: number; verdict: ReviewVerdict; reviewer: string; comments?: string }): Promise<{ created: boolean; task: TaskView; feedback: FeedbackView }> {
+  async submitReview(taskId: string, input: { revision: number; verdict: ReviewVerdict; reviewer: string; comments?: string }): Promise<{ created: boolean; closePending: boolean; task: TaskView; feedback: FeedbackView }> {
     if (!Number.isInteger(input.revision) || input.revision < 1) throw new TransportError('INVALID_INPUT', 'revision must be a positive integer.');
     if (input.verdict !== 'changes_requested' && input.verdict !== 'accepted') throw new TransportError('INVALID_INPUT', 'verdict must be changes_requested or accepted.');
     const reviewer = name('reviewer', input.reviewer);
@@ -516,10 +517,11 @@ export class TransportService {
     if (state.status === 'completed') {
       // Closed by an earlier acceptance: an identical `accepted` retry is idempotent; anything else cannot reopen it.
       const done = storedFeedback(state).find((f) => f.revision === input.revision);
-      if (input.verdict === 'accepted' && reviewOf(state).state === 'accepted' && done?.verdict === 'accepted') {
-        return { created: false, task: await this.get(taskId), feedback: done };
+      if (input.verdict === 'accepted' && reviewOf(state).state === 'accepted' && done?.verdict === 'accepted'
+        && done.reviewer === reviewer && done.comments === (comments ?? '')) {
+        return { created: false, closePending: false, task: await this.get(taskId), feedback: done };
       }
-      if (reviewOf(state).state === 'accepted' && done && done.verdict !== input.verdict) {
+      if (reviewOf(state).state === 'accepted' && done) {
         throw new TransportError('REVISION_CONFLICT', `revision ${input.revision} already has different feedback; feedback is write-once.`);
       }
     }
@@ -538,10 +540,11 @@ export class TransportService {
       ? 'same' as const
       : await this.guarded(taskId, FEEDBACK_PREFIX + input.revision, value, 'reviewer', check);
     if (result === 'different') throw new TransportError('REVISION_CONFLICT', `revision ${input.revision} already has different feedback; feedback is write-once.`);
-    if (input.verdict === 'accepted') await this.closeAccepted(taskId, input.revision, reviewer);
+    // closePending: the acceptance is recorded but the Durable Task is still open (a live foreign lease or a transient failure); an identical accepted retry completes it.
+    const closePending = input.verdict === 'accepted' ? !(await this.closeAccepted(taskId, input.revision, reviewer)) : false;
     const task = await this.get(taskId);
     const feedback = storedFeedback((await this.load(taskId)).state).find((f) => f.revision === input.revision) as FeedbackView;
-    return { created: result === 'created', task, feedback };
+    return { created: result === 'created', closePending, task, feedback };
   }
 
   /**
@@ -552,21 +555,22 @@ export class TransportService {
    * so exactly one `task.completed` is written. If a live lease of someone else blocks it, the acceptance stays recorded
    * and an identical `accepted` retry completes the close. A cancelled or failed task is never turned into a success.
    */
-  private async closeAccepted(taskId: string, revision: number, reviewer: string): Promise<void> {
+  private async closeAccepted(taskId: string, revision: number, reviewer: string): Promise<boolean> {
     let fence: Fence;
     try {
       fence = await this.tasks.claim(taskId, { owner: ACCEPT_CLOSER });
     } catch (err) {
-      if (err instanceof DurableError && (err.code === 'LEASE_HELD' || err.code === 'TASK_CLOSED')) return;
+      if (err instanceof DurableError) return (await this.tasks.getState(taskId)).status === 'completed'; // lease held, orphaned/pending requirement, closed: deferred, acceptance stays recorded
       throw err;
     }
     try {
       await this.tasks.complete(fence, { acceptedRevision: revision, reviewer, closedBy: ACCEPT_CLOSER });
     } catch (err) {
       // Lost the race (fenced out by a duplicate closer) or the task was closed meanwhile: the other writer decides.
-      if (err instanceof DurableError && (err.code === 'STALE_FENCE' || err.code === 'TASK_CLOSED')) return;
+      if (err instanceof DurableError && (err.code === 'STALE_FENCE' || err.code === 'TASK_CLOSED')) return (await this.tasks.getState(taskId)).status === 'completed';
       throw err;
     }
+    return true;
   }
 
   async cancel(taskId: string, reason: string, actor: string): Promise<TaskView> {

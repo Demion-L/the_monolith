@@ -88,7 +88,7 @@ describe('PreToolUse — managed mode', () => {
     execFileSync(process.execPath, [join(process.cwd(), 'dist', 'cli', 'index.js'), 'hook', 'session-start'], { cwd: main, input: JSON.stringify({ session_id: 'sX', cwd: main }), env: e, stdio: ['pipe', 'ignore', 'ignore'] });
     const txt = readFileSync(envFile, 'utf8');
     expect(txt).toContain("MONOLITH_SESSION_ID='sX'");
-    expect(txt).toContain('MONOLITH_AGENT="${MONOLITH_AGENT:-claude-code}"');
+    expect(txt).toContain('MONOLITH_AGENT="claude-code"');
   });
 
   it('D3: session end of a non-managed project or without a session id is a no-op', async () => {

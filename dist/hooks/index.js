@@ -333,7 +333,7 @@ function exportSessionId(input) {
     if (file === undefined || file === '' || sid === undefined || !/^[A-Za-z0-9._-]{1,256}$/.test(sid))
         return;
     try {
-        appendFileSync(file, `export MONOLITH_SESSION_ID='${sid}'\nexport MONOLITH_AGENT="\${MONOLITH_AGENT:-${HOST_AGENT}}"\n`);
+        appendFileSync(file, `export MONOLITH_SESSION_ID='${sid}'\nexport MONOLITH_AGENT="${HOST_AGENT}"\n`);
     }
     catch {
         /* optional */

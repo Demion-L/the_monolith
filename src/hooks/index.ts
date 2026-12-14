@@ -336,13 +336,13 @@ export async function handleSessionEnd(input: HookInput, cwd: string = process.c
   }
 }
 
-/** Make the session id visible to this session's `monolith` CLI calls (handoff, checkpoint, finish). Best effort. */
+/** Make the session id and host agent visible to this session's `monolith` CLI calls (handoff, checkpoint, finish). Best effort. */
 function exportSessionId(input: HookInput): void {
   const file = process.env.CLAUDE_ENV_FILE;
   const sid = input.session_id;
   if (file === undefined || file === '' || sid === undefined || !/^[A-Za-z0-9._-]{1,256}$/.test(sid)) return;
   try {
-    appendFileSync(file, `export MONOLITH_SESSION_ID='${sid}'\n`);
+    appendFileSync(file, `export MONOLITH_SESSION_ID='${sid}'\nexport MONOLITH_AGENT="\${MONOLITH_AGENT:-${HOST_AGENT}}"\n`);
   } catch {
     /* optional */
   }

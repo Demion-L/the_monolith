@@ -81,6 +81,16 @@ describe('PreToolUse — managed mode', () => {
     expect(await handlePreToolUse({ session_id: 'intruder', cwd: main, tool_name: 'Bash', tool_input: { command: 'monolith mission current' } })).toBeNull();
   });
 
+  it('D4: the session-start hook exports the session id and host agent for the CLI', () => {
+    const envFile = join(base, 'env');
+    const e: NodeJS.ProcessEnv = { ...process.env, CLAUDE_ENV_FILE: envFile };
+    delete e.MONOLITH_HOOK_ACTIVE;
+    execFileSync(process.execPath, [join(process.cwd(), 'dist', 'cli', 'index.js'), 'hook', 'session-start'], { cwd: main, input: JSON.stringify({ session_id: 'sX', cwd: main }), env: e, stdio: ['pipe', 'ignore', 'ignore'] });
+    const txt = readFileSync(envFile, 'utf8');
+    expect(txt).toContain("MONOLITH_SESSION_ID='sX'");
+    expect(txt).toContain('MONOLITH_AGENT="${MONOLITH_AGENT:-claude-code}"');
+  });
+
   it('D3: session end of a non-managed project or without a session id is a no-op', async () => {
     expect(await handleSessionEnd({ cwd: main })).toEqual([]);
   });

@@ -36,6 +36,35 @@ afterEach(() => {
 });
 
 describe('mission enroll / current / handoff (CLI)', () => {
+  it('cross-worktree handoff without --agent keeps the owner\'s agent identity: no second Mission, history kept, retry idempotent', async () => {
+    delete process.env.MONOLITH_AGENT;
+    await runMissionEnroll(['--agent', 'codex', '--session', 'X'], wtB);
+    await runMissionHandoff(['MIS-0001', '--reason', 'move to main'], main);
+    await runMissionHandoff(['MIS-0001', '--reason', 'move to main'], main); // retry
+    out.length = 0;
+    expect(await runMissionEnroll(['--json', '--agent', 'codex'], main)).toBe(0);
+    expect(JSON.parse(out[0])).toMatchObject({ status: 'REUSED', missionId: 'MIS-0001' });
+    const { listMissions } = await import('./mission.js');
+    const { resolveStateLocation, stateReadTargetOf } = await import('./state-location.js');
+    const ms = await listMissions(stateReadTargetOf(resolveStateLocation(main)));
+    expect(ms).toHaveLength(1);
+    expect(ms[0].owner).toMatchObject({ agent: 'codex', previous: [{ sessionId: 'X', reason: 'move to main' }] });
+    expect(ms[0].owner?.previous).toHaveLength(1);
+  });
+
+  it('an explicit --agent and MONOLITH_AGENT take precedence over the owner\'s agent', async () => {
+    await runMissionEnroll(['--agent', 'codex'], wtB);
+    process.env.MONOLITH_AGENT = 'claude-code';
+    try {
+      await runMissionHandoff(['MIS-0001', '--reason', 'to claude'], main);
+    } finally {
+      delete process.env.MONOLITH_AGENT;
+    }
+    out.length = 0;
+    expect(await runMissionEnroll(['--json', '--agent', 'claude-code'], main)).toBe(0);
+    expect(JSON.parse(out[0])).toMatchObject({ status: 'REUSED', missionId: 'MIS-0001' });
+  });
+
   it('handoff without --agent keeps the Mission\'s agent, so the host enrols no second Mission; a retried handoff is a no-op', async () => {
     await runMissionEnroll(['--agent', 'claude-code', '--session', 'A'], main);
     await runMissionHandoff(['MIS-0001', '--session', 'B', '--from-session', 'A', '--reason', 'A crashed'], main);

@@ -11,7 +11,7 @@ import { LockCreationError, StateAdoptionRequiredError } from './errors.js';
 import { resolveStateLocation, stateReadTargetOf, stateWriteTargetOf, collectStateProvenance, formatSplitBrain, describeFile, } from './state-location.js';
 import { startMission, listMissions, getMission, finishMission } from './mission.js';
 import { enrollMission, handoffMission, currentMissions } from './enrollment.js';
-import { deriveExecutionContext, resolveWorktreeRoot, describeOwnership } from './context.js';
+import { deriveExecutionContext, describeOwnership } from './context.js';
 import { createCheckpoint, listCheckpoints } from './checkpoint.js';
 // One resolver for every command (BETA-020 Phase 2): the shared state in the git
 // common directory by default, the project-local file only when isolated or when
@@ -301,11 +301,12 @@ export async function runMissionHandoff(args, targetDir = process.cwd()) {
     const reason = parseFlag(args, '--reason');
     if (!id || id.startsWith('--') || !reason)
         throw new Error('Usage: monolith mission handoff <id> --reason "..." [--agent <name>] [--session <id>] [--from-session <id>]');
-    // Without --agent the Mission keeps its current agent: a different name would make the host hook (which matches
-    // agent + worktree) enrol a second Mission instead of continuing this one.
+    // Agent identity (the host hook matches agent + worktree): --agent, else the caller's host (MONOLITH_AGENT, exported by
+    // the session-start hook), else the Mission's current agent in ANY worktree. Never an invented name that would make the
+    // host enrol a second Mission instead of continuing this one.
     const current = await listMissions(readTargetFor(targetDir)).then((ms) => ms.find((m) => m.id === id), () => undefined);
     const ctx = deriveExecutionContext(targetDir, {
-        agent: parseFlag(args, '--agent') ?? (process.env.MONOLITH_AGENT?.trim() || (current?.owner?.worktree === resolveWorktreeRoot(targetDir) ? current.owner.agent : undefined) || 'cli'),
+        agent: parseFlag(args, '--agent') ?? (process.env.MONOLITH_AGENT?.trim() || current?.owner?.agent || 'cli'),
         source: 'cli:handoff',
         sessionId: parseFlag(args, '--session') ?? envSessionId(),
     });

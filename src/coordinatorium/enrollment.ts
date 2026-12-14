@@ -217,7 +217,14 @@ export async function handoffMission(target: StateWriteTarget, missionId: string
     if (m.status !== 'in_progress') throw new InvalidTransitionError(`Mission "${missionId}" is "${m.status}"; only an in_progress mission can be handed off`);
     const cur = m.owner;
     // Retry of a handoff that already happened: the target is the owner now. Nothing to do, nothing appended.
-    if (cur !== undefined && cur.agent === ctx.agent && cur.worktree === ctx.worktree && cur.sessionId === ctx.sessionId && cur.sessionEndedAt === undefined) return m;
+    if (cur !== undefined && cur.agent === ctx.agent && cur.worktree === ctx.worktree && cur.sessionId === ctx.sessionId) {
+      // A reported end is cleared (the session is back); no self-entry is added to the history.
+      if (cur.sessionEndedAt !== undefined) {
+        delete cur.sessionEndedAt;
+        m.updatedAt = new Date().toISOString();
+      }
+      return m;
+    }
     // Compare-and-swap: the caller names the session it believes it is replacing; a different current owner means the situation changed.
     if (opts.expectedSession !== undefined && cur?.sessionId !== opts.expectedSession) {
       throw new InvalidTransitionError(`Mission "${missionId}" is now owned by session ${cur?.sessionId ?? 'UNKNOWN'}, not ${opts.expectedSession}; the handoff was refused and nothing was changed. Re-check with \`monolith mission current\`.`);

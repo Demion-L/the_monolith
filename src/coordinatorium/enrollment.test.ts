@@ -353,6 +353,16 @@ describe('mission continuity (cross-session)', () => {
     expect((await listMissions(rt()))[0].updatedAt).toBe(before);
   });
 
+  it('a handoff to the owner session after its end marker clears the marker without a self-entry in the history', async () => {
+    await enrollMission(wt(), ctx(main, { sessionId: 'A' }));
+    await endSession(main, 'A');
+    await handoffMission(wt(), 'MIS-0001', ctx(main, { sessionId: 'A' }), 'A is back');
+    const o = (await listMissions(rt()))[0].owner;
+    expect(o?.sessionEndedAt).toBeUndefined();
+    expect(o?.previous).toBeUndefined();
+    expect((await enrollMission(wt(), ctx(main, { sessionId: 'B' }))).status).toBe('CONFLICT');
+  });
+
   it('two concurrent continuations after an end yield exactly one owner', async () => {
     await enrollMission(wt(), ctx(main, { sessionId: 'A' }));
     await endSession(main, 'A');

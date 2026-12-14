@@ -226,6 +226,8 @@ function validateOwner(id: string, raw: unknown): MissionOwner {
   if (sessionId !== undefined) owner.sessionId = sessionId;
   const branch = optStr(id, 'branch', raw.branch, 256);
   if (branch !== undefined) owner.branch = branch;
+  const sessionEndedAt = optStr(id, 'sessionEndedAt', raw.sessionEndedAt, 64);
+  if (sessionEndedAt !== undefined) owner.sessionEndedAt = sessionEndedAt;
   if (raw.previous !== undefined) {
     if (!Array.isArray(raw.previous) || raw.previous.length > MAX_PREVIOUS_OWNERS) throw new StateSchemaError(`Mission "${id}" has an invalid owner.previous`);
     owner.previous = raw.previous.map((p): PreviousOwner => {

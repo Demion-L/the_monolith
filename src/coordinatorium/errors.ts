@@ -245,10 +245,13 @@ export class StateAdoptError extends CoordinatoriumError {
  * to take it over is `monolith mission handoff <id> --reason "..."`.
  */
 export class MissionOwnershipError extends CoordinatoriumError {
-  constructor(missionId: string, ownerWorktree: string, operation: string) {
+  constructor(missionId: string, ownerWorktree: string, operation: string, staleSession?: string, currentSession?: string) {
     super(
       'MISSION_OWNERSHIP',
-      `Mission "${missionId}" is owned by another execution context (worktree ${ownerWorktree}); ${operation} was refused and nothing was changed. ` +
+      staleSession !== undefined
+        ? `Mission "${missionId}": session ${staleSession} was superseded; the current owner session is ${currentSession ?? 'UNKNOWN'}. ${operation} was refused and nothing was changed. ` +
+          `Continue in session ${currentSession ?? 'UNKNOWN'} or ask the owner for an explicit handoff: monolith mission handoff ${missionId} --session ${staleSession} --reason "..."`
+        : `Mission "${missionId}" is owned by another execution context (worktree ${ownerWorktree}); ${operation} was refused and nothing was changed. ` +
         `If that work was handed over or abandoned, take it over explicitly: monolith mission handoff ${missionId} --reason "..."`,
     );
     this.name = 'MissionOwnershipError';

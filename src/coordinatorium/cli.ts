@@ -128,9 +128,15 @@ function parseRepeatedFlag(args: string[], name: string): string[] {
   return values;
 }
 
+/** Session of the calling host, exported by the SessionStart hook (coordination, not authentication). */
+function envSessionId(): string | undefined {
+  const s = process.env.MONOLITH_SESSION_ID?.trim();
+  return s !== undefined && s !== '' ? s : undefined;
+}
+
 /** Caller identity for managed-workflow ownership checks: the worktree the command runs in. */
 function cliActor(targetDir: string, extra: { sessionId?: string } = {}) {
-  return deriveExecutionContext(targetDir, { agent: process.env.MONOLITH_AGENT?.trim() || 'cli', source: 'cli', ...extra });
+  return deriveExecutionContext(targetDir, { agent: process.env.MONOLITH_AGENT?.trim() || 'cli', source: 'cli', sessionId: envSessionId(), ...extra });
 }
 
 function formatMission(m: Mission): string {
@@ -294,7 +300,7 @@ export async function runMissionEnroll(args: string[], targetDir = process.cwd()
   const ctx = deriveExecutionContext(targetDir, {
     agent,
     source: 'cli',
-    sessionId: parseFlag(args, '--session'),
+    sessionId: parseFlag(args, '--session') ?? envSessionId(),
     storyId: parseFlag(args, '--story'),
   });
   let result;
@@ -330,13 +336,16 @@ export async function runMissionCurrent(args: string[], targetDir = process.cwd(
 export async function runMissionHandoff(args: string[], targetDir = process.cwd()): Promise<void> {
   const id = args[0];
   const reason = parseFlag(args, '--reason');
-  if (!id || id.startsWith('--') || !reason) throw new Error('Usage: monolith mission handoff <id> --reason "..." [--agent <name>] [--session <id>]');
+  if (!id || id.startsWith('--') || !reason) throw new Error('Usage: monolith mission handoff <id> --reason "..." [--agent <name>] [--session <id>] [--from-session <id>]');
+  // Without --agent the Mission keeps its current agent: a different name would make the host hook (which matches
+  // agent + worktree) enrol a second Mission instead of continuing this one.
+  const current = (await listMissions(readTargetFor(targetDir))).find((m) => m.id === id);
   const ctx = deriveExecutionContext(targetDir, {
-    agent: parseFlag(args, '--agent') ?? (process.env.MONOLITH_AGENT?.trim() || 'cli'),
+    agent: parseFlag(args, '--agent') ?? (process.env.MONOLITH_AGENT?.trim() || current?.owner?.agent || 'cli'),
     source: 'cli:handoff',
-    sessionId: parseFlag(args, '--session'),
+    sessionId: parseFlag(args, '--session') ?? envSessionId(),
   });
-  const mission = await withWriteGuidance(() => handoffMission(writeTargetFor(targetDir), id, ctx, reason));
+  const mission = await withWriteGuidance(() => handoffMission(writeTargetFor(targetDir), id, ctx, reason, { expectedSession: parseFlag(args, '--from-session') }));
   console.log(`Mission ${mission.id} is now owned by this worktree (${ctx.worktree}).`);
   console.log(formatMission(mission));
 }

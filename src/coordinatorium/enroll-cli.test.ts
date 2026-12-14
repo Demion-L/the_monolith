@@ -36,6 +36,16 @@ afterEach(() => {
 });
 
 describe('mission enroll / current / handoff (CLI)', () => {
+  it('handoff without --agent keeps the Mission\'s agent, so the host enrols no second Mission; a retried handoff is a no-op', async () => {
+    await runMissionEnroll(['--agent', 'claude-code', '--session', 'A'], main);
+    await runMissionHandoff(['MIS-0001', '--session', 'B', '--from-session', 'A', '--reason', 'A crashed'], main);
+    await runMissionHandoff(['MIS-0001', '--session', 'B', '--from-session', 'A', '--reason', 'A crashed'], main);
+    out.length = 0;
+    expect(await runMissionEnroll(['--json', '--agent', 'claude-code', '--session', 'B'], main)).toBe(0);
+    expect(JSON.parse(out[0])).toMatchObject({ status: 'REUSED', missionId: 'MIS-0001' });
+    expect(await runMissionEnroll(['--json', '--agent', 'claude-code', '--session', 'A'], main)).toBe(3);
+  });
+
   it('enroll is idempotent and returns CREATED then REUSED (exit 0)', async () => {
     expect(await runMissionEnroll(['--json', '--agent', 'codex'], main)).toBe(0);
     expect(await runMissionEnroll(['--json', '--agent', 'codex'], main)).toBe(0);

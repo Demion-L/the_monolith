@@ -95,8 +95,13 @@ export function describeOwnership(mission: Mission, current: Pick<ExecutionConte
  * Managed-workflow guard: an owned Mission may only be changed from its owner's worktree. A Mission without an
  * owner is never restricted (backward compatibility). Throws `MissionOwnershipError`; changes nothing.
  */
-export function assertMissionAccess(mission: Mission, actor: Pick<ExecutionContext, 'worktree'> | undefined, operation: string): void {
+export function assertMissionAccess(mission: Mission, actor: Pick<ExecutionContext, 'worktree'> & { sessionId?: string } | undefined, operation: string): void {
   if (actor === undefined || mission.owner === undefined) return;
+  const sid = actor.sessionId;
+  if (sid !== undefined && mission.owner.worktree === actor.worktree && mission.owner.sessionId !== sid &&
+    (mission.owner.priorSessions?.some((p) => p.sessionId === sid) || mission.owner.previous?.some((p) => p.sessionId === sid))) {
+    throw new MissionOwnershipError(mission.id, mission.owner.worktree, operation, sid, mission.owner.sessionId);
+  }
   if (mission.owner.worktree === actor.worktree) return;
   throw new MissionOwnershipError(mission.id, mission.owner.worktree, operation);
 }

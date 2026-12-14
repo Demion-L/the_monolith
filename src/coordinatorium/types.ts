@@ -55,6 +55,11 @@ export interface MissionOwner {
    * concurrent activity instead of silently taking the Mission back. Not an ownership transfer record: see `previous`.
    */
   priorSessions?: PriorSession[];
+  /**
+   * Set when the host reported that `sessionId` ended (Claude Code SessionEnd). It is the only evidence that lets a NEW
+   * session resume the Mission without an explicit handoff. Absence proves nothing (a crash sends no event).
+   */
+  sessionEndedAt?: string;
 }
 
 export interface PriorSession {

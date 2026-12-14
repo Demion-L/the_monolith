@@ -44,6 +44,17 @@
           }
         ]
       }
+    ],
+    "SessionEnd": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "M=\"${CLAUDE_PROJECT_DIR:-}/dist/cli/index.js\"; monolith() { node \"$M\" \"$@\"; }; [ -f \"$M\" ] && monolith hook session-end || true",
+            "timeout": 20
+          }
+        ]
+      }
     ]
   }
 }

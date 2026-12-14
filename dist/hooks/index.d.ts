@@ -23,13 +23,14 @@
  * Cost: one dashboard read per session start / stop, never per tool call.
  */
 import type { GovernanceReport } from '../governance/types.js';
-export declare const HOOK_USAGE = "Usage: monolith hook session-start | stop | pre-compact | pre-tool-use | status | print-config [--managed [--require-managed]]";
+export declare const HOOK_USAGE = "Usage: monolith hook session-start | session-end | stop | pre-compact | pre-tool-use | status | print-config [--managed [--require-managed]]";
 export declare const HOST_AGENT = "claude-code";
 export declare const MAX_STDIN_BYTES: number;
 export interface HookInput {
     hook_event_name?: string;
     trigger?: string;
     stop_hook_active?: boolean;
+    reason?: string;
     source?: string;
     session_id?: string;
     cwd?: string;
@@ -87,5 +88,7 @@ export declare function handlePreCompact(projectRoot: string, ownedIds?: string[
 export declare function sessionStartConfigSnippet(): string;
 /** Opt-in settings snippet. `|| true` and `command -v` keep a missing CLI from breaking the session. */
 export declare function hookConfigSnippet(managed?: boolean, requireManaged?: boolean): string;
+/** SessionEnd: mark this session's Missions as released. Never throws and never blocks the host's shutdown. */
+export declare function handleSessionEnd(input: HookInput, cwd?: string): Promise<string[]>;
 export declare function runHookCommand(args: string[], cwd?: string): Promise<number>;
 //# sourceMappingURL=index.d.ts.map

@@ -3,6 +3,7 @@ import { DurableTasks, MemoryEventStore } from '../durable/index.js';
 import { TransportService } from './service.js';
 import { handleMcpMessage, TOOLS } from './mcp.js';
 
+const INSPECT = ['get_project_status', 'list_stories', 'get_story', 'list_adrs', 'get_adr', 'list_evidence', 'get_evidence', 'get_git_state'];
 const svc = (): TransportService => new TransportService(new DurableTasks({ store: new MemoryEventStore() }));
 const call = async (s: TransportService, name: string, args: unknown): Promise<{ isError?: boolean; data: any }> => {
   const r = await handleMcpMessage(s, 'inst', { jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name, arguments: args } });
@@ -19,7 +20,7 @@ describe('MCP surface (unit)', () => {
     expect(await handleMcpMessage(s, 'inst', { jsonrpc: '2.0', id: 2, method: 'ping' })).toMatchObject({ result: {} });
     expect(await handleMcpMessage(s, 'inst', { jsonrpc: '2.0', method: 'notifications/initialized' })).toBeNull();
     const names = TOOLS.map((t) => t.name).sort();
-    expect(names).toEqual(['accept_report', 'get_report', 'get_report_history', 'get_review_state', 'get_task', 'instance_info', 'list_tasks', 'publish_task', 'submit_review_feedback']);
+    expect(names.filter((n) => !INSPECT.includes(n))).toEqual(['accept_report', 'get_report', 'get_report_history', 'get_review_state', 'get_task', 'instance_info', 'list_tasks', 'publish_task', 'submit_review_feedback']);
     for (const forbidden of ['approve', 'claim', 'report_task', 'cancel', 'complete']) expect(names.some((n) => n.includes(forbidden))).toBe(false);
   });
 

@@ -1,6 +1,7 @@
 /**
  * Minimal MCP (JSON-RPC 2.0) surface of the Shared Agent Transport — the planning agent's side only.
  *
+ * Also exposes read-only project self-inspection tools (see `inspect.ts`; MONOLITH-SELF-001).
  * Exposes the planning agent's tools only: publish a task, get a task, list tasks, identify the instance, read reports
  * (latest, one revision, history), read the review state, submit review feedback and accept a report. There is
  * deliberately NO tool to approve, claim, report or cancel: those are the owner's and the executor's local CLI
@@ -12,6 +13,7 @@
  */
 import { DurableError } from '../durable/errors.js';
 import { TransportError, assertTaskId } from './service.js';
+import { InspectError } from './inspect.js';
 export const SUPPORTED_PROTOCOLS = ['2025-06-18', '2025-03-26', '2024-11-05'];
 export const SERVER_INFO = { name: 'monolith-core-agent-transport', version: '0.1.0' };
 const STATUSES = ['published', 'approved', 'claimed', 'reported', 'changes_requested', 'accepted', 'failed', 'cancelled'];
@@ -94,6 +96,54 @@ export const TOOLS = [
         },
         annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: false },
     },
+    {
+        name: 'get_project_status',
+        description: 'Read-only project status of MONOLITH itself: name, current story excerpt, active Missions, counts, governance result and ERROR-level blockers, observation time.',
+        inputSchema: { type: 'object', properties: {}, additionalProperties: false },
+        annotations: { readOnlyHint: true, openWorldHint: false },
+    },
+    {
+        name: 'list_stories',
+        description: 'List Stories declared in story-index.md (compact: id, title, REPORTED status, linked Missions, source path). Optional status substring filter and limit (default 50, max 100).',
+        inputSchema: { type: 'object', properties: { status: { type: 'string', maxLength: 80 }, limit: { type: 'integer', minimum: 1, maximum: 100 } }, additionalProperties: false },
+        annotations: { readOnlyHint: true, openWorldHint: false },
+    },
+    {
+        name: 'get_story',
+        description: 'Get one Story by id: title, lifecycle state, description (the story-index section, bounded), explicitly labelled Acceptance Criteria / Dependencies / References (null when not recorded; never generated), source path and version.',
+        inputSchema: { type: 'object', properties: { id: { type: 'string', maxLength: 64 } }, required: ['id'], additionalProperties: false },
+        annotations: { readOnlyHint: true, openWorldHint: false },
+    },
+    {
+        name: 'list_adrs',
+        description: 'List ADRs (id, title, status, path, supersedes). Does not load ADR content.',
+        inputSchema: { type: 'object', properties: { limit: { type: 'integer', minimum: 1, maximum: 100 } }, additionalProperties: false },
+        annotations: { readOnlyHint: true, openWorldHint: false },
+    },
+    {
+        name: 'get_adr',
+        description: 'Get one ADR by id (e.g. ADR-020): content (bounded; truncated flag and total size), source path and a content version hash.',
+        inputSchema: { type: 'object', properties: { id: { type: 'string', maxLength: 16 } }, required: ['id'], additionalProperties: false },
+        annotations: { readOnlyHint: true, openWorldHint: false },
+    },
+    {
+        name: 'list_evidence',
+        description: 'List Evidence records, newest first (id, story, claim, result, provenance, path). provenance REPORTED is an agent statement, not independent verification. Optional filters: result, storyId.',
+        inputSchema: { type: 'object', properties: { result: { type: 'string', maxLength: 16 }, storyId: { type: 'string', maxLength: 64 }, limit: { type: 'integer', minimum: 1, maximum: 100 } }, additionalProperties: false },
+        annotations: { readOnlyHint: true, openWorldHint: false },
+    },
+    {
+        name: 'get_evidence',
+        description: 'Get one Evidence record by id (EVD-NNNN), including its note. Negative results are shown as recorded.',
+        inputSchema: { type: 'object', properties: { id: { type: 'string', maxLength: 16 } }, required: ['id'], additionalProperties: false },
+        annotations: { readOnlyHint: true, openWorldHint: false },
+    },
+    {
+        name: 'get_git_state',
+        description: 'Fixed read-only Git summary: branch, HEAD sha, aggregate change counts (no file names), upstream ahead/behind, worktrees (names only), local branches.',
+        inputSchema: { type: 'object', properties: {}, additionalProperties: false },
+        annotations: { readOnlyHint: true, openWorldHint: false },
+    },
 ];
 const rpcError = (id, code, message) => ({ jsonrpc: '2.0', id, error: { code, message } });
 function toolText(value, isError = false) {
@@ -116,7 +166,32 @@ function toolError(err) {
 function obj(v) {
     return typeof v === 'object' && v !== null && !Array.isArray(v) ? v : {};
 }
-async function callTool(svc, instanceId, name, args) {
+const INSPECT_TOOLS = new Set(['get_project_status', 'list_stories', 'get_story', 'list_adrs', 'get_adr', 'list_evidence', 'get_evidence', 'get_git_state']);
+function callInspect(ins, name, args) {
+    if (!ins)
+        return toolText({ error: 'INSPECTION_UNAVAILABLE', message: 'project inspection is not enabled on this server.' }, true);
+    try {
+        switch (name) {
+            case 'get_project_status': return toolText(ins.getProjectStatus());
+            case 'list_stories': return toolText(ins.listStories(args));
+            case 'get_story': return toolText(ins.getStory(args));
+            case 'list_adrs': return toolText(ins.listAdrs(args));
+            case 'get_adr': return toolText(ins.getAdr(args));
+            case 'list_evidence': return toolText(ins.listEvidence(args));
+            case 'get_evidence': return toolText(ins.getEvidence(args));
+            default: return toolText(ins.getGitState());
+        }
+    }
+    catch (err) {
+        // Fixed codes and fixed messages only: never a path, stack or document text.
+        if (err instanceof InspectError)
+            return toolText({ error: err.code, message: err.message }, true);
+        return toolText({ error: 'INTERNAL', message: 'unexpected error.' }, true);
+    }
+}
+async function callTool(svc, instanceId, name, args, ins) {
+    if (INSPECT_TOOLS.has(name))
+        return callInspect(ins, name, args);
     try {
         switch (name) {
             case 'publish_task': {
@@ -169,7 +244,7 @@ async function callTool(svc, instanceId, name, args) {
     }
 }
 /** One JSON-RPC message in, one response out; `null` for a notification (no response is sent). */
-export async function handleMcpMessage(svc, instanceId, msg) {
+export async function handleMcpMessage(svc, instanceId, msg, inspector) {
     const m = obj(msg);
     const hasId = m.id !== undefined;
     const id = typeof m.id === 'string' || typeof m.id === 'number' ? m.id : null;
@@ -191,7 +266,7 @@ export async function handleMcpMessage(svc, instanceId, msg) {
         case 'tools/call': {
             if (typeof params.name !== 'string')
                 return rpcError(id, -32602, 'Invalid params');
-            return { jsonrpc: '2.0', id, result: await callTool(svc, instanceId, params.name, obj(params.arguments)) };
+            return { jsonrpc: '2.0', id, result: await callTool(svc, instanceId, params.name, obj(params.arguments), inspector) };
         }
         default:
             return rpcError(id, -32601, 'Method not found');

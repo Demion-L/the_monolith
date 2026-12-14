@@ -32,6 +32,7 @@ import { resolveMonolithRoot } from '../root/index.js';
 import { TransportError, TransportService } from './service.js';
 import { transportProjectDir } from './store-location.js';
 import { createTransportServer, instanceIdOf } from './server.js';
+import { ProjectInspector } from './inspect.js';
 const STATUSES = ['published', 'approved', 'claimed', 'reported', 'changes_requested', 'accepted', 'failed', 'cancelled'];
 function flag(args, name) {
     const i = args.indexOf(name);
@@ -168,7 +169,7 @@ export async function runTransport(args, io) {
                 if (!Number.isInteger(port) || port < 0 || port > 65535)
                     throw new Usage('serve [--port N] [--allow-host H ...]');
                 const { server, listen } = createTransportServer({
-                    service: svc, token, instanceId, allowedHosts: flags(rest, '--allow-host'), log: (l) => io.err(l),
+                    service: svc, token, instanceId, inspector: new ProjectInspector(root.projectRoot), allowedHosts: flags(rest, '--allow-host'), log: (l) => io.err(l),
                 });
                 const bound = await listen(port);
                 io.out(JSON.stringify({ listening: `http://127.0.0.1:${bound}/mcp`, instanceId, ...(given ? {} : { token }) }));

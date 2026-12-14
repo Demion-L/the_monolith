@@ -1,0 +1,15 @@
+{
+  "schema": 1,
+  "id": "EVD-0044",
+  "storyId": null,
+  "command": "AGENT-COMM-001D Terminal Bridge PoC: tmux delivery of a message into an interactive Claude Code session",
+  "result": "pass",
+  "exitCode": null,
+  "provenance": "REPORTED",
+  "source": "monolith evidence report",
+  "recordedAt": "2026-12-14T11:35:49.511Z",
+  "gitHead": "cf0f087a9d0f9da989e4d35189d9e83aa6245115",
+  "dirty": true,
+  "note": "RESEARCH RESULT: PARTIALLY_FEASIBLE (REPORTED by the executing agent, 2026-12-14; not verification, not an owner decision). CONFIG: tmux 3.6, isolated socket -L monolith-poc, claude 2.1.346 --model haiku in an empty dir outside the project, no bypass flags (auto mode came from user settings). The working session was NOT in tmux (TMUX empty), so it was not targeted. Delivery: load-buffer -> paste-buffer -p -d -> separate send-keys Enter. TEST 1 (synthetic text): Claude received it as an ordinary…",
+  "durationMs": null
+}

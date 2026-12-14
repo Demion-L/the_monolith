@@ -17,7 +17,7 @@
  *   monolith transport feedback <taskId> --revision N --comments C [--by NAME]   request changes (reviewer/owner)
  *   monolith transport accept <taskId> --revision N [--comments C] [--by NAME]   accept the latest revision: closes the task
  *   monolith transport cancel <taskId> --reason R [--by NAME]
- *   monolith transport serve [--port N] [--allow-host H ...]  MCP over HTTP on 127.0.0.1 (token: MONOLITH_TRANSPORT_TOKEN)
+ *   monolith transport serve [--port N] [--allow-host H ...] [--read-only]  MCP over HTTP on 127.0.0.1 (token: MONOLITH_TRANSPORT_TOKEN)
  *
  * Every command accepts `--project <dir>` (default: the current directory). The executor and the MCP server must
  * point at the same project to share state. Output is JSON; errors are `CODE: message` on stderr, exit 1.
@@ -168,9 +168,9 @@ export async function runTransport(args, io) {
                 const token = given !== undefined && given !== '' ? given : randomBytes(24).toString('hex');
                 const port = Number(flag(rest, '--port') ?? 8787);
                 if (!Number.isInteger(port) || port < 0 || port > 65535)
-                    throw new Usage('serve [--port N] [--allow-host H ...]');
+                    throw new Usage('serve [--port N] [--allow-host H ...] [--read-only]');
                 const { server, listen } = createTransportServer({
-                    service: svc, token, instanceId, inspector: new ProjectInspector(root.projectRoot, undefined, svc), todos: new TodoTools(root.projectRoot), allowedHosts: flags(rest, '--allow-host'), log: (l) => io.err(l),
+                    service: svc, token, instanceId, inspector: new ProjectInspector(root.projectRoot, undefined, svc), ...(rest.includes('--read-only') ? {} : { todos: new TodoTools(root.projectRoot) }), allowedHosts: flags(rest, '--allow-host'), log: (l) => io.err(l),
                 });
                 const bound = await listen(port);
                 io.out(JSON.stringify({ listening: `http://127.0.0.1:${bound}/mcp`, instanceId, ...(given ? {} : { token }) }));

@@ -308,8 +308,8 @@ export function parseIdea(expectedId: string, text: string): Idea {
     }
     idea.paths = paths as string[];
   }
-  if ('kind' in fm) {
-    if (field('kind') !== 'todo') throw corrupt(expectedId, `unknown kind ${JSON.stringify(field('kind'))}.`);
+  // Only `kind: todo` is meaningful; any other `kind` (a hand-written or foreign key) is ignored, as unknown keys always were.
+  if ('kind' in fm && field('kind') === 'todo') {
     let evidence: unknown;
     try {
       evidence = JSON.parse(fm.evidence ?? 'null');

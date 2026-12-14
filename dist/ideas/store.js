@@ -21,7 +21,7 @@
  * reservations of ideas that no longer have a file.
  */
 import { createHash } from 'crypto';
-import { lstatSync, readdirSync, unlinkSync } from 'fs';
+import { lstatSync, readdirSync, statSync, unlinkSync } from 'fs';
 import { join } from 'path';
 import { RootContainmentError, SafeWriteError, assertContainedFile, createFile, openParent, projectBoundary, readBoundedFile, resolveMonolithRoot, } from '../root/index.js';
 import { formatIdeaId, ideaFileName, ideaIdFromFileName, ideaNumber, isIdeaId, parseIdea, serializeIdea, validateNewIdea } from './format.js';
@@ -32,7 +32,9 @@ const OPS_DIR = '.ops';
 const MARKER_RE = /^(IDEA-\d{3,9})$/;
 const MAX_IDEA_NUMBER = 999_999_999;
 const MAX_ALLOCATION_ATTEMPTS = 64;
-const CLAIM_WAIT_STEPS = 100;
+const CLAIM_WAIT_STEPS = 10;
+/** A claim with no record older than this is taken over (its writer is presumed dead). */
+const STALE_CLAIM_MS = 60_000;
 const CLAIM_WAIT_MS = 20;
 /** Resolve (and contain) the ideas directory of the instance rooted at `targetDir`. */
 export function ideaStore(targetDir) {
@@ -202,16 +204,35 @@ export function addIdea(store, input, opts = {}) {
             throw err;
         }
         if (!won) {
-            for (let i = 0; i < CLAIM_WAIT_STEPS; i++) {
+            for (let i = 0; i < CLAIM_WAIT_STEPS && !won; i++) {
                 const seen = existing();
                 if (seen)
                     return seen;
-                Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, CLAIM_WAIT_MS);
+                // No record and an old claim: its writer died. Take the claim over (a release by a failed writer is picked up the same way).
+                try {
+                    if (Date.now() - statSync(join(store.dirAbs, OPS_DIR, name)).mtimeMs > STALE_CLAIM_MS)
+                        unlinkSync(join(store.dirAbs, OPS_DIR, name));
+                }
+                catch {
+                    /* gone or unreadable: the next reserve attempt decides */
+                }
+                try {
+                    won = reserveId(ops, name, createdAt, opts);
+                }
+                catch (err) {
+                    if (err instanceof SafeWriteError)
+                        throw unsafe(err);
+                    throw err;
+                }
+                if (!won)
+                    Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, CLAIM_WAIT_MS);
             }
-            const seen = existing();
-            if (seen)
-                return seen;
-            throw new IdeaError('IDEA_CONFLICT', `operationId "${input.todo.operationId}" is claimed but no record exists (another writer is still working, or it was interrupted); nothing was written. Retry later or use a new operationId.`);
+            if (!won) {
+                const seen = existing();
+                if (seen)
+                    return seen;
+                throw new IdeaError('IDEA_CONFLICT', `operationId "${input.todo.operationId}" is claimed by a writer that has not finished (or was interrupted); nothing was written. Repeat the same call shortly: a claim without a record is taken over after ${STALE_CLAIM_MS / 1000} s.`);
+            }
         }
         claim = { dir: join(store.dirAbs, OPS_DIR), name };
     }

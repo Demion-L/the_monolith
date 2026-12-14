@@ -6,12 +6,13 @@
  * no Story or Mission. Evidence ids must exist. Idempotency is by `operationId` (cross-process safe, see `addIdea`).
  */
 
-import { listEvidence } from '../handover/evidence.js';
+import { readProjectFile } from '../root/index.js';
 import { IdeaError, TODO_PRIORITIES, TODO_TYPES, addTodo, getTodo, ideaStore, listTodos } from '../ideas/index.js';
 import type { Idea } from '../ideas/index.js';
 import { InspectError, MAX_CONTENT_CHARS, MAX_LIST_ITEMS, DEFAULT_LIST_ITEMS } from './inspect.js';
 
 const IDEA_ID = /^IDEA-\d{3,9}$/;
+const EVIDENCE_ID = /^EVD-\d{4,9}$/;
 const CREATE_KEYS = new Set(['title', 'description', 'operationId', 'todoType', 'priority', 'source', 'project', 'evidence', 'context']);
 const NOTE = 'Proposal record in the Idea Store, not an approved engineering decision. Registering it started no Story or Mission and authorizes no work.';
 
@@ -44,6 +45,7 @@ export class TodoTools {
       status: i.status,
       source: t.source,
       project: t.project ?? null,
+      sourceNote: 'source is an unauthenticated label supplied by the caller',
       evidence: t.evidence,
       operationId: t.operationId,
       createdAt: i.createdAt,
@@ -58,14 +60,15 @@ export class TodoTools {
   create(args: Record<string, unknown>): unknown {
     only(args, CREATE_KEYS);
     const evidence = args.evidence;
-    if (evidence !== undefined && Array.isArray(evidence)) {
-      const listing = listEvidence(this.projectRoot);
-      const known = new Set(listing.records.map((r) => r.id));
-      const missing = evidence.filter((e) => typeof e === 'string' && !known.has(e));
-      if (missing.length > 0) throw new InspectError('INVALID_INPUT', `unknown Evidence id: ${missing.slice(0, 5).map((m) => String(m).slice(0, 20)).join(', ')} (not found among ${listing.records.length} readable records).`);
-    }
     try {
       const store = ideaStore(this.projectRoot);
+      // A repeat of an already registered operationId is answered by the store (same content -> same record) without re-checking Evidence.
+      const repeat = typeof args.operationId === 'string' && listTodos(store).some((t) => t.todo!.operationId === args.operationId);
+      if (!repeat && Array.isArray(evidence)) {
+        // Existence by direct lookup of the one validated id (no listing ceiling); the id pattern keeps it a plain file name.
+        const missing = evidence.filter((e) => typeof e !== 'string' || !EVIDENCE_ID.test(e) || !readProjectFile(this.projectRoot, `${store.monolithRoot}/memory/long-term/verification/${e}.json`, { maxBytes: 256 * 1024, allowEmpty: false, strictUtf8: true }).ok);
+        if (missing.length > 0) throw new InspectError('INVALID_INPUT', `unknown Evidence id: ${missing.slice(0, 5).map((m) => String(m).slice(0, 20)).join(', ')}.`);
+      }
       const r = addTodo(store, {
         title: args.title as string,
         description: args.description as string,

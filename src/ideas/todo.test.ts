@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'fs';
+import { createHash } from 'crypto';
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, utimesSync, writeFileSync } from 'fs';
 import { tmpdir } from 'os';
 import { join } from 'path';
 import { addIdea, addTodo, getIdea, getTodo, ideaStore, listIdeas, listTodos } from './store.js';
@@ -118,5 +119,27 @@ describe('TODO in the Idea Store', () => {
     expect(code(() => getTodo(ideaStore(project), 'IDEA-001'))).toBe('IDEA_CORRUPT');
     writeFileSync(f, readFileSync(f, 'utf8').replace('proposal: false', 'proposal: true').replace('todoType: feature', 'todoType: bogus'));
     expect(code(() => getTodo(ideaStore(project), 'IDEA-001'))).toBe('IDEA_CORRUPT');
+  });
+
+  it('ignores a foreign `kind` key: an ordinary idea with kind: note stays readable', () => {
+    const s = ideaStore(project);
+    addIdea(s, { title: 'plain', description: 'x' });
+    const f = join(ideasDir, 'IDEA-001.md');
+    writeFileSync(f, readFileSync(f, 'utf8').replace('status: inbox', 'kind: note\nstatus: inbox'));
+    expect(getIdea(s, 'IDEA-001').todo).toBeUndefined();
+  });
+
+  it('a fresh claim without a record is refused with a retry message; a stale one is taken over', () => {
+    const s = ideaStore(project);
+    addTodo(s, todo({ operationId: 'seed' })); // creates .ops
+    const marker = join(ideasDir, '.ops', createHash('sha256').update('op-dead').digest('hex').slice(0, 32));
+    writeFileSync(marker, 'claimed\n');
+    expect(code(() => addTodo(s, todo({ operationId: 'op-dead' })))).toBe('IDEA_CONFLICT');
+    expect(listTodos(s)).toHaveLength(1);
+    const old = new Date(Date.now() - 120_000);
+    utimesSync(marker, old, old);
+    const r = addTodo(s, todo({ operationId: 'op-dead' }));
+    expect(r.created).toBe(true);
+    expect(listTodos(s)).toHaveLength(2);
   });
 });

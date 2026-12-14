@@ -191,6 +191,13 @@ describe('TODO over MCP', () => {
     expect((await svc.list()).length).toBe(tasksBefore);
     expect(JSON.stringify(c)).not.toContain(dir);
   });
+  it('a repeat of a registered operationId succeeds even if the Evidence file is gone later', async () => {
+    const first = await call('create_todo', args());
+    rmSync(join(dir, '.monolith/memory/long-term/verification/EVD-0001.json'));
+    const again = await call('create_todo', args());
+    expect(again.data).toMatchObject({ saved: true, created: false, id: first.data.id });
+    expect((await call('create_todo', args({ operationId: 'op-new' }))).data.error).toBe('INVALID_INPUT');
+  });
   it('refuses a reused operationId with different content', async () => {
     await call('create_todo', args());
     const r = await call('create_todo', args({ priority: 'high' }));

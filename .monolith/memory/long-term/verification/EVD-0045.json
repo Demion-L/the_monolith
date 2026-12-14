@@ -1,0 +1,15 @@
+{
+  "schema": 1,
+  "id": "EVD-0045",
+  "storyId": null,
+  "command": "AGENT-COMM-001D-P2 (1/4) Env + Claude in tmux + session persistence",
+  "result": "pass",
+  "exitCode": null,
+  "provenance": "REPORTED",
+  "source": "monolith evidence report",
+  "recordedAt": "2026-12-14T11:44:57.285Z",
+  "gitHead": "5ead2874c0fa3e337f46e5c645ded680f885ecf4",
+  "dirty": true,
+  "note": "REPORTED research, no story. ENV: Kiro 1.0.337 (VS Code fork) integrated terminal, claude cli 2.1.346, TERM=xterm-256color, not in tmux. Test tmux 3.6, own socket, empty dir, haiku, --permission-mode default. OBSERVED via a PTY tmux client (NOT the Kiro terminal): Cyrillic typed+shown OK; detach kept claude PID alive; reattach kept dialog history (code word recalled). UNVERIFIED: attach from Kiro terminal, tmux-server death, claude --resume, MONOLITH project restore.",
+  "durationMs": null
+}

@@ -1,0 +1,15 @@
+{
+  "schema": 1,
+  "id": "EVD-0048",
+  "storyId": null,
+  "command": "AGENT-COMM-001D-P2 (4/4) Verdict PARTIALLY_FEASIBLE, authorization, scope",
+  "result": "pass",
+  "exitCode": null,
+  "provenance": "REPORTED",
+  "source": "monolith evidence report",
+  "recordedAt": "2026-12-14T11:44:58.161Z",
+  "gitHead": "5ead2874c0fa3e337f46e5c645ded680f885ecf4",
+  "dirty": true,
+  "note": "REPORTED, not an owner decision. Verdict PARTIALLY_FEASIBLE: tmux hosting and delivery work in an isolated test pane; safe delivery into a pane the owner is using is NOT achievable with this mechanism. DELIVERY IS NOT AUTHORIZATION: the message is plain user-turn text, grants no rights, terminal input is not Owner Approval. NOT production-ready. Observed: claude has its own local messaging socket (CLAUDE_CODE_MESSAGING_SOCKET), not examined. No source, Agent Transport or config changes.",
+  "durationMs": null
+}

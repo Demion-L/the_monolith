@@ -13,6 +13,7 @@
  */
 import { TransportService } from './service.js';
 import type { TransportStatus } from './service.js';
+import type { TodoTools } from './todo.js';
 import type { ProjectInspector } from './inspect.js';
 export declare const SUPPORTED_PROTOCOLS: readonly ["2025-06-18", "2025-03-26", "2024-11-05"];
 export declare const SERVER_INFO: {
@@ -364,8 +365,189 @@ export declare const TOOLS: readonly [{
         readonly readOnlyHint: true;
         readonly openWorldHint: false;
     };
+}, {
+    readonly name: "list_missions";
+    readonly description: "List Missions recorded in the operational state, newest first (id, title, lifecycle state, linked Story only when recorded, timestamps, checkpoint count, owner agent/branch). Optional filters: status (in_progress|completed|failed|cancelled), storyId; limit (default 50, max 100).";
+    readonly inputSchema: {
+        readonly type: "object";
+        readonly properties: {
+            readonly status: {
+                readonly type: "string";
+                readonly enum: readonly ["in_progress", "completed", "failed", "cancelled"];
+            };
+            readonly storyId: {
+                readonly type: "string";
+                readonly maxLength: 64;
+            };
+            readonly limit: {
+                readonly type: "integer";
+                readonly minimum: 1;
+                readonly maximum: 100;
+            };
+        };
+        readonly additionalProperties: false;
+    };
+    readonly annotations: {
+        readonly readOnlyHint: true;
+        readonly openWorldHint: false;
+    };
+}, {
+    readonly name: "get_mission";
+    readonly description: "Get one Mission by id (MIS-NNNN): lifecycle state, recorded transitions and checkpoints, final summary, and the remaining steps of the latest checkpoint (marked historical). Texts are agent-written data.";
+    readonly inputSchema: {
+        readonly type: "object";
+        readonly properties: {
+            readonly id: {
+                readonly type: "string";
+                readonly maxLength: 16;
+            };
+        };
+        readonly required: readonly ["id"];
+        readonly additionalProperties: false;
+    };
+    readonly annotations: {
+        readonly readOnlyHint: true;
+        readonly openWorldHint: false;
+    };
+}, {
+    readonly name: "get_blockers";
+    readonly description: "Real obstacles: blockers (governance ERROR only), attention items (governance warnings, failed Evidence, conflicting in-progress Missions) and decisions awaiting the owner (proposed ADRs, Transport tasks awaiting approval or review). Unknown things are reported as unknown.";
+    readonly inputSchema: {
+        readonly type: "object";
+        readonly properties: {};
+        readonly additionalProperties: false;
+    };
+    readonly annotations: {
+        readonly readOnlyHint: true;
+        readonly openWorldHint: false;
+    };
+}, {
+    readonly name: "get_recent_activity";
+    readonly description: "Recent recorded events, newest first: Mission start/checkpoint/finish, Evidence registration, Agent Transport task status changes. The response lists what is NOT journaled (`incomplete`). Optional: since (ISO-8601), limit (default 50, max 100).";
+    readonly inputSchema: {
+        readonly type: "object";
+        readonly properties: {
+            readonly since: {
+                readonly type: "string";
+                readonly maxLength: 40;
+            };
+            readonly limit: {
+                readonly type: "integer";
+                readonly minimum: 1;
+                readonly maximum: 100;
+            };
+        };
+        readonly additionalProperties: false;
+    };
+    readonly annotations: {
+        readonly readOnlyHint: true;
+        readonly openWorldHint: false;
+    };
+}, {
+    readonly name: "create_todo";
+    readonly description: "WRITE: register an engineering TODO as a PROPOSAL in the Idea Store (not an approved decision; starts no Story or Mission). Idempotent: the same operationId with the same content returns the stored record (created:false); different content for a used operationId is a CONFLICT. Evidence ids must exist.";
+    readonly inputSchema: {
+        readonly type: "object";
+        readonly properties: {
+            readonly operationId: {
+                readonly type: "string";
+                readonly maxLength: 128;
+                readonly pattern: "^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$";
+            };
+            readonly title: {
+                readonly type: "string";
+                readonly maxLength: 300;
+            };
+            readonly description: {
+                readonly type: "string";
+                readonly maxLength: 100000;
+            };
+            readonly todoType: {
+                readonly type: "string";
+                readonly enum: readonly ["bug", "feature", "tech-debt", "docs", "test", "security", "chore"];
+            };
+            readonly priority: {
+                readonly type: "string";
+                readonly enum: readonly ["critical", "high", "medium", "low", "deferred"];
+            };
+            readonly source: {
+                readonly type: "string";
+                readonly maxLength: 200;
+            };
+            readonly project: {
+                readonly type: "string";
+                readonly maxLength: 100;
+            };
+            readonly evidence: {
+                readonly type: "array";
+                readonly items: {
+                    readonly type: "string";
+                    readonly pattern: "^EVD-\\d{4,9}$";
+                };
+                readonly maxItems: 20;
+            };
+            readonly context: {
+                readonly type: "string";
+                readonly maxLength: 20000;
+            };
+        };
+        readonly required: readonly ["operationId", "title", "description", "todoType", "priority"];
+        readonly additionalProperties: false;
+    };
+    readonly annotations: {
+        readonly readOnlyHint: false;
+        readonly destructiveHint: false;
+        readonly idempotentHint: true;
+        readonly openWorldHint: false;
+    };
+}, {
+    readonly name: "list_todos";
+    readonly description: "List registered TODOs, newest first (compact: id, title, type, priority, status, source, Evidence refs, excerpt). Optional filters: status, todoType, priority; limit (default 50, max 100). Read-only.";
+    readonly inputSchema: {
+        readonly type: "object";
+        readonly properties: {
+            readonly status: {
+                readonly type: "string";
+                readonly maxLength: 20;
+            };
+            readonly todoType: {
+                readonly type: "string";
+            };
+            readonly priority: {
+                readonly type: "string";
+            };
+            readonly limit: {
+                readonly type: "integer";
+                readonly minimum: 1;
+                readonly maximum: 100;
+            };
+        };
+        readonly additionalProperties: false;
+    };
+    readonly annotations: {
+        readonly readOnlyHint: true;
+        readonly openWorldHint: false;
+    };
+}, {
+    readonly name: "get_todo";
+    readonly description: "Get one TODO by id (IDEA-NNN): all fields, full description (bounded) and the proposal note. Read-only.";
+    readonly inputSchema: {
+        readonly type: "object";
+        readonly properties: {
+            readonly id: {
+                readonly type: "string";
+                readonly maxLength: 16;
+            };
+        };
+        readonly required: readonly ["id"];
+        readonly additionalProperties: false;
+    };
+    readonly annotations: {
+        readonly readOnlyHint: true;
+        readonly openWorldHint: false;
+    };
 }];
 /** One JSON-RPC message in, one response out; `null` for a notification (no response is sent). */
-export declare function handleMcpMessage(svc: TransportService, instanceId: string, msg: unknown, inspector?: ProjectInspector): Promise<RpcResponse | null>;
+export declare function handleMcpMessage(svc: TransportService, instanceId: string, msg: unknown, inspector?: ProjectInspector, todos?: TodoTools): Promise<RpcResponse | null>;
 export {};
 //# sourceMappingURL=mcp.d.ts.map

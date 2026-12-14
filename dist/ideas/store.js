@@ -20,16 +20,20 @@
  * TM-C unsupported). Deleting the `.ids` directory by hand forgets the
  * reservations of ideas that no longer have a file.
  */
-import { lstatSync, readdirSync } from 'fs';
+import { createHash } from 'crypto';
+import { lstatSync, readdirSync, unlinkSync } from 'fs';
 import { join } from 'path';
 import { RootContainmentError, SafeWriteError, assertContainedFile, createFile, openParent, projectBoundary, readBoundedFile, resolveMonolithRoot, } from '../root/index.js';
 import { formatIdeaId, ideaFileName, ideaIdFromFileName, ideaNumber, isIdeaId, parseIdea, serializeIdea, validateNewIdea } from './format.js';
 import { IDEA_LIMITS, IdeaError } from './types.js';
 const IDEAS_REL = 'memory/long-term/ideas';
 const IDS_DIR = '.ids';
+const OPS_DIR = '.ops';
 const MARKER_RE = /^(IDEA-\d{3,9})$/;
 const MAX_IDEA_NUMBER = 999_999_999;
 const MAX_ALLOCATION_ATTEMPTS = 64;
+const CLAIM_WAIT_STEPS = 100;
+const CLAIM_WAIT_MS = 20;
 /** Resolve (and contain) the ideas directory of the instance rooted at `targetDir`. */
 export function ideaStore(targetDir) {
     let root;
@@ -49,6 +53,16 @@ export function ideaStore(targetDir) {
         dirAbs: join(root.rootAbs, IDEAS_REL),
         boundary: projectBoundary(root.projectRoot),
     };
+}
+/** The same TODO content, compared on every stored field except id and creation time. */
+function sameContent(existing, input) {
+    const a = existing.todo;
+    const b = input.todo;
+    if (!a || !b)
+        return false;
+    const ev = (x) => JSON.stringify([...(x ?? [])].sort());
+    return existing.title === input.title && existing.description === input.description && existing.context === input.context
+        && a.todoType === b.todoType && a.priority === b.priority && a.source === b.source && a.project === b.project && ev(a.evidence) === ev(b.evidence);
 }
 function unsafe(err) {
     return new IdeaError('IDEA_UNSAFE_PATH', err.message, { cause: err });
@@ -128,6 +142,22 @@ export function addIdea(store, input, opts = {}) {
     if (rootStat === null || !rootStat.isDirectory()) {
         throw new IdeaError('IDEA_NOT_INITIALIZED', `"${store.rootAbs}" is not a MONOLITH instance directory. Run \`monolith init\` first.`);
     }
+    // Idempotency (TODO): the same operationId with the same content returns the stored record; with different content it is refused.
+    const existing = () => {
+        if (input.todo === undefined)
+            return null;
+        for (const e of listIdeas(store)) {
+            if (!e.ok || e.idea.todo?.operationId !== input.todo.operationId)
+                continue;
+            if (!sameContent(e.idea, input))
+                throw new IdeaError('IDEA_CONFLICT', `operationId "${input.todo.operationId}" already registered ${e.idea.id} with different content; nothing was written.`);
+            return { idea: e.idea, path: join(store.dirAbs, ideaFileName(e.idea.id)), created: false };
+        }
+        return null;
+    };
+    const found = existing();
+    if (found)
+        return found;
     let parent;
     try {
         parent = openParent(store.boundary, store.dirAbs, { create: true, ops: opts.ops });
@@ -147,63 +177,120 @@ export function addIdea(store, input, opts = {}) {
         throw err;
     }
     const createdAt = (opts.now ?? (() => new Date()))().toISOString();
-    try {
-        // Ideas created before IDEA-001D have no marker: protect them from now on.
-        for (const existing of scanIds(store))
-            reserveId(markers, existing, createdAt, opts);
-    }
-    catch (err) {
-        if (err instanceof SafeWriteError)
-            throw unsafe(err);
-        throw err;
-    }
-    for (let attempt = 0; attempt < MAX_ALLOCATION_ATTEMPTS; attempt++) {
-        const next = Math.max(highestNumber(scanIds(store)), highestNumber(scanReservedIds(store))) + 1;
-        if (next > MAX_IDEA_NUMBER)
-            throw new IdeaError('IDEA_ID_EXHAUSTED', 'the idea id space is exhausted; nothing was written.');
-        const id = formatIdeaId(next);
-        const idea = { id, title: input.title, description: input.description, createdAt, status: 'inbox' };
-        if (input.context !== undefined)
-            idea.context = input.context;
-        if (input.paths !== undefined)
-            idea.paths = input.paths;
-        const text = serializeIdea(idea);
-        // The character limits do not bound the file (UTF-8 and JSON escaping expand text), and the reader refuses
-        // files over `fileBytes`: refuse here, before an id is reserved, so nothing is saved that cannot be read back.
-        const bytes = Buffer.byteLength(text, 'utf8');
-        if (bytes > IDEA_LIMITS.fileBytes) {
-            throw new IdeaError('IDEA_INVALID_INPUT', `the idea is too large once stored (${bytes} > ${IDEA_LIMITS.fileBytes} bytes in UTF-8); shorten the description or context. Nothing was written.`);
-        }
-        // Reserve first: once the marker exists the id is never handed out again, whatever happens next.
+    // Cross-process claim of a TODO operationId: an exclusive marker file, so two processes racing on one NEW operationId cannot both
+    // create a record. The loser waits (bounded) for the winner's record and then answers like any repeat; a claim whose record
+    // never appears (the winner crashed between claim and write) is refused with a message, never guessed at.
+    let claim = null;
+    if (input.todo !== undefined) {
+        let ops;
         try {
-            if (!reserveId(markers, id, createdAt, opts))
-                continue; // lost the race for this number
+            ops = openParent(store.boundary, join(store.dirAbs, OPS_DIR), { create: true, ops: opts.ops });
         }
         catch (err) {
             if (err instanceof SafeWriteError)
                 throw unsafe(err);
             throw err;
         }
+        const name = createHash('sha256').update(input.todo.operationId).digest('hex').slice(0, 32);
+        let won;
         try {
-            const outcome = createFile(parent, ideaFileName(id), text, {
-                mode: 0o666,
-                exactMode: false,
-                durability: 'full',
-                maxBytes: IDEA_LIMITS.fileBytes,
-                ops: opts.ops,
-            });
-            for (const w of outcome.warnings)
-                opts.onWarning?.(w);
-            return { idea, path: join(store.dirAbs, ideaFileName(id)) };
+            won = reserveId(ops, name, createdAt, opts);
         }
         catch (err) {
-            // Lost the race for this number (or a stray entry holds it): take the next one.
-            if (err instanceof SafeWriteError && err.code === 'WRITE_TARGET_EXISTS')
-                continue;
+            if (err instanceof SafeWriteError)
+                throw unsafe(err);
             throw err;
         }
+        if (!won) {
+            for (let i = 0; i < CLAIM_WAIT_STEPS; i++) {
+                const seen = existing();
+                if (seen)
+                    return seen;
+                Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, CLAIM_WAIT_MS);
+            }
+            const seen = existing();
+            if (seen)
+                return seen;
+            throw new IdeaError('IDEA_CONFLICT', `operationId "${input.todo.operationId}" is claimed but no record exists (another writer is still working, or it was interrupted); nothing was written. Retry later or use a new operationId.`);
+        }
+        claim = { dir: join(store.dirAbs, OPS_DIR), name };
     }
-    throw new IdeaError('IDEA_ID_EXHAUSTED', `could not allocate an idea id after ${MAX_ALLOCATION_ATTEMPTS} attempts; nothing was written.`);
+    const release = () => {
+        if (claim === null)
+            return;
+        try {
+            unlinkSync(join(claim.dir, claim.name));
+        }
+        catch {
+            /* the marker stays: a retry then reports "claimed but no record" instead of guessing */
+        }
+    };
+    try {
+        try {
+            // Ideas created before IDEA-001D have no marker: protect them from now on.
+            for (const existing of scanIds(store))
+                reserveId(markers, existing, createdAt, opts);
+        }
+        catch (err) {
+            if (err instanceof SafeWriteError)
+                throw unsafe(err);
+            throw err;
+        }
+        for (let attempt = 0; attempt < MAX_ALLOCATION_ATTEMPTS; attempt++) {
+            const next = Math.max(highestNumber(scanIds(store)), highestNumber(scanReservedIds(store))) + 1;
+            if (next > MAX_IDEA_NUMBER)
+                throw new IdeaError('IDEA_ID_EXHAUSTED', 'the idea id space is exhausted; nothing was written.');
+            const id = formatIdeaId(next);
+            const idea = { id, title: input.title, description: input.description, createdAt, status: 'inbox' };
+            if (input.context !== undefined)
+                idea.context = input.context;
+            if (input.paths !== undefined)
+                idea.paths = input.paths;
+            if (input.todo !== undefined)
+                idea.todo = { ...input.todo, evidence: [...(input.todo.evidence ?? [])], proposal: true };
+            const text = serializeIdea(idea);
+            // The character limits do not bound the file (UTF-8 and JSON escaping expand text), and the reader refuses
+            // files over `fileBytes`: refuse here, before an id is reserved, so nothing is saved that cannot be read back.
+            const bytes = Buffer.byteLength(text, 'utf8');
+            if (bytes > IDEA_LIMITS.fileBytes) {
+                throw new IdeaError('IDEA_INVALID_INPUT', `the idea is too large once stored (${bytes} > ${IDEA_LIMITS.fileBytes} bytes in UTF-8); shorten the description or context. Nothing was written.`);
+            }
+            // Reserve first: once the marker exists the id is never handed out again, whatever happens next.
+            try {
+                if (!reserveId(markers, id, createdAt, opts))
+                    continue; // lost the race for this number
+            }
+            catch (err) {
+                if (err instanceof SafeWriteError)
+                    throw unsafe(err);
+                throw err;
+            }
+            try {
+                const outcome = createFile(parent, ideaFileName(id), text, {
+                    mode: 0o666,
+                    exactMode: false,
+                    durability: 'full',
+                    maxBytes: IDEA_LIMITS.fileBytes,
+                    ops: opts.ops,
+                });
+                for (const w of outcome.warnings)
+                    opts.onWarning?.(w);
+                return { idea, path: join(store.dirAbs, ideaFileName(id)), created: true };
+            }
+            catch (err) {
+                // Lost the race for this number (or a stray entry holds it): take the next one.
+                if (err instanceof SafeWriteError && err.code === 'WRITE_TARGET_EXISTS')
+                    continue;
+                throw err;
+            }
+        }
+        throw new IdeaError('IDEA_ID_EXHAUSTED', `could not allocate an idea id after ${MAX_ALLOCATION_ATTEMPTS} attempts; nothing was written.`);
+    }
+    catch (err) {
+        // A successful create returns before this point, so nothing was published here.
+        release();
+        throw err;
+    }
 }
 function readIdeaFile(store, id) {
     const abs = join(store.dirAbs, ideaFileName(id));
@@ -262,4 +349,24 @@ export function listIdeas(store) {
         entries.push(loaded);
     }
     return entries;
+}
+/** Register a TODO in the Idea Store (a proposal; starts nothing). Idempotent by `todo.operationId`. */
+export function addTodo(store, input, opts = {}) {
+    const { title, description, context, todo } = input;
+    return addIdea(store, { title, description, ...(context !== undefined ? { context } : {}), todo }, opts);
+}
+/** One TODO; an id that exists but is an ordinary idea is NOT_FOUND here. Never writes. */
+export function getTodo(store, id) {
+    const idea = getIdea(store, id);
+    if (!idea.todo)
+        throw new IdeaError('IDEA_NOT_FOUND', `No TODO ${id}.`);
+    return idea;
+}
+/** All readable TODOs, ordered by number. Never writes. */
+export function listTodos(store) {
+    const out = [];
+    for (const e of listIdeas(store))
+        if (e.ok && e.idea.todo)
+            out.push(e.idea);
+    return out;
 }

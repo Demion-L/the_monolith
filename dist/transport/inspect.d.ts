@@ -8,17 +8,25 @@
  * same safe config as `brief`/`handover`. Only aggregates and project-relative paths cross this boundary:
  * no absolute path, no file name from the working tree, no raw git output.
  */
+import type { TaskListItem } from './service.js';
 export declare const MAX_LIST_ITEMS = 100;
 export declare const DEFAULT_LIST_ITEMS = 50;
 export declare const MAX_CONTENT_CHARS = 40000;
 export declare class InspectError extends Error {
-    readonly code: 'INVALID_INPUT' | 'NOT_FOUND' | 'SOURCE_UNAVAILABLE';
-    constructor(code: 'INVALID_INPUT' | 'NOT_FOUND' | 'SOURCE_UNAVAILABLE', message: string);
+    readonly code: 'INVALID_INPUT' | 'NOT_FOUND' | 'SOURCE_UNAVAILABLE' | 'CONFLICT';
+    constructor(code: 'INVALID_INPUT' | 'NOT_FOUND' | 'SOURCE_UNAVAILABLE' | 'CONFLICT', message: string);
+}
+/** The only part of the Agent Transport the inspector reads: task id-less summaries (status, title, last update). */
+export interface TransportReader {
+    list(): Promise<TaskListItem[]>;
 }
 export declare class ProjectInspector {
     private readonly projectRoot;
     private readonly now;
-    constructor(projectRoot: string, now?: () => Date);
+    private readonly transport?;
+    constructor(projectRoot: string, now?: () => Date, transport?: TransportReader | undefined);
+    private transportTasks;
+    private history;
     private storyIndex;
     listStories(args: Record<string, unknown>): unknown;
     getStory(args: Record<string, unknown>): unknown;
@@ -30,6 +38,11 @@ export declare class ProjectInspector {
     listEvidence(args: Record<string, unknown>): unknown;
     getEvidence(args: Record<string, unknown>): unknown;
     getGitState(): unknown;
+    listMissions(args: Record<string, unknown>): unknown;
+    getMission(args: Record<string, unknown>): unknown;
+    getProjectStatusFull(): Promise<unknown>;
+    getBlockers(): Promise<unknown>;
+    getRecentActivity(args: Record<string, unknown>): Promise<unknown>;
     getProjectStatus(): unknown;
 }
 //# sourceMappingURL=inspect.d.ts.map

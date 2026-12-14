@@ -22,7 +22,7 @@
  */
 import { type WriteBoundary, type WriteWarning } from '../root/index.js';
 import type { FsOps } from '../root/index.js';
-import { type Idea, type IdeaEntry, type NewIdea } from './types.js';
+import { type Idea, type IdeaEntry, type NewIdea, type NewTodo } from './types.js';
 export interface IdeaStore {
     projectRoot: string;
     rootAbs: string;
@@ -44,6 +44,8 @@ export interface AddIdeaOptions {
 export interface AddIdeaResult {
     idea: Idea;
     path: string;
+    /** False only when a TODO with the same `operationId` and the same content already existed (nothing was written). */
+    created: boolean;
 }
 export declare function addIdea(store: IdeaStore, input: NewIdea, opts?: AddIdeaOptions): AddIdeaResult;
 /** Read one idea. Throws IDEA_INVALID_ID / IDEA_NOT_FOUND / IDEA_UNSAFE_PATH / IDEA_CORRUPT. Never writes. */
@@ -54,4 +56,14 @@ export declare function getIdea(store: IdeaStore, id: string): Idea;
  * is refused as a whole. Never writes.
  */
 export declare function listIdeas(store: IdeaStore): IdeaEntry[];
+/** Input of `addTodo`: an idea plus fixed-schema TODO metadata. */
+export type NewTodoRecord = Omit<NewIdea, 'todo' | 'paths'> & {
+    todo: NewTodo;
+};
+/** Register a TODO in the Idea Store (a proposal; starts nothing). Idempotent by `todo.operationId`. */
+export declare function addTodo(store: IdeaStore, input: NewTodoRecord, opts?: AddIdeaOptions): AddIdeaResult;
+/** One TODO; an id that exists but is an ordinary idea is NOT_FOUND here. Never writes. */
+export declare function getTodo(store: IdeaStore, id: string): Idea;
+/** All readable TODOs, ordered by number. Never writes. */
+export declare function listTodos(store: IdeaStore): Idea[];
 //# sourceMappingURL=store.d.ts.map

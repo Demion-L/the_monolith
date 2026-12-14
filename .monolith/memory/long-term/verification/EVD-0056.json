@@ -7,9 +7,9 @@
   "exitCode": 0,
   "provenance": "OBSERVED",
   "source": "monolith evidence run",
-  "recordedAt": "2026-12-14T15:14:44.471Z",
-  "gitHead": "85656c93e799f012c1a3a7bc97b664c8655c99f6",
+  "recordedAt": "2026-12-14T11:59:57.634Z",
+  "gitHead": "a9d326f6a49b270edebd12e4cc51214f71b898e2",
   "dirty": true,
   "note": null,
-  "durationMs": 2476
+  "durationMs": 1927
 }

@@ -20,7 +20,8 @@
  *   monolith transport inbox [--executor E]                  read-only: approved tasks and review feedback waiting for the executor
  *   monolith transport watch [--executor E] [--interval-seconds N] [--max-minutes N] [--once]
  *                                                             read-only stream for Claude Code's Monitor tool: one line per NEW inbox item
- *   monolith transport serve [--port N] [--allow-host H ...]  MCP over HTTP on 127.0.0.1 (token: MONOLITH_TRANSPORT_TOKEN)
+ *   monolith transport serve [--port N] [--allow-host H ...] [--read-only]  MCP over HTTP on 127.0.0.1 (token: MONOLITH_TRANSPORT_TOKEN)
+ *     --read-only hides and disables the TODO tools (create_todo, list_todos, get_todo); the Agent Transport tools are unchanged.
  *
  * Every command accepts `--project <dir>` (default: the current directory). The executor and the MCP server must
  * point at the same project to share state. Output is JSON; errors are `CODE: message` on stderr, exit 1.
@@ -37,6 +38,8 @@ import { TransportError, TransportService } from './service.js';
 import type { TransportStatus } from './service.js';
 import { transportProjectDir } from './store-location.js';
 import { createTransportServer, instanceIdOf } from './server.js';
+import { ProjectInspector } from './inspect.js';
+import { TodoTools } from './todo.js';
 import { collectInbox, formatInboxItem, inboxItemKey, INBOX_MAX, sanitizeRemote } from './inbox.js';
 
 export interface TransportIo {
@@ -218,9 +221,9 @@ export async function runTransport(args: string[], io: TransportIo): Promise<num
         const given = env.MONOLITH_TRANSPORT_TOKEN;
         const token = given !== undefined && given !== '' ? given : randomBytes(24).toString('hex');
         const port = Number(flag(rest, '--port') ?? 8787);
-        if (!Number.isInteger(port) || port < 0 || port > 65535) throw new Usage('serve [--port N] [--allow-host H ...]');
+        if (!Number.isInteger(port) || port < 0 || port > 65535) throw new Usage('serve [--port N] [--allow-host H ...] [--read-only]');
         const { server, listen } = createTransportServer({
-          service: svc, token, instanceId, allowedHosts: flags(rest, '--allow-host'), log: (l) => io.err(l),
+          service: svc, token, instanceId, inspector: new ProjectInspector(root.projectRoot, undefined, svc), ...(rest.includes('--read-only') ? {} : { todos: new TodoTools(root.projectRoot) }), allowedHosts: flags(rest, '--allow-host'), log: (l) => io.err(l),
         });
         const bound = await listen(port);
         io.out(JSON.stringify({ listening: `http://127.0.0.1:${bound}/mcp`, instanceId, ...(given ? {} : { token }) }));

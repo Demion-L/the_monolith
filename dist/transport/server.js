@@ -98,7 +98,7 @@ export function createTransportServer(opts) {
                 }
                 if (Array.isArray(msg))
                     return (send(res, 400, { jsonrpc: '2.0', id: null, error: { code: -32600, message: 'Batch requests are not supported' } }), done(400));
-                const out = await handleMcpMessage(opts.service, opts.instanceId, msg);
+                const out = await handleMcpMessage(opts.service, opts.instanceId, msg, opts.inspector, opts.todos);
                 if (out === null) {
                     res.writeHead(202, { 'Cache-Control': 'no-store' });
                     res.end();

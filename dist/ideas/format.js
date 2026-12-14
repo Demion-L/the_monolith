@@ -21,9 +21,11 @@
  * a plain unquoted value, because a person edits these files by hand.
  * The description is the body: no escaping, no trimming.
  */
-import { IDEA_LIMITS, IDEA_STATUSES, IdeaError } from './types.js';
+import { IDEA_LIMITS, IDEA_STATUSES, TODO_PRIORITIES, TODO_TYPES, IdeaError } from './types.js';
 const BODY_HEADING = '\n## Description\n\n';
 const ID_RE = /^IDEA-(\d{3,9})$/;
+const OPERATION_ID_RE = /^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$/;
+const EVIDENCE_ID_RE = /^EVD-\d{4,9}$/;
 const FILE_RE = /^(IDEA-\d{3,9})\.md$/;
 // C0 controls, DEL and C1 controls (a title is shown in a terminal).
 // eslint-disable-next-line no-control-regex
@@ -170,11 +172,47 @@ export function validateNewIdea(input, monolithRoot) {
         if (new Set(input.paths).size !== input.paths.length)
             throw invalid('paths must not repeat.');
     }
-    for (const [name, v] of [['title', title], ['description', description], ['context', context]]) {
+    if (input.todo !== undefined)
+        validateNewTodo(input.todo);
+    for (const [name, v] of [['title', title], ['description', description], ['context', context], ['todo.source', input.todo?.source], ['todo.project', input.todo?.project]]) {
         if (v !== undefined && !wellFormed(v))
             throw invalid(`${name} contains an unpaired surrogate and cannot be stored losslessly.`);
     }
     return input;
+}
+/** Validates TODO metadata (fixed schema: enums, patterns and ceilings; nothing free-form except one-line labels). */
+export function validateNewTodo(t) {
+    if (typeof t !== 'object' || t === null)
+        throw invalid('todo must be an object.');
+    if (typeof t.operationId !== 'string' || !OPERATION_ID_RE.test(t.operationId)) {
+        throw invalid(`todo.operationId must match ${OPERATION_ID_RE.source} (1-${IDEA_LIMITS.operationId} characters).`);
+    }
+    if (!TODO_TYPES.includes(t.todoType))
+        throw invalid(`todo.todoType must be one of ${TODO_TYPES.join(' | ')}.`);
+    if (!TODO_PRIORITIES.includes(t.priority))
+        throw invalid(`todo.priority must be one of ${TODO_PRIORITIES.join(' | ')}.`);
+    const label = (name, v, max, required) => {
+        if (v === undefined && !required)
+            return;
+        if (typeof v !== 'string' || v.trim() === '')
+            throw invalid(`todo.${name} must be a non-empty string.`);
+        if (CONTROL_RE.test(v))
+            throw invalid(`todo.${name} must be a single line without control characters.`);
+        if (v.length > max)
+            throw invalid(`todo.${name} is too long (${v.length} > ${max} characters).`);
+    };
+    label('source', t.source, IDEA_LIMITS.todoSource, true);
+    label('project', t.project, IDEA_LIMITS.todoProject, false);
+    if (t.evidence !== undefined) {
+        if (!Array.isArray(t.evidence) || t.evidence.length > IDEA_LIMITS.todoEvidence)
+            throw invalid(`todo.evidence must be a list of at most ${IDEA_LIMITS.todoEvidence} Evidence ids.`);
+        for (const e of t.evidence)
+            if (typeof e !== 'string' || !EVIDENCE_ID_RE.test(e))
+                throw invalid('todo.evidence entries must look like EVD-NNNN.');
+        if (new Set(t.evidence).size !== t.evidence.length)
+            throw invalid('todo.evidence must not repeat.');
+    }
+    return t;
 }
 export function serializeIdea(idea) {
     const lines = [
@@ -191,6 +229,13 @@ export function serializeIdea(idea) {
         lines.push(`tags: ${JSON.stringify(idea.tags)}`);
     if (idea.paths !== undefined && idea.paths.length > 0)
         lines.push(`paths: ${JSON.stringify(idea.paths)}`);
+    if (idea.todo !== undefined) {
+        const t = idea.todo;
+        lines.push('kind: todo', `operationId: ${JSON.stringify(t.operationId)}`, `todoType: ${t.todoType}`, `priority: ${t.priority}`, `source: ${JSON.stringify(t.source)}`);
+        if (t.project !== undefined)
+            lines.push(`project: ${JSON.stringify(t.project)}`);
+        lines.push(`evidence: ${JSON.stringify(t.evidence)}`, 'proposal: true');
+    }
     lines.push('---');
     return `${lines.join('\n')}\n${BODY_HEADING}${idea.description}\n`;
 }
@@ -297,6 +342,30 @@ export function parseIdea(expectedId, text) {
             throw corrupt(expectedId, '"paths" is not a JSON array of valid project-relative paths.');
         }
         idea.paths = paths;
+    }
+    // Only `kind: todo` is meaningful; any other `kind` (a hand-written or foreign key) is ignored, as unknown keys always were.
+    if ('kind' in fm && field('kind') === 'todo') {
+        let evidence;
+        try {
+            evidence = JSON.parse(fm.evidence ?? 'null');
+        }
+        catch {
+            evidence = null;
+        }
+        const todo = { operationId: field('operationId'), todoType: field('todoType'), priority: field('priority'), source: field('source'), evidence: evidence };
+        if ('project' in fm)
+            todo.project = field('project');
+        try {
+            if (!Array.isArray(evidence))
+                throw invalid('evidence is not a list.');
+            validateNewTodo(todo);
+        }
+        catch (err) {
+            throw corrupt(expectedId, `invalid TODO metadata: ${err.message}`);
+        }
+        if (field('proposal') !== 'true')
+            throw corrupt(expectedId, 'a TODO must carry proposal: true.');
+        idea.todo = { ...todo, evidence: todo.evidence ?? [], proposal: true };
     }
     return idea;
 }

@@ -16,6 +16,7 @@ import { ValidationError } from '../durable/errors.js';
 import type { DurableTasks, Fence } from '../durable/runtime.js';
 export declare const TRANSPORT_KIND = "agent-transport.task";
 export declare const APPROVAL_KEY = "owner.approval";
+export declare const ACCEPT_CLOSER = "transport-accept";
 export declare const TITLE_MAX = 200;
 export declare const INSTRUCTIONS_MAX = 20000;
 export declare const REPORT_SUMMARY_MAX = 3000;
@@ -210,6 +211,15 @@ export declare class TransportService {
         task: TaskView;
         feedback: FeedbackView;
     }>;
+    /**
+     * Closes the Durable Task after the reviewer accepted the latest revision (TRANSPORT-ACCEPT-001). This is a transport
+     * lifecycle step only: it completes the transport's own Durable Task and touches no Mission, Story or Evidence.
+     * It uses the normal fenced path: the transport takes a lease as `transport-accept` (a fresh epoch, which fences any
+     * earlier holder) and completes with that fence. A concurrent duplicate takes over the lease and fences the first closer,
+     * so exactly one `task.completed` is written. If a live lease of someone else blocks it, the acceptance stays recorded
+     * and an identical `accepted` retry completes the close. A cancelled or failed task is never turned into a success.
+     */
+    private closeAccepted;
     cancel(taskId: string, reason: string, actor: string): Promise<TaskView>;
 }
 export { ValidationError };

@@ -28,6 +28,11 @@ Description of alpha.
 **Acceptance Criteria:**
 - it works
 
+### ALPHA-001-b — Prefix sibling
+**Status:** DRAFT
+
+SIBLING-BODY
+
 ### BETA-002 — Beta story
 **Date:** 2026-01-02
 **Status:** IN PROGRESS
@@ -55,13 +60,14 @@ const ins = (): ProjectInspector => new ProjectInspector(dir);
 describe('ProjectInspector', () => {
   it('lists and reads stories without inventing fields', () => {
     const l = ins().listStories({}) as any;
-    expect(l.items.map((s: any) => s.id)).toEqual(['ALPHA-001', 'BETA-002']);
+    expect(l.items.map((s: any) => s.id)).toEqual(['ALPHA-001', 'ALPHA-001-b', 'BETA-002']);
     expect(l.items[0]).toMatchObject({ title: 'Alpha story', status: 'COMPLETED', statusProvenance: 'REPORTED', path: '.monolith/memory/working/story-index.md' });
     expect((ins().listStories({ status: 'progress' }) as any).items.map((s: any) => s.id)).toEqual(['BETA-002']);
-    expect((ins().listStories({ limit: 1 }) as any)).toMatchObject({ total: 2, truncated: true });
+    expect((ins().listStories({ limit: 1 }) as any)).toMatchObject({ total: 3, truncated: true });
     const s = ins().getStory({ id: 'ALPHA-001' }) as any;
     expect(s.description).toContain('Description of alpha.');
     expect(s.description).not.toContain('Beta story');
+    expect(s.description).not.toContain('SIBLING-BODY');
     expect(s.acceptanceCriteria).toContain('it works');
     expect(s.dependencies).toBeNull();
     expect(s.sourcePath).toBe('.monolith/memory/working/story-index.md');
@@ -125,6 +131,11 @@ describe('ProjectInspector', () => {
     expect(readdirSync(dir)).toContain('untracked-secret-name.txt');
   });
 
+  it('counts a rename once', () => {
+    git('mv', 'docs/adr/ADR-001-first.md', 'docs/adr/ADR-001-renamed.md');
+    expect((ins().getGitState() as any).changes).toMatchObject({ tracked: 1, staged: 1, untracked: 0 });
+  });
+
   it('reports git as unavailable outside a repository', () => {
     const plain = realpathSync(mkdtempSync(join(tmpdir(), 'inspect-nogit-')));
     try {
@@ -138,7 +149,7 @@ describe('ProjectInspector', () => {
     const s = ins().getProjectStatus() as any;
     expect(s.name).toBe('P');
     expect(s.governance.counts).toBeDefined();
-    expect(s.storiesInIndex).toBe(2);
+    expect(s.storiesInIndex).toBe(3);
   });
 });
 
@@ -149,7 +160,7 @@ describe('MCP wiring', () => {
     return { isError: r.result.isError, data: JSON.parse(r.result.content[0].text) };
   };
   it('serves inspection tools and returns fixed error codes with no paths', async () => {
-    expect((await call('list_stories', {}, ins())).data.total).toBe(2);
+    expect((await call('list_stories', {}, ins())).data.total).toBe(3);
     const bad = await call('get_adr', { id: '../../.env' }, ins());
     expect(bad).toMatchObject({ isError: true, data: { error: 'INVALID_INPUT' } });
     expect(JSON.stringify(bad)).not.toContain(dir);

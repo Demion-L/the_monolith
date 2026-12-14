@@ -165,7 +165,7 @@ export class ProjectInspector {
 
   // ---- Evidence ------------------------------------------------------------------------------------------
 
-  private evidenceView(r: EvidenceRecord): Record<string, unknown> {
+  private evidenceView(r: EvidenceRecord, root: string): Record<string, unknown> {
     return {
       id: r.id,
       storyId: r.storyId,
@@ -177,7 +177,7 @@ export class ProjectInspector {
       recordedAt: r.recordedAt,
       gitHead: r.gitHead,
       source: r.source,
-      path: `${this.monolithRoot()}/memory/long-term/verification/${r.id}.json`,
+      path: `${root}/memory/long-term/verification/${r.id}.json`,
     };
   }
 
@@ -194,16 +194,17 @@ export class ProjectInspector {
     const listing = listEvidence(this.projectRoot);
     const rows = listing.records
       .filter((r) => (args.result === undefined || r.result === args.result) && (args.storyId === undefined || r.storyId === args.storyId))
-      .reverse() // newest first; failures are never filtered out unless asked
-      .map((r) => this.evidenceView(r));
-    return { ...page(rows, limit), unreadable: listing.unreadable, olderRecordsNotRead: listing.truncated };
+      .reverse(); // newest first; failures are never filtered out unless asked
+    const root = this.monolithRoot();
+    const pg = page(rows, limit);
+    return { ...pg, items: pg.items.map((r) => this.evidenceView(r, root)), unreadable: listing.unreadable, olderRecordsNotRead: listing.truncated };
   }
 
   getEvidence(args: Record<string, unknown>): unknown {
     const id = checkId(args.id, EVD_ID_PATTERN, 'id');
     const rec = listEvidence(this.projectRoot).records.find((r) => r.id === id);
     if (!rec) throw new InspectError('NOT_FOUND', 'no such evidence record.');
-    return { ...this.evidenceView(rec), note: rec.note, dirtyAtRecording: rec.dirty, durationMs: rec.durationMs };
+    return { ...this.evidenceView(rec, this.monolithRoot()), note: rec.note, dirtyAtRecording: rec.dirty, durationMs: rec.durationMs };
   }
 
   // ---- Git -----------------------------------------------------------------------------------------------
@@ -226,10 +227,16 @@ export class ProjectInspector {
     let tracked = 0, untracked = 0, staged = 0;
     if (status !== null) {
       // Only the two status columns are read; file names are never returned.
-      for (const e of status.split('\0')) {
+      const parts = status.split('\0');
+      for (let i = 0; i < parts.length; i++) {
+        const e = parts[i] ?? '';
         if (e.length < 3) continue;
         if (e.startsWith('??')) untracked++;
-        else { tracked++; if (e[0] !== ' ') staged++; }
+        else {
+          tracked++;
+          if (e[0] !== ' ') staged++;
+          if (e[0] === 'R' || e[0] === 'C' || e[1] === 'R' || e[1] === 'C') i++; // the next field is the original name, not an entry
+        }
       }
     }
     const worktrees: Array<{ name: string; branch: string | null; head: string | null }> = [];
@@ -285,8 +292,8 @@ function storySections(text: string, id: string): string[] {
   const masked = maskNonContent(original.join('\n')).split('\n');
   const out: string[] = [];
   for (let i = 0; i < masked.length; i++) {
-    const rest = /^###\s+(.*)$/.exec(masked[i] ?? '')?.[1];
-    if (rest === undefined || !rest.startsWith(id) || !/^(\s|—|–|-|$)/.test(rest.slice(id.length))) continue;
+    const rest = /^###\s+(.*?)\s*$/.exec(masked[i] ?? '')?.[1]?.replace(/\s+/g, ' ');
+    if (rest === undefined || !(rest === id || /^[—–-] /.test(rest.slice(id.length + 1)) && rest.startsWith(`${id} `))) continue;
     let j = i + 1;
     while (j < masked.length && !/^#{1,3}\s/.test(masked[j] ?? '')) j++;
     out.push(original.slice(i, j).join('\n').trimEnd());

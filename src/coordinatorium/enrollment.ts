@@ -144,7 +144,7 @@ export async function enrollMission(target: StateWriteTarget, ctx: ExecutionCont
     const quick = decide(await readState(target as StateReadTarget), ctx);
     if (quick.kind === 'reuse') {
       const rel = sessionRelation(quick.mission.owner as MissionOwner, ctx.sessionId);
-      if (rel === 'same') return { status: 'REUSED', missionId: quick.mission.id, reason: 'active mission of this execution context' };
+      if (rel === 'same' && (ctx.sessionId === undefined || (quick.mission.owner as MissionOwner).sessionEndedAt === undefined)) return { status: 'REUSED', missionId: quick.mission.id, reason: 'active mission of this execution context' };
       // A refusal writes nothing, so a displaced session retrying on every tool call does not churn the state file.
       if (rel === 'displaced') return sessionConflict(quick.mission, ctx.sessionId as string);
       if (rel === 'live-owner') return liveOwnerConflict(quick.mission, ctx.sessionId as string);
@@ -159,6 +159,11 @@ export async function enrollMission(target: StateWriteTarget, ctx: ExecutionCont
         if (rel === 'displaced') return sessionConflict(d.mission, ctx.sessionId as string);
         if (rel === 'live-owner') return liveOwnerConflict(d.mission, ctx.sessionId as string);
         let resumedFrom: string | undefined;
+        // The same session came back after its end event (e.g. `--resume`): it is live again.
+        if (rel === 'same' && owner.sessionEndedAt !== undefined && ctx.sessionId !== undefined) {
+          delete owner.sessionEndedAt;
+          d.mission.updatedAt = new Date().toISOString();
+        }
         if (rel !== 'same') {
           const now = new Date().toISOString();
           if (rel === 'resume') {
@@ -246,6 +251,9 @@ export async function handoffMission(target: StateWriteTarget, missionId: string
 export async function releaseSession(target: StateWriteTarget, ctx: Pick<ExecutionContext, 'worktree' | 'sessionId'>): Promise<string[]> {
   if (ctx.sessionId === undefined) return [];
   const sid = ctx.sessionId;
+  // Read-only pre-check: most session ends have nothing to mark, and must not take the lock or rewrite state.
+  const pre = await readState(target as StateReadTarget);
+  if (!Object.values(pre.tactical.missions).some((m) => m.status === 'in_progress' && m.owner?.worktree === ctx.worktree && m.owner.sessionId === sid && m.owner.sessionEndedAt === undefined)) return [];
   const { result } = await mutateState(target, (draft) => {
     const ids: string[] = [];
     for (const m of Object.values(draft.tactical.missions)) {

@@ -338,6 +338,21 @@ describe('mission continuity (cross-session)', () => {
     expect((await enrollMission(wt(), ctx(main, { sessionId: 'C' }))).status).toBe('CONFLICT');
   });
 
+  it('the same session coming back after its end event (--resume) is live again and is not displaced by a newcomer', async () => {
+    await enrollMission(wt(), ctx(main, { sessionId: 'A' }));
+    await endSession(main, 'A');
+    expect((await enrollMission(wt(), ctx(main, { sessionId: 'A' }))).status).toBe('REUSED');
+    expect((await listMissions(rt()))[0].owner?.sessionEndedAt).toBeUndefined();
+    expect((await enrollMission(wt(), ctx(main, { sessionId: 'B' }))).status).toBe('CONFLICT');
+  });
+
+  it('a session end with nothing to mark does not rewrite the state', async () => {
+    await enrollMission(wt(), ctx(main, { sessionId: 'A' }));
+    const before = (await listMissions(rt()))[0].updatedAt;
+    expect(await endSession(main, 'unknown')).toEqual([]);
+    expect((await listMissions(rt()))[0].updatedAt).toBe(before);
+  });
+
   it('two concurrent continuations after an end yield exactly one owner', async () => {
     await enrollMission(wt(), ctx(main, { sessionId: 'A' }));
     await endSession(main, 'A');

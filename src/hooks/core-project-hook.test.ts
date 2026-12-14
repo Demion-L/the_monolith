@@ -76,6 +76,7 @@ describe('Core project hook (.claude/settings.json)', () => {
 
   it('a displaced session is denied by the repository build (session attribution intact)', () => {
     expect(host(PRE, w()).stdout).toContain('registered');
+    spawnSync(process.execPath, [CLI, 'hook', 'session-end'], { cwd: proj, input: JSON.stringify({ session_id: 's1', cwd: proj }), encoding: 'utf8' });
     expect(host(PRE, { ...w(), session_id: 's2' }).stdout).toContain('resumed mission');
     expect(decision(host(PRE, { ...w(), session_id: 's1' }).stdout)).toBe('deny');
   });
@@ -126,6 +127,7 @@ describe('Core project hook (.claude/settings.json)', () => {
 
   it('an explicit handoff from the displaced session works through the repository build', () => {
     host(PRE, w());
+    spawnSync(process.execPath, [CLI, 'hook', 'session-end'], { cwd: proj, input: JSON.stringify({ session_id: 's1', cwd: proj }), encoding: 'utf8' });
     host(PRE, { ...w(), session_id: 's2' });
     expect(decision(host(PRE, { ...w(), session_id: 's1' }).stdout)).toBe('deny');
     const h = spawnSync(process.execPath, [CLI, 'mission', 'handoff', 'MIS-0001', '--agent', 'claude-code', '--session', 's1', '--reason', 'test'], { cwd: proj, encoding: 'utf8' });

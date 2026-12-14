@@ -131,7 +131,7 @@ export async function buildExecutionLines(input: HookInput, cwd: string): Promis
     const mine = await currentMissions(target, ctx);
     if (mine.length > 0) {
       lines.push(`Mission(s) owned by this worktree: ${mine.map((m) => `${one(m.id)} (${one(m.title)})`).join('; ')}. ` +
-        'Work continues under it; a restarted session resumes it. A crash leaves it in progress — it is never closed automatically. Record facts with `monolith mission checkpoint`.');
+        'Work continues under it; a new session resumes it after the previous session ended; if that session may still be live (or crashed) the new one is refused until `monolith mission handoff`. A crash leaves it in progress — it is never closed automatically. Record facts with `monolith mission checkpoint`.');
     } else if (st.config.mode === 'managed') {
       lines.push('No mission is registered for this worktree yet. One is registered automatically at the first implementation action (reading and discussion register nothing).');
     }

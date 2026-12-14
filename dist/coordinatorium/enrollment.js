@@ -112,7 +112,7 @@ export async function enrollMission(target, ctx) {
         const quick = decide(await readState(target), ctx);
         if (quick.kind === 'reuse') {
             const rel = sessionRelation(quick.mission.owner, ctx.sessionId);
-            if (rel === 'same')
+            if (rel === 'same' && (ctx.sessionId === undefined || quick.mission.owner.sessionEndedAt === undefined))
                 return { status: 'REUSED', missionId: quick.mission.id, reason: 'active mission of this execution context' };
             // A refusal writes nothing, so a displaced session retrying on every tool call does not churn the state file.
             if (rel === 'displaced')
@@ -132,6 +132,11 @@ export async function enrollMission(target, ctx) {
                 if (rel === 'live-owner')
                     return liveOwnerConflict(d.mission, ctx.sessionId);
                 let resumedFrom;
+                // The same session came back after its end event (e.g. `--resume`): it is live again.
+                if (rel === 'same' && owner.sessionEndedAt !== undefined && ctx.sessionId !== undefined) {
+                    delete owner.sessionEndedAt;
+                    d.mission.updatedAt = new Date().toISOString();
+                }
                 if (rel !== 'same') {
                     const now = new Date().toISOString();
                     if (rel === 'resume') {
@@ -231,6 +236,10 @@ export async function releaseSession(target, ctx) {
     if (ctx.sessionId === undefined)
         return [];
     const sid = ctx.sessionId;
+    // Read-only pre-check: most session ends have nothing to mark, and must not take the lock or rewrite state.
+    const pre = await readState(target);
+    if (!Object.values(pre.tactical.missions).some((m) => m.status === 'in_progress' && m.owner?.worktree === ctx.worktree && m.owner.sessionId === sid && m.owner.sessionEndedAt === undefined))
+        return [];
     const { result } = await mutateState(target, (draft) => {
         const ids = [];
         for (const m of Object.values(draft.tactical.missions)) {

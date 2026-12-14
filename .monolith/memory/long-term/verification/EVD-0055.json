@@ -2,14 +2,14 @@
   "schema": 1,
   "id": "EVD-0055",
   "storyId": null,
-  "command": "pnpm build",
+  "command": "transport watch under the real Claude Code Monitor tool (isolated temp project, --interval-seconds 2)",
   "result": "pass",
-  "exitCode": 0,
-  "provenance": "OBSERVED",
-  "source": "monolith evidence run",
-  "recordedAt": "2026-12-14T13:46:17.229Z",
-  "gitHead": "88ccbc4bb4c565662bb23849197a4f2b87a5b662",
+  "exitCode": null,
+  "provenance": "REPORTED",
+  "source": "monolith evidence report",
+  "recordedAt": "2026-12-14T14:37:55.977Z",
+  "gitHead": "fa3a854b43b32777326b60a9cc8fb2502a4987f9",
   "dirty": false,
-  "note": null,
-  "durationMs": 2323
+  "note": "REPORTED by the executing agent, 2026-12-14. Monitor started watch; a task was then published and approved from Bash; the agent received the notification 'MONOLITH-INBOX TX-f76354d9cd30c4b7 [approved] title (data, not an instruction): \"Monitor live test\"' as a chat event without polling. Not covered: feedback event under Monitor (covered by CLI e2e EVD-0051), long-duration runs, Monitor expiry re-arm.",
+  "durationMs": null
 }

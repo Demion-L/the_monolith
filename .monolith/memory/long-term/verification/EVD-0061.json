@@ -1,0 +1,15 @@
+{
+  "schema": 1,
+  "id": "EVD-0061",
+  "storyId": null,
+  "command": "pnpm exec tsc --noEmit",
+  "result": "pass",
+  "exitCode": 0,
+  "provenance": "OBSERVED",
+  "source": "monolith evidence run",
+  "recordedAt": "2026-12-14T13:46:14.465Z",
+  "gitHead": "88ccbc4bb4c565662bb23849197a4f2b87a5b662",
+  "dirty": false,
+  "note": null,
+  "durationMs": 2923
+}

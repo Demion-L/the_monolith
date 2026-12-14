@@ -2,14 +2,14 @@
   "schema": 1,
   "id": "EVD-0058",
   "storyId": null,
-  "command": "pnpm build",
+  "command": "pnpm exec vitest run",
   "result": "pass",
   "exitCode": 0,
   "provenance": "OBSERVED",
   "source": "monolith evidence run",
-  "recordedAt": "2026-12-14T14:48:53.606Z",
-  "gitHead": "73daf36e8bfd0941747f892c0c58401a2eb4679d",
-  "dirty": false,
+  "recordedAt": "2026-12-14T12:03:13.850Z",
+  "gitHead": "a9d326f6a49b270edebd12e4cc51214f71b898e2",
+  "dirty": true,
   "note": null,
-  "durationMs": 7812
+  "durationMs": 189652
 }

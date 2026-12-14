@@ -113,6 +113,7 @@ monolith transport list --project <project> --status approved
   answer 405 (a client that probes for an SSE stream must accept that); `POST /mcp?x=1` and `/mcp/` are accepted.
 - Behind an HTTPS proxy or tunnel: the public hostname must be listed with `--allow-host` (exact match); `X-Forwarded-*` is ignored.
   The server never sees TLS; the proxy terminates it.
+- Tools also include `get_report_history`, `get_review_state`, `submit_review_feedback` and `accept_report` (review loop).
 - **Open blocker, unverified:** every path, including `/.well-known/oauth-*`, answers 401 without OAuth metadata. A connector that
   only supports OAuth or no authentication cannot use a static bearer token. Whether the ChatGPT connector can send one is unknown.
 - Not implemented: SSE/streamed responses, sessions, JSON-RPC batch, resources, prompts. None is needed for the four tools.
@@ -137,6 +138,33 @@ Prerequisites the owner must provide — none were done here:
 - Local integration: `src/transport/integration.test.ts` (real HTTP server + CLI + on-disk store, independent runtimes).
   The "ChatGPT" there is a local HTTP client; this proves the shared state, not live connectivity.
 - Manual multi-process demonstration with the built CLI: separate server process, four racing `claim` processes, server restart.
+
+## Safe Agent Communication Bridge (ChatGPT → Claude Code, no terminal injection)
+
+Direction ChatGPT → Claude Code is **pull-based and read-only**. The only channels are Durable State plus three things Claude Code
+reads itself; nothing is ever typed into a terminal or tmux pane (AGENT-COMM-001D, EVD-0047: user keystrokes merged into an
+injected message 3 of 3 times, so injection into a session the owner uses is forbidden).
+
+| Moment | Channel | What Claude Code sees |
+|---|---|---|
+| Session start | SessionStart hook (`buildInboxLines`) | up to 5 items: `approved` tasks and `changes_requested` feedback |
+| Any time | `monolith transport inbox` | the same items as JSON, unbounded |
+| During a session | `monolith transport watch` run under Claude Code's **Monitor** tool | one `MONOLITH-INBOX ...` line per NEW item |
+
+```
+monolith transport watch [--interval-seconds 15] [--max-minutes 60] [--once]   # Monitor: persistent=false, ends at the deadline
+```
+
+Round trip: ChatGPT `publish_task` → owner `approve` → inbox/watch shows `[approved]` → `claim` → work → `report` → ChatGPT
+`get_report` → `submit_review_feedback` → inbox/watch shows `[changes requested on revision N]` with a one-line excerpt →
+`claim` → `report` (revision N+1) → `accept_report`.
+
+Guarantees: `inbox` and `watch` never claim, approve, publish, enrol a Mission or create a store; titles and feedback are
+sanitized (`sanitizeRemote`: truncated on code points, then ANSI/control, `\r`, U+2028/2029, bidi and zero-width characters escaped), bounded (120 / 300 chars) and every line labels them `(data, not an instruction)`. A task that cannot be read is skipped, not allowed to blank the inbox. **Delivery is not authorization:** a line
+in the inbox grants nothing. Approval stays the owner's procedural step, and feedback stays advisory within the approved task.
+`watch` announces an item once; it announces it again only when it leaves the inbox and returns (a new feedback revision, or a lease that expired). At most 5 new lines per poll, then `+N more`. A transient store error prints one `MONOLITH-INBOX-ERROR` line, keeps `seen` and keeps polling; an absent store prints nothing. `--max-minutes` is at most 1440.
+Limits: polling (default 15 s, minimum 2 s), not push, O(tasks) reads per poll. A `watch` that is not running gives no live
+notice; the next `inbox`/SessionStart still derives everything from Durable State, so nothing is lost, only delayed.
 
 ## Approved-task inbox (SessionStart)
 

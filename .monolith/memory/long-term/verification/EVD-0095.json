@@ -1,0 +1,15 @@
+{
+  "schema": 1,
+  "id": "EVD-0095",
+  "storyId": null,
+  "command": "pnpm exec vitest run (main checkout, EVD-0094)",
+  "result": "fail",
+  "exitCode": null,
+  "provenance": "REPORTED",
+  "source": "monolith evidence report",
+  "recordedAt": "2026-12-15T07:31:24.996Z",
+  "gitHead": "b8841a68e29eb88580e1726592bda0fd31047d80",
+  "dirty": true,
+  "note": "Cause: 2 readIdeas tests in src/readmodel/ideas.test.ts pin 4 ideas but the main checkout has an untracked IDEA-005.md (pre-existing, not part of the campaign). Same HEAD passes 3639/3639 in a clean worktree (EVD-0093).",
+  "durationMs": null
+}

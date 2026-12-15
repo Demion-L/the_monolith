@@ -1061,3 +1061,38 @@ export async function applyFinalization(targetDir: string, proposal: Finalizatio
     }
   }
 }
+
+/**
+ * Read-only: whether `story-index.md` already records `id` (heading `### <id> — …`). `null` when the index cannot be
+ * read. Used by campaign finalization to check a dependency that is not part of the campaign.
+ */
+export function storyRecordedInIndex(targetDir: string, id: string): boolean | null {
+  const c = makeContext(targetDir);
+  if ('error' in c) return null;
+  const d = readDoc(c.ctx.projectRoot, `${c.ctx.root}/memory/working/story-index.md`);
+  return d.kind === 'present' ? entryHeadings(d.content, '###', id).length > 0 : null;
+}
+
+/** The instance-relative paths a finalization reads (root dir, required and allowed docs). Used to snapshot an instance. */
+export function finalizationFootprint(targetDir: string): { projectRoot: string; root: string; docs: string[] } | null {
+  const c = makeContext(targetDir);
+  if ('error' in c) return null;
+  return { projectRoot: c.ctx.projectRoot, root: c.ctx.root, docs: [...c.ctx.config.requiredDocs.map((d) => d.path), ...c.ctx.config.allowedDocs] };
+}
+
+/** Writes one working-memory file (create or replace) with the same safe-write primitives as `apply`. */
+export function writeWorkingFile(targetDir: string, name: string, content: string): 'written' | 'unchanged' {
+  const c = makeContext(targetDir);
+  if ('error' in c) throw new Error(c.error);
+  const { ctx } = c;
+  const rel = `${ctx.root}/memory/working/${name}`;
+  const cur = readDoc(ctx.projectRoot, rel);
+  if (cur.kind === 'present' && cur.content === content) return 'unchanged';
+  if (cur.kind === 'unreadable') throw new Error(`${rel} is unreadable (${cur.code}); not overwritten.`);
+  const boundary = projectBoundary(ctx.projectRoot);
+  const parent = openParent(boundary, join(ctx.projectRoot, ctx.root, 'memory', 'working'), {});
+  const wo = { mode: 0o666, exactMode: false, durability: 'full' as const, maxBytes: MAX_DOC_BYTES };
+  if (cur.kind === 'present') replaceFile(parent, name, content, wo);
+  else createFile(parent, name, content, wo);
+  return 'written';
+}

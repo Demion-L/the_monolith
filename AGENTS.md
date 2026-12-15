@@ -221,6 +221,8 @@ monolith mission checkpoint <missionId> --summary "..." [--remaining "..." ...] 
 monolith mission checkpoints <missionId>
 ```
 
+**`--result` semantics:** `completed` = the work/protocol ran to its end whatever it found (a refuted or inconclusive research hypothesis is still `completed`); `failed` = engineering failure, the work could not be carried out; `cancelled` = stopped on purpose. A hypothesis verdict belongs in `hypotheses.md` and the `--summary`, not in the Mission status (ADR-027, proposed).
+
 This records development missions in `.monolith/state.json`, independent of
 any single AI session's memory. **This is not runtime-enforced in v0.1:**
 nothing prevents an AI session from editing code without ever calling

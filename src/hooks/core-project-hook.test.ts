@@ -76,6 +76,7 @@ describe('Core project hook (.claude/settings.json)', () => {
 
   it('a displaced session is denied by the repository build (session attribution intact)', () => {
     expect(host(PRE, w()).stdout).toContain('registered');
+    spawnSync(process.execPath, [CLI, 'hook', 'session-end'], { cwd: proj, input: JSON.stringify({ session_id: 's1', cwd: proj }), encoding: 'utf8' });
     expect(host(PRE, { ...w(), session_id: 's2' }).stdout).toContain('resumed mission');
     expect(decision(host(PRE, { ...w(), session_id: 's1' }).stdout)).toBe('deny');
   });
@@ -107,7 +108,7 @@ describe('Core project hook (.claude/settings.json)', () => {
 
   it('every hook entry uses the repository build and has no machine-specific absolute path', () => {
     const all = Object.values(SETTINGS.hooks).flatMap((gs) => gs.flatMap((g) => g.hooks.map((h) => h.command)));
-    expect(all).toHaveLength(4);
+    expect(all).toHaveLength(5);
     for (const c of all) {
       expect(c).toContain('CLAUDE_PROJECT_DIR');
       expect(c).not.toMatch(/\/home\/|\/Users\/|[A-Z]:\\/);
@@ -116,7 +117,7 @@ describe('Core project hook (.claude/settings.json)', () => {
 
   it('the session hooks are soft: with no build they stay silent and exit 0', () => {
     rmSync(join(proj, 'dist'));
-    for (const ev of ['SessionStart', 'Stop', 'PreCompact']) expect(host(SETTINGS.hooks[ev][0].hooks[0].command, {}).exit).toBe(0);
+    for (const ev of ['SessionStart', 'Stop', 'PreCompact', 'SessionEnd']) expect(host(SETTINGS.hooks[ev][0].hooks[0].command, {}).exit).toBe(0);
   });
 
   it('the project hook declares the marker; a copy without it does not', () => {
@@ -126,6 +127,7 @@ describe('Core project hook (.claude/settings.json)', () => {
 
   it('an explicit handoff from the displaced session works through the repository build', () => {
     host(PRE, w());
+    spawnSync(process.execPath, [CLI, 'hook', 'session-end'], { cwd: proj, input: JSON.stringify({ session_id: 's1', cwd: proj }), encoding: 'utf8' });
     host(PRE, { ...w(), session_id: 's2' });
     expect(decision(host(PRE, { ...w(), session_id: 's1' }).stdout)).toBe('deny');
     const h = spawnSync(process.execPath, [CLI, 'mission', 'handoff', 'MIS-0001', '--agent', 'claude-code', '--session', 's1', '--reason', 'test'], { cwd: proj, encoding: 'utf8' });

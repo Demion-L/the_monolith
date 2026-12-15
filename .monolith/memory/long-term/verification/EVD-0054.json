@@ -1,0 +1,15 @@
+{
+  "schema": 1,
+  "id": "EVD-0054",
+  "storyId": null,
+  "command": "bash /tmp/claude-1000/s/529571306021/scratchpad/mcp-compat.sh",
+  "result": "pass",
+  "exitCode": 0,
+  "provenance": "OBSERVED",
+  "source": "monolith evidence run",
+  "recordedAt": "2026-12-14T14:37:48.433Z",
+  "gitHead": "fa3a854b43b32777326b60a9cc8fb2502a4987f9",
+  "dirty": false,
+  "note": null,
+  "durationMs": 2343
+}

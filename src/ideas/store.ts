@@ -21,7 +21,8 @@
  * reservations of ideas that no longer have a file.
  */
 
-import { lstatSync, readdirSync } from 'fs';
+import { createHash } from 'crypto';
+import { lstatSync, readdirSync, renameSync, statSync, unlinkSync } from 'fs';
 import { join } from 'path';
 import {
   RootContainmentError,
@@ -39,13 +40,18 @@ import {
 } from '../root/index.js';
 import type { FsOps } from '../root/index.js';
 import { formatIdeaId, ideaFileName, ideaIdFromFileName, ideaNumber, isIdeaId, parseIdea, serializeIdea, validateNewIdea } from './format.js';
-import { IDEA_LIMITS, IdeaError, type Idea, type IdeaEntry, type NewIdea } from './types.js';
+import { IDEA_LIMITS, IdeaError, type Idea, type IdeaEntry, type NewIdea, type NewTodo } from './types.js';
 
 const IDEAS_REL = 'memory/long-term/ideas';
 const IDS_DIR = '.ids';
+const OPS_DIR = '.ops';
 const MARKER_RE = /^(IDEA-\d{3,9})$/;
 const MAX_IDEA_NUMBER = 999_999_999;
 const MAX_ALLOCATION_ATTEMPTS = 64;
+const CLAIM_WAIT_STEPS = 10;
+/** A claim with no record older than this is taken over (its writer is presumed dead). */
+const STALE_CLAIM_MS = 60_000;
+const CLAIM_WAIT_MS = 20;
 
 export interface IdeaStore {
   projectRoot: string;
@@ -87,6 +93,18 @@ export interface AddIdeaOptions {
 export interface AddIdeaResult {
   idea: Idea;
   path: string;
+  /** False only when a TODO with the same `operationId` and the same content already existed (nothing was written). */
+  created: boolean;
+}
+
+/** The same TODO content, compared on every stored field except id and creation time. */
+function sameContent(existing: Idea, input: NewIdea): boolean {
+  const a = existing.todo;
+  const b = input.todo;
+  if (!a || !b) return false;
+  const ev = (x?: string[]): string => JSON.stringify([...(x ?? [])].sort());
+  return existing.title === input.title && existing.description === input.description && existing.context === input.context
+    && a.todoType === b.todoType && a.priority === b.priority && a.source === b.source && a.project === b.project && ev(a.evidence) === ev(b.evidence);
 }
 
 function unsafe(err: SafeWriteError): IdeaError {
@@ -164,6 +182,19 @@ export function addIdea(store: IdeaStore, input: NewIdea, opts: AddIdeaOptions =
     throw new IdeaError('IDEA_NOT_INITIALIZED', `"${store.rootAbs}" is not a MONOLITH instance directory. Run \`monolith init\` first.`);
   }
 
+  // Idempotency (TODO): the same operationId with the same content returns the stored record; with different content it is refused.
+  const existing = (): AddIdeaResult | null => {
+    if (input.todo === undefined) return null;
+    for (const e of listIdeas(store)) {
+      if (!e.ok || e.idea.todo?.operationId !== input.todo.operationId) continue;
+      if (!sameContent(e.idea, input)) throw new IdeaError('IDEA_CONFLICT', `operationId "${input.todo.operationId}" already registered ${e.idea.id} with different content; nothing was written.`);
+      return { idea: e.idea, path: join(store.dirAbs, ideaFileName(e.idea.id)), created: false };
+    }
+    return null;
+  };
+  const found = existing();
+  if (found) return found;
+
   let parent;
   try {
     parent = openParent(store.boundary, store.dirAbs, { create: true, ops: opts.ops });
@@ -181,6 +212,78 @@ export function addIdea(store: IdeaStore, input: NewIdea, opts: AddIdeaOptions =
   }
 
   const createdAt = (opts.now ?? (() => new Date()))().toISOString();
+
+  // Cross-process claim of a TODO operationId: an exclusive marker file, so two processes racing on one NEW operationId cannot both
+  // create a record. The loser waits (bounded) for the winner's record and then answers like any repeat; a claim whose record
+  // never appears (the winner crashed between claim and write) is refused with a message, never guessed at.
+  let claim: { dir: string; name: string } | null = null;
+  if (input.todo !== undefined) {
+    let ops;
+    try {
+      ops = openParent(store.boundary, join(store.dirAbs, OPS_DIR), { create: true, ops: opts.ops });
+    } catch (err) {
+      if (err instanceof SafeWriteError) throw unsafe(err);
+      throw err;
+    }
+    const name = createHash('sha256').update(input.todo.operationId).digest('hex').slice(0, 32);
+    let won: boolean;
+    try {
+      won = reserveId(ops, name, createdAt, opts);
+    } catch (err) {
+      if (err instanceof SafeWriteError) throw unsafe(err);
+      throw err;
+    }
+    if (!won) {
+      for (let i = 0; i < CLAIM_WAIT_STEPS && !won; i++) {
+        const seen = existing();
+        if (seen) return seen;
+        // No record and an old claim: its writer died. Take the claim over (a release by a failed writer is picked up the same way).
+        try {
+          const markerPath = join(store.dirAbs, OPS_DIR, name);
+          const age = Date.now() - statSync(markerPath).mtimeMs;
+          if (age > STALE_CLAIM_MS || age < -STALE_CLAIM_MS) {
+            // Move it aside under a unique name instead of unlinking: a competing taker can then never delete a FRESH claim by mistake.
+            const aside = `${markerPath}.stale.${process.pid}.${Date.now()}`;
+            renameSync(markerPath, aside);
+            unlinkSync(aside);
+          }
+        } catch {
+          /* gone or unreadable: the next reserve attempt decides */
+        }
+        try {
+          won = reserveId(ops, name, createdAt, opts);
+        } catch (err) {
+          if (err instanceof SafeWriteError) throw unsafe(err);
+          throw err;
+        }
+        if (won) {
+          // We took the claim over: a record may have appeared meanwhile; if so, give the claim back and answer as a repeat.
+          const raced = existing();
+          if (raced) {
+            try { unlinkSync(join(store.dirAbs, OPS_DIR, name)); } catch { /* leave it: a record exists */ }
+            return raced;
+          }
+        }
+        if (!won) Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, CLAIM_WAIT_MS);
+      }
+      if (!won) {
+        const seen = existing();
+        if (seen) return seen;
+        throw new IdeaError('IDEA_CONFLICT', `operationId "${input.todo.operationId}" is claimed by a writer that has not finished (or was interrupted); nothing was written. Repeat the same call shortly: a claim without a record is taken over after ${STALE_CLAIM_MS / 1000} s.`);
+      }
+    }
+    claim = { dir: join(store.dirAbs, OPS_DIR), name };
+  }
+  const release = (): void => {
+    if (claim === null) return;
+    try {
+      unlinkSync(join(claim.dir, claim.name));
+    } catch {
+      /* the marker stays: a retry then reports "claimed but no record" instead of guessing */
+    }
+  };
+
+  try {
   try {
     // Ideas created before IDEA-001D have no marker: protect them from now on.
     for (const existing of scanIds(store)) reserveId(markers, existing, createdAt, opts);
@@ -196,6 +299,7 @@ export function addIdea(store: IdeaStore, input: NewIdea, opts: AddIdeaOptions =
     const idea: Idea = { id, title: input.title, description: input.description, createdAt, status: 'inbox' };
     if (input.context !== undefined) idea.context = input.context;
     if (input.paths !== undefined) idea.paths = input.paths;
+    if (input.todo !== undefined) idea.todo = { ...input.todo, evidence: [...(input.todo.evidence ?? [])], proposal: true };
     const text = serializeIdea(idea);
     // The character limits do not bound the file (UTF-8 and JSON escaping expand text), and the reader refuses
     // files over `fileBytes`: refuse here, before an id is reserved, so nothing is saved that cannot be read back.
@@ -219,7 +323,7 @@ export function addIdea(store: IdeaStore, input: NewIdea, opts: AddIdeaOptions =
         ops: opts.ops,
       });
       for (const w of outcome.warnings) opts.onWarning?.(w);
-      return { idea, path: join(store.dirAbs, ideaFileName(id)) };
+      return { idea, path: join(store.dirAbs, ideaFileName(id)), created: true };
     } catch (err) {
       // Lost the race for this number (or a stray entry holds it): take the next one.
       if (err instanceof SafeWriteError && err.code === 'WRITE_TARGET_EXISTS') continue;
@@ -227,6 +331,11 @@ export function addIdea(store: IdeaStore, input: NewIdea, opts: AddIdeaOptions =
     }
   }
   throw new IdeaError('IDEA_ID_EXHAUSTED', `could not allocate an idea id after ${MAX_ALLOCATION_ATTEMPTS} attempts; nothing was written.`);
+  } catch (err) {
+    // A successful create returns before this point, so nothing was published here.
+    release();
+    throw err;
+  }
 }
 
 function readIdeaFile(store: IdeaStore, id: string): ProjectFileRead {
@@ -280,4 +389,27 @@ export function listIdeas(store: IdeaStore): IdeaEntry[] {
     entries.push(loaded);
   }
   return entries;
+}
+
+/** Input of `addTodo`: an idea plus fixed-schema TODO metadata. */
+export type NewTodoRecord = Omit<NewIdea, 'todo' | 'paths'> & { todo: NewTodo };
+
+/** Register a TODO in the Idea Store (a proposal; starts nothing). Idempotent by `todo.operationId`. */
+export function addTodo(store: IdeaStore, input: NewTodoRecord, opts: AddIdeaOptions = {}): AddIdeaResult {
+  const { title, description, context, todo } = input;
+  return addIdea(store, { title, description, ...(context !== undefined ? { context } : {}), todo }, opts);
+}
+
+/** One TODO; an id that exists but is an ordinary idea is NOT_FOUND here. Never writes. */
+export function getTodo(store: IdeaStore, id: string): Idea {
+  const idea = getIdea(store, id);
+  if (!idea.todo) throw new IdeaError('IDEA_NOT_FOUND', `No TODO ${id}.`);
+  return idea;
+}
+
+/** All readable TODOs, ordered by number. Never writes. */
+export function listTodos(store: IdeaStore): Idea[] {
+  const out: Idea[] = [];
+  for (const e of listIdeas(store)) if (e.ok && e.idea.todo) out.push(e.idea);
+  return out;
 }

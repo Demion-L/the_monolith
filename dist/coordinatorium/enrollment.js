@@ -12,12 +12,14 @@
  *  - Never captures a foreign Mission: only a Mission owned by the same (agent, worktree) is reused. Manual Missions
  *    and Missions of other worktrees are never joined, even when active on the same branch.
  *  - Sessions: the (agent, worktree) context owns the Mission; `sessionId` says which session is currently driving it.
- *    A NEW session id resumes it (crash recovery: the old session is gone) and the displaced id is recorded in
- *    `owner.priorSessions`. A session id that was already displaced and shows up again proves that two sessions are
+ *    A NEW session id resumes it ONLY when the owner session is known to have ended (`owner.sessionEndedAt`, set by the
+ *    host's SessionEnd event via `releaseSession`) and the displaced id is recorded in `owner.priorSessions`. A new id
+ *    while the owner session is not known to have ended is a CONFLICT (a live session is never displaced silently);
+ *    after a crash the operator confirms with an explicit `monolith mission handoff`. A session id that was already displaced and shows up again proves that two sessions are
  *    active at once: that is a CONFLICT, never a silent flip back. Assumption (host-dependent): a plain resume keeps the
  *    session id (Claude Code `--resume`/`--continue`; only `--fork-session`, `/clear` or a fresh start issue a new one), so
  *    a displaced id returning *after the displacing session ended* is also refused, and needs an explicit handoff.
- *    Liveness is not guessed: no heartbeat, no timeout.
+ *    Liveness is not guessed: no heartbeat, no timeout; only an explicit end event or an explicit handoff transfers it.
  *  - Never invents history: the title states only what is known; no checkpoint, summary or decision is written.
  */
 import { mutateState, readState } from './state-keeper.js';
@@ -63,7 +65,9 @@ function sessionRelation(owner, sessionId) {
         return 'same';
     if (owner.priorSessions?.some((p) => p.sessionId === sessionId) || owner.previous?.some((p) => p.sessionId === sessionId))
         return 'displaced';
-    return owner.sessionId === undefined ? 'adopt' : 'resume';
+    if (owner.sessionId === undefined)
+        return 'adopt';
+    return owner.sessionEndedAt !== undefined ? 'resume' : 'live-owner';
 }
 function sessionConflict(m, sessionId) {
     const owner = m.owner;
@@ -73,6 +77,17 @@ function sessionConflict(m, sessionId) {
         candidates: [m.id],
         reason: `session ${sessionId} was already superseded on ${m.id}; session ${owner.sessionId ?? 'UNKNOWN'} is its current session, so two sessions of this worktree are active at once. ` +
             `Nothing was changed. To make this session the owner run \`monolith mission handoff ${m.id} --agent ${owner.agent} --session ${sessionId} --reason "..."\`; otherwise continue in session ${owner.sessionId ?? 'UNKNOWN'}.`,
+    };
+}
+function liveOwnerConflict(m, sessionId) {
+    const owner = m.owner;
+    return {
+        status: 'CONFLICT',
+        missionId: null,
+        candidates: [m.id],
+        reason: `${m.id} (${m.title}) is owned by ${owner.agent} in ${owner.worktree}, current session ${owner.sessionId ?? 'UNKNOWN'} (enrolled ${owner.enrolledAt}); that session has not been reported as ended, so this session ${sessionId} does not take it over. ` +
+            `Nothing was changed. Safe actions: (1) continue in session ${owner.sessionId ?? 'UNKNOWN'}; (2) if that session is gone (crash, lost connection), the owner confirms and runs ` +
+            `\`monolith mission handoff ${m.id} --agent ${owner.agent} --session ${sessionId} --from-session ${owner.sessionId ?? 'UNKNOWN'} --reason "..."\` (history and checkpoints are kept); (3) \`monolith mission current\` shows the state.`,
     };
 }
 function conflict(d) {
@@ -97,11 +112,13 @@ export async function enrollMission(target, ctx) {
         const quick = decide(await readState(target), ctx);
         if (quick.kind === 'reuse') {
             const rel = sessionRelation(quick.mission.owner, ctx.sessionId);
-            if (rel === 'same')
+            if (rel === 'same' && (ctx.sessionId === undefined || quick.mission.owner.sessionEndedAt === undefined))
                 return { status: 'REUSED', missionId: quick.mission.id, reason: 'active mission of this execution context' };
             // A refusal writes nothing, so a displaced session retrying on every tool call does not churn the state file.
             if (rel === 'displaced')
                 return sessionConflict(quick.mission, ctx.sessionId);
+            if (rel === 'live-owner')
+                return liveOwnerConflict(quick.mission, ctx.sessionId);
         }
         const { result } = await mutateState(target, (draft) => {
             const d = decide(draft, ctx);
@@ -112,7 +129,14 @@ export async function enrollMission(target, ctx) {
                 const rel = sessionRelation(owner, ctx.sessionId);
                 if (rel === 'displaced')
                     return sessionConflict(d.mission, ctx.sessionId);
+                if (rel === 'live-owner')
+                    return liveOwnerConflict(d.mission, ctx.sessionId);
                 let resumedFrom;
+                // The same session came back after its end event (e.g. `--resume`): it is live again.
+                if (rel === 'same' && owner.sessionEndedAt !== undefined && ctx.sessionId !== undefined) {
+                    delete owner.sessionEndedAt;
+                    d.mission.updatedAt = new Date().toISOString();
+                }
                 if (rel !== 'same') {
                     const now = new Date().toISOString();
                     if (rel === 'resume') {
@@ -121,6 +145,7 @@ export async function enrollMission(target, ctx) {
                         owner.priorSessions = prior.slice(-MAX_PRIOR_SESSIONS);
                     }
                     owner.sessionId = ctx.sessionId;
+                    delete owner.sessionEndedAt;
                     d.mission.updatedAt = now;
                 }
                 return { status: 'REUSED', missionId: d.mission.id, reason: 'active mission of this execution context', ...(resumedFrom !== undefined ? { resumedFromSession: resumedFrom } : {}) };
@@ -156,7 +181,7 @@ export async function currentMissions(target, ctx) {
  * to adopt an unowned one). It requires a reason, appends the previous owner to the record and writes nothing
  * else: no checkpoint, no summary.
  */
-export async function handoffMission(target, missionId, ctx, reason) {
+export async function handoffMission(target, missionId, ctx, reason, opts = {}) {
     validateContext(ctx);
     const why = typeof reason === 'string' ? reason.trim() : '';
     if (why === '')
@@ -169,6 +194,20 @@ export async function handoffMission(target, missionId, ctx, reason) {
             throw new MissionNotFoundError(missionId);
         if (m.status !== 'in_progress')
             throw new InvalidTransitionError(`Mission "${missionId}" is "${m.status}"; only an in_progress mission can be handed off`);
+        const cur = m.owner;
+        // Retry of a handoff that already happened: the target is the owner now. Nothing to do, nothing appended.
+        if (cur !== undefined && cur.agent === ctx.agent && cur.worktree === ctx.worktree && cur.sessionId === ctx.sessionId) {
+            // A reported end is cleared (the session is back); no self-entry is added to the history.
+            if (cur.sessionEndedAt !== undefined) {
+                delete cur.sessionEndedAt;
+                m.updatedAt = new Date().toISOString();
+            }
+            return m;
+        }
+        // Compare-and-swap: the caller names the session it believes it is replacing; a different current owner means the situation changed.
+        if (opts.expectedSession !== undefined && cur?.sessionId !== opts.expectedSession) {
+            throw new InvalidTransitionError(`Mission "${missionId}" is now owned by session ${cur?.sessionId ?? 'UNKNOWN'}, not ${opts.expectedSession}; the handoff was refused and nothing was changed. Re-check with \`monolith mission current\`.`);
+        }
         const now = new Date().toISOString();
         const previous = [...(m.owner?.previous ?? [])];
         if (m.owner !== undefined) {
@@ -191,6 +230,34 @@ export async function handoffMission(target, missionId, ctx, reason) {
         m.owner = owner;
         m.updatedAt = now;
         return m;
+    });
+    return result;
+}
+/**
+ * The host reported that `sessionId` ended. Marks the owner session of this worktree's Missions as ended, which is the
+ * evidence a later session needs to continue them. Only the CURRENT owner session is marked: a session that was already
+ * superseded or handed off ending afterwards changes nothing. Never throws for a missing Mission; returns the ids marked.
+ */
+export async function releaseSession(target, ctx) {
+    if (ctx.sessionId === undefined)
+        return [];
+    const sid = ctx.sessionId;
+    // Read-only pre-check: most session ends have nothing to mark, and must not take the lock or rewrite state.
+    const pre = await readState(target);
+    if (!Object.values(pre.tactical.missions).some((m) => m.status === 'in_progress' && m.owner?.worktree === ctx.worktree && m.owner.sessionId === sid && m.owner.sessionEndedAt === undefined))
+        return [];
+    const { result } = await mutateState(target, (draft) => {
+        const ids = [];
+        for (const m of Object.values(draft.tactical.missions)) {
+            const o = m.owner;
+            if (m.status !== 'in_progress' || o === undefined || o.worktree !== ctx.worktree || o.sessionId !== sid || o.sessionEndedAt !== undefined)
+                continue;
+            const now = new Date().toISOString();
+            o.sessionEndedAt = now;
+            m.updatedAt = now;
+            ids.push(m.id);
+        }
+        return ids;
     });
     return result;
 }

@@ -130,6 +130,6 @@ export declare class StateAdoptError extends CoordinatoriumError {
  * to take it over is `monolith mission handoff <id> --reason "..."`.
  */
 export declare class MissionOwnershipError extends CoordinatoriumError {
-    constructor(missionId: string, ownerWorktree: string, operation: string);
+    constructor(missionId: string, ownerWorktree: string, operation: string, staleSession?: string, currentSession?: string);
 }
 //# sourceMappingURL=errors.d.ts.map

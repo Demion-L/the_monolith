@@ -34,7 +34,8 @@ import { sanitizeSingleLine } from '../brief/sanitize.js';
 import { buildRecoveryPacket, renderRecoveryPacket } from '../handover/recovery.js';
 import { evidenceStore } from '../handover/evidence.js';
 import { readGitView } from '../handover/git.js';
-import { enrollMission, currentMissions } from '../coordinatorium/enrollment.js';
+import { appendFileSync } from 'fs';
+import { enrollMission, currentMissions, releaseSession } from '../coordinatorium/enrollment.js';
 import { deriveExecutionContext, describeOwnership, resolveWorktreeRoot, type ExecutionContext } from '../coordinatorium/context.js';
 import { resolveStateLocation, stateReadTargetOf, stateWriteTargetOf } from '../coordinatorium/state-location.js';
 import { activeStoryIdentityOfActiveMd } from '../finalize/core.js';
@@ -47,7 +48,7 @@ import { listMissions } from '../coordinatorium/mission.js';
 import { classifyToolUse } from './classify.js';
 import { buildExecutionStatus } from './execution-status.js';
 
-export const HOOK_USAGE = 'Usage: monolith hook session-start | stop | pre-compact | pre-tool-use | wait-inbox | status | print-config [--managed [--require-managed]] [--wake]';
+export const HOOK_USAGE = 'Usage: monolith hook session-start | session-end | stop | pre-compact | pre-tool-use | wait-inbox | status | print-config [--managed [--require-managed]] [--wake]';
 export const HOST_AGENT = 'claude-code';
 export const MAX_STDIN_BYTES = 256 * 1024;
 const MAX_LINES = 12;
@@ -56,6 +57,7 @@ export interface HookInput {
   hook_event_name?: string;
   trigger?: string;
   stop_hook_active?: boolean;
+  reason?: string;
   source?: string;
   session_id?: string;
   cwd?: string;
@@ -133,7 +135,7 @@ export async function buildExecutionLines(input: HookInput, cwd: string): Promis
     const mine = await currentMissions(target, ctx);
     if (mine.length > 0) {
       lines.push(`Mission(s) owned by this worktree: ${mine.map((m) => `${one(m.id)} (${one(m.title)})`).join('; ')}. ` +
-        'Work continues under it; a restarted session resumes it. A crash leaves it in progress — it is never closed automatically. Record facts with `monolith mission checkpoint`.');
+        'Work continues under it; a new session resumes it after the previous session ended; if that session may still be live (or crashed) the new one is refused until `monolith mission handoff`. A crash leaves it in progress — it is never closed automatically. Record facts with `monolith mission checkpoint`.');
     } else if (st.config.mode === 'managed') {
       lines.push('No mission is registered for this worktree yet. One is registered automatically at the first implementation action (reading and discussion register nothing).');
     }
@@ -303,6 +305,7 @@ export function hookConfigSnippet(managed = false, requireManaged = false, wake 
     SessionStart: [{ hooks: [{ type: 'command', command: cmd('session-start'), timeout: 20 }] }],
     Stop: [{ hooks: [{ type: 'command', command: cmd('stop'), timeout: 20 }] }],
     PreCompact: [{ hooks: [{ type: 'command', command: cmd('pre-compact'), timeout: 20 }] }],
+    ...(managed ? { SessionEnd: [{ hooks: [{ type: 'command', command: cmd('session-end'), timeout: 20 }] }] } : {}),
   };
   if (wake) {
     // Must NOT end in `|| true`: the waiter's exit code 2 is the wake signal. A missing CLI is silently nothing.
@@ -332,6 +335,29 @@ async function readStdin(): Promise<string> {
   return Buffer.concat(chunks).toString('utf8');
 }
 
+/** SessionEnd: mark this session's Missions as released. Never throws and never blocks the host's shutdown. */
+export async function handleSessionEnd(input: HookInput, cwd: string = process.cwd()): Promise<string[]> {
+  try {
+    const root = resolveWorktreeRoot(hostDir(input, cwd));
+    if (readExecutionConfig(root).mode !== 'managed') return [];
+    return await releaseSession(stateWriteTargetOf(resolveStateLocation(root)), contextFor(input, cwd, 'read'));
+  } catch {
+    return [];
+  }
+}
+
+/** Make the session id and host agent visible to this session's `monolith` CLI calls (handoff, checkpoint, finish). Best effort. */
+function exportSessionId(input: HookInput): void {
+  const file = process.env.CLAUDE_ENV_FILE;
+  const sid = input.session_id;
+  if (file === undefined || file === '' || sid === undefined || !/^[A-Za-z0-9._-]{1,256}$/.test(sid)) return;
+  try {
+    appendFileSync(file, `export MONOLITH_SESSION_ID='${sid}'\nexport MONOLITH_AGENT="${HOST_AGENT}"\n`);
+  } catch {
+    /* optional */
+  }
+}
+
 export async function runHookCommand(args: string[], cwd: string = process.cwd()): Promise<number> {
   const sub = args[0];
   if (sub === 'print-config') {
@@ -349,7 +375,7 @@ export async function runHookCommand(args: string[], cwd: string = process.cwd()
     console.log(`  hook: ${st.hook.installation} — ${st.hook.note}`);
     return st.enforcement === 'configured-hook-not-found' || st.enforcement === 'config-problem' ? 2 : 0;
   }
-  if (sub !== 'session-start' && sub !== 'stop' && sub !== 'pre-compact' && sub !== 'pre-tool-use' && sub !== 'wait-inbox') {
+  if (sub !== 'session-start' && sub !== 'session-end' && sub !== 'stop' && sub !== 'pre-compact' && sub !== 'pre-tool-use' && sub !== 'wait-inbox') {
     console.error(HOOK_USAGE);
     return 1;
   }
@@ -387,7 +413,13 @@ export async function runHookCommand(args: string[], cwd: string = process.cwd()
       if (text !== null) console.log(text);
       return 0;
     }
+    if (sub === 'session-end') {
+      // Only the host's own end event is evidence that the session is gone; marks the Mission so a new session may continue it.
+      await handleSessionEnd(input, cwd);
+      return 0;
+    }
     if (sub === 'session-start') {
+      exportSessionId(input);
       let extra: string[] = [];
       try {
         extra = await buildExecutionLines(input, cwd);

@@ -1,0 +1,15 @@
+{
+  "schema": 1,
+  "id": "EVD-0046",
+  "storyId": null,
+  "command": "AGENT-COMM-001D-P2 (2/4) Terminal Bridge delivery into tmux pane",
+  "result": "pass",
+  "exitCode": null,
+  "provenance": "REPORTED",
+  "source": "monolith evidence report",
+  "recordedAt": "2026-12-14T11:44:57.594Z",
+  "gitHead": "5ead2874c0fa3e337f46e5c645ded680f885ecf4",
+  "dirty": true,
+  "note": "REPORTED. tmux-deliver.sh (scratchpad, not in repo) delivered the owner-given text once into explicit pane %0 with --expect-cwd; Claude replied 'Получено', no file effects, text appears once. NEGATIVE: on a fresh session the empty input shows a dim placeholder Try refactor, script refuses (fail-closed); capture-pane -e distinguishes placeholder (SGR 2) from typed text - not implemented.",
+  "durationMs": null
+}

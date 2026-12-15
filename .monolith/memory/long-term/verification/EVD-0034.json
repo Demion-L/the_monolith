@@ -2,14 +2,14 @@
   "schema": 1,
   "id": "EVD-0034",
   "storyId": null,
-  "command": "pnpm exec tsc --noEmit",
+  "command": "pnpm build",
   "result": "pass",
   "exitCode": 0,
   "provenance": "OBSERVED",
   "source": "monolith evidence run",
-  "recordedAt": "2026-12-09T18:13:38.334Z",
-  "gitHead": "920564c15ffb0de2a4c1eebc779899eed6d4869a",
+  "recordedAt": "2026-12-14T10:57:45.513Z",
+  "gitHead": "f3a8ad10cedc3044dae400244453c9e29981b0da",
   "dirty": false,
   "note": null,
-  "durationMs": 2445
+  "durationMs": 2493
 }

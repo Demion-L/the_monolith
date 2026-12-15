@@ -27,6 +27,40 @@ export interface Idea {
    * without `paths` attributes nothing in `monolith brief`.
    */
   paths?: string[];
+  /**
+   * Engineering TODO metadata. Present only on a TODO; an ordinary idea has none and is stored exactly as before.
+   * A TODO is a PROPOSAL record: registering it approves nothing, and starts no Story or Mission.
+   */
+  todo?: TodoMeta;
+}
+
+export const TODO_TYPES = ['bug', 'feature', 'tech-debt', 'docs', 'test', 'security', 'chore'] as const;
+export type TodoType = (typeof TODO_TYPES)[number];
+export const TODO_PRIORITIES = ['critical', 'high', 'medium', 'low', 'deferred'] as const;
+export type TodoPriority = (typeof TODO_PRIORITIES)[number];
+
+export interface TodoMeta {
+  /** Caller-chosen idempotency key: the same key with the same content never creates a second record. */
+  operationId: string;
+  todoType: TodoType;
+  priority: TodoPriority;
+  /** Who or what proposed it (a label, not authentication). */
+  source: string;
+  project?: string;
+  /** `EVD-NNNN` references, as given. The store does not resolve them. */
+  evidence: string[];
+  /** Always true: the record is a proposal, not an approved engineering decision. */
+  proposal: true;
+}
+
+/** What a caller supplies for a TODO (`proposal` is always set by the store). */
+export interface NewTodo {
+  operationId: string;
+  todoType: TodoType;
+  priority: TodoPriority;
+  source: string;
+  project?: string;
+  evidence?: string[];
 }
 
 /** What a caller supplies; `id`, `createdAt` and `status` are assigned by the store. */
@@ -35,6 +69,7 @@ export interface NewIdea {
   description: string;
   context?: string;
   paths?: string[];
+  todo?: NewTodo;
 }
 
 /** Limits are protective ceilings (a CLI argument, not a document store). */
@@ -45,6 +80,11 @@ export const IDEA_LIMITS = {
   /** KA-001: at most this many `paths` per idea, each at most `pathLength` characters. */
   paths: 20,
   pathLength: 300,
+  /** TODO metadata ceilings. */
+  operationId: 128,
+  todoSource: 200,
+  todoProject: 100,
+  todoEvidence: 20,
   /** Upper bound of one idea file, in bytes (frontmatter + body). */
   fileBytes: 256 * 1024,
 } as const;
@@ -56,7 +96,8 @@ export type IdeaErrorCode =
   | 'IDEA_CORRUPT'
   | 'IDEA_UNSAFE_PATH'
   | 'IDEA_NOT_INITIALIZED'
-  | 'IDEA_ID_EXHAUSTED';
+  | 'IDEA_ID_EXHAUSTED'
+  | 'IDEA_CONFLICT';
 
 export class IdeaError extends Error {
   readonly code: IdeaErrorCode;

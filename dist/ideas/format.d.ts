@@ -21,7 +21,7 @@
  * a plain unquoted value, because a person edits these files by hand.
  * The description is the body: no escaping, no trimming.
  */
-import { type Idea, type NewIdea } from './types.js';
+import { type Idea, type NewIdea, type NewTodo } from './types.js';
 /**
  * KA-001: a registered artifact path. Project-relative, `/`-separated, no
  * traversal, no globs; a trailing `/` makes it a directory prefix. Returns the
@@ -59,6 +59,8 @@ export declare function ideaIdFromFileName(name: string): string | null;
 export declare function ideaFileName(id: string): string;
 /** Validates user input; returns it unchanged (content is never trimmed or rewritten). */
 export declare function validateNewIdea(input: NewIdea, monolithRoot?: string): NewIdea;
+/** Validates TODO metadata (fixed schema: enums, patterns and ceilings; nothing free-form except one-line labels). */
+export declare function validateNewTodo(t: NewTodo): NewTodo;
 export declare function serializeIdea(idea: Idea): string;
 /**
  * Parse an idea file. `expectedId` is the id implied by the file name; a

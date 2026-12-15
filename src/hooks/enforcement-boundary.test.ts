@@ -92,6 +92,7 @@ describe('managed mode through the real host command (enforced)', () => {
 
   it('ownership conflict: a superseded session is denied with the handoff remedy and changes nothing', async () => {
     host(write('a.ts', 'sA'));
+    spawnSync(process.execPath, [CLI, 'hook', 'session-end'], { cwd: repo, input: JSON.stringify({ session_id: 'sA', cwd: repo }), encoding: 'utf8' });
     host(write('b.ts', 'sB'));
     const r = host(write('c.ts', 'sA'));
     expect(decision(r.stdout)).toBe('deny');

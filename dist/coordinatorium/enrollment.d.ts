@@ -12,12 +12,14 @@
  *  - Never captures a foreign Mission: only a Mission owned by the same (agent, worktree) is reused. Manual Missions
  *    and Missions of other worktrees are never joined, even when active on the same branch.
  *  - Sessions: the (agent, worktree) context owns the Mission; `sessionId` says which session is currently driving it.
- *    A NEW session id resumes it (crash recovery: the old session is gone) and the displaced id is recorded in
- *    `owner.priorSessions`. A session id that was already displaced and shows up again proves that two sessions are
+ *    A NEW session id resumes it ONLY when the owner session is known to have ended (`owner.sessionEndedAt`, set by the
+ *    host's SessionEnd event via `releaseSession`) and the displaced id is recorded in `owner.priorSessions`. A new id
+ *    while the owner session is not known to have ended is a CONFLICT (a live session is never displaced silently);
+ *    after a crash the operator confirms with an explicit `monolith mission handoff`. A session id that was already displaced and shows up again proves that two sessions are
  *    active at once: that is a CONFLICT, never a silent flip back. Assumption (host-dependent): a plain resume keeps the
  *    session id (Claude Code `--resume`/`--continue`; only `--fork-session`, `/clear` or a fresh start issue a new one), so
  *    a displaced id returning *after the displacing session ended* is also refused, and needs an explicit handoff.
- *    Liveness is not guessed: no heartbeat, no timeout.
+ *    Liveness is not guessed: no heartbeat, no timeout; only an explicit end event or an explicit handoff transfers it.
  *  - Never invents history: the title states only what is known; no checkpoint, summary or decision is written.
  */
 import { type StateReadTarget, type StateWriteTarget } from './state-keeper.js';
@@ -55,5 +57,13 @@ export declare function currentMissions(target: StateReadTarget, ctx: Pick<Execu
  * to adopt an unowned one). It requires a reason, appends the previous owner to the record and writes nothing
  * else: no checkpoint, no summary.
  */
-export declare function handoffMission(target: StateWriteTarget, missionId: string, ctx: ExecutionContext, reason: string): Promise<Mission>;
+export declare function handoffMission(target: StateWriteTarget, missionId: string, ctx: ExecutionContext, reason: string, opts?: {
+    expectedSession?: string;
+}): Promise<Mission>;
+/**
+ * The host reported that `sessionId` ended. Marks the owner session of this worktree's Missions as ended, which is the
+ * evidence a later session needs to continue them. Only the CURRENT owner session is marked: a session that was already
+ * superseded or handed off ending afterwards changes nothing. Never throws for a missing Mission; returns the ids marked.
+ */
+export declare function releaseSession(target: StateWriteTarget, ctx: Pick<ExecutionContext, 'worktree' | 'sessionId'>): Promise<string[]>;
 //# sourceMappingURL=enrollment.d.ts.map

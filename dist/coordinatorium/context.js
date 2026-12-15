@@ -63,6 +63,11 @@ export function describeOwnership(mission, current) {
 export function assertMissionAccess(mission, actor, operation) {
     if (actor === undefined || mission.owner === undefined)
         return;
+    const sid = actor.sessionId;
+    if (sid !== undefined && mission.owner.worktree === actor.worktree && mission.owner.sessionId !== sid &&
+        (mission.owner.priorSessions?.some((p) => p.sessionId === sid) || mission.owner.previous?.some((p) => p.sessionId === sid))) {
+        throw new MissionOwnershipError(mission.id, mission.owner.worktree, operation, sid, mission.owner.sessionId);
+    }
     if (mission.owner.worktree === actor.worktree)
         return;
     throw new MissionOwnershipError(mission.id, mission.owner.worktree, operation);

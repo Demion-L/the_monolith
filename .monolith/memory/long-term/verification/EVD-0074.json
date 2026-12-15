@@ -1,0 +1,15 @@
+{
+  "schema": 1,
+  "id": "EVD-0074",
+  "storyId": null,
+  "command": "npx vitest run",
+  "result": "fail",
+  "exitCode": 1,
+  "provenance": "OBSERVED",
+  "source": "monolith evidence run",
+  "recordedAt": "2026-12-14T14:47:22.814Z",
+  "gitHead": "058eeaaa101235f9022c8bebd6890f7c16532c34",
+  "dirty": false,
+  "note": "Renumbered from EVD-0056 (allocated in worktree safe-agent-bridge) because origin/main already holds a different EVD-0056 (tsc at a9d326f). Content otherwise unchanged. FAILED run of `npx vitest run` at 058eeaa, 255 s, exit 1, no failure detail was captured by evidence run. An immediate plain rerun on the same tree passed 130/130 files; the cause of the failure was not established at the time of recording.",
+  "durationMs": 255188
+}

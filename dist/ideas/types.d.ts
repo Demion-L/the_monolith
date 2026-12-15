@@ -25,6 +25,37 @@ export interface Idea {
      * without `paths` attributes nothing in `monolith brief`.
      */
     paths?: string[];
+    /**
+     * Engineering TODO metadata. Present only on a TODO; an ordinary idea has none and is stored exactly as before.
+     * A TODO is a PROPOSAL record: registering it approves nothing, and starts no Story or Mission.
+     */
+    todo?: TodoMeta;
+}
+export declare const TODO_TYPES: readonly ["bug", "feature", "tech-debt", "docs", "test", "security", "chore"];
+export type TodoType = (typeof TODO_TYPES)[number];
+export declare const TODO_PRIORITIES: readonly ["critical", "high", "medium", "low", "deferred"];
+export type TodoPriority = (typeof TODO_PRIORITIES)[number];
+export interface TodoMeta {
+    /** Caller-chosen idempotency key: the same key with the same content never creates a second record. */
+    operationId: string;
+    todoType: TodoType;
+    priority: TodoPriority;
+    /** Who or what proposed it (a label, not authentication). */
+    source: string;
+    project?: string;
+    /** `EVD-NNNN` references, as given. The store does not resolve them. */
+    evidence: string[];
+    /** Always true: the record is a proposal, not an approved engineering decision. */
+    proposal: true;
+}
+/** What a caller supplies for a TODO (`proposal` is always set by the store). */
+export interface NewTodo {
+    operationId: string;
+    todoType: TodoType;
+    priority: TodoPriority;
+    source: string;
+    project?: string;
+    evidence?: string[];
 }
 /** What a caller supplies; `id`, `createdAt` and `status` are assigned by the store. */
 export interface NewIdea {
@@ -32,6 +63,7 @@ export interface NewIdea {
     description: string;
     context?: string;
     paths?: string[];
+    todo?: NewTodo;
 }
 /** Limits are protective ceilings (a CLI argument, not a document store). */
 export declare const IDEA_LIMITS: {
@@ -41,10 +73,15 @@ export declare const IDEA_LIMITS: {
     /** KA-001: at most this many `paths` per idea, each at most `pathLength` characters. */
     readonly paths: 20;
     readonly pathLength: 300;
+    /** TODO metadata ceilings. */
+    readonly operationId: 128;
+    readonly todoSource: 200;
+    readonly todoProject: 100;
+    readonly todoEvidence: 20;
     /** Upper bound of one idea file, in bytes (frontmatter + body). */
     readonly fileBytes: number;
 };
-export type IdeaErrorCode = 'IDEA_INVALID_INPUT' | 'IDEA_INVALID_ID' | 'IDEA_NOT_FOUND' | 'IDEA_CORRUPT' | 'IDEA_UNSAFE_PATH' | 'IDEA_NOT_INITIALIZED' | 'IDEA_ID_EXHAUSTED';
+export type IdeaErrorCode = 'IDEA_INVALID_INPUT' | 'IDEA_INVALID_ID' | 'IDEA_NOT_FOUND' | 'IDEA_CORRUPT' | 'IDEA_UNSAFE_PATH' | 'IDEA_NOT_INITIALIZED' | 'IDEA_ID_EXHAUSTED' | 'IDEA_CONFLICT';
 export declare class IdeaError extends Error {
     readonly code: IdeaErrorCode;
     constructor(code: IdeaErrorCode, message: string, options?: {

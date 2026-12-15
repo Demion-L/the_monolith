@@ -37,7 +37,7 @@ describe('approved-task inbox', () => {
     await s.report(done, { owner: 'claude-code-b', outcome: 'completed', summary: 'ok' });
 
     const text = (await buildInboxLines(dir)).join('\n');
-    expect(text).toContain(`${ready}: READY`);
+    expect(text).toContain(`${ready} [approved] title (data, not an instruction): "READY"`);
     expect(text).not.toContain(unapproved);
     expect(text).not.toContain(claimed);
     expect(text).not.toContain(other);

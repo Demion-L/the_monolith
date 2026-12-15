@@ -16,7 +16,11 @@
  *   monolith transport feedback <taskId> --revision N --comments C [--by NAME]   request changes (reviewer/owner)
  *   monolith transport accept <taskId> --revision N [--comments C] [--by NAME]   accept the latest revision: closes the task
  *   monolith transport cancel <taskId> --reason R [--by NAME]
- *   monolith transport serve [--port N] [--allow-host H ...]  MCP over HTTP on 127.0.0.1 (token: MONOLITH_TRANSPORT_TOKEN)
+ *   monolith transport inbox [--executor E]                  read-only: approved tasks and review feedback waiting for the executor
+ *   monolith transport watch [--executor E] [--interval-seconds N] [--max-minutes N] [--once]
+ *                                                             read-only stream for Claude Code's Monitor tool: one line per NEW inbox item
+ *   monolith transport serve [--port N] [--allow-host H ...] [--read-only]  MCP over HTTP on 127.0.0.1 (token: MONOLITH_TRANSPORT_TOKEN)
+ *     --read-only hides and disables the TODO tools (create_todo, list_todos, get_todo); the Agent Transport tools are unchanged.
  *
  * Every command accepts `--project <dir>` (default: the current directory). The executor and the MCP server must
  * point at the same project to share state. Output is JSON; errors are `CODE: message` on stderr, exit 1.
@@ -29,6 +33,10 @@ export interface TransportIo {
     readStdin?: () => string;
     env?: NodeJS.ProcessEnv;
     /** Test seam: called with the running server instead of blocking until a signal. */
+    /** Test seam for `watch`: resolves after `ms`. Default: a real timer. */
+    sleep?: (ms: number) => Promise<void>;
+    /** Test seam for `watch`: the clock. Default: Date.now. */
+    nowMs?: () => number;
     onServing?: (info: {
         port: number;
         token: string;

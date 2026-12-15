@@ -16,6 +16,7 @@ import { createHash } from 'crypto';
 import { DurableError, ValidationError } from '../durable/errors.js';
 export const TRANSPORT_KIND = 'agent-transport.task';
 export const APPROVAL_KEY = 'owner.approval';
+export const ACCEPT_CLOSER = 'transport-accept';
 export const TITLE_MAX = 200;
 export const INSTRUCTIONS_MAX = 20_000;
 export const REPORT_SUMMARY_MAX = 3_000;
@@ -146,8 +147,9 @@ function reviewOf(s) {
     return { state, latestRevision: latest.revision, underReview: latest.revision, outstandingFeedback: fb && fb.verdict === 'changes_requested' ? fb : null };
 }
 function statusOf(s, now) {
+    // A completed task is either a legacy single-report task (reported) or a reviewer-accepted one closed by `closeAccepted`.
     if (s.status === 'completed')
-        return 'reported';
+        return reviewOf(s).state === 'accepted' ? 'accepted' : 'reported';
     if (s.status === 'failed')
         return 'failed';
     if (s.status === 'cancelled')
@@ -204,7 +206,7 @@ export class TransportService {
             createdAt: state.createdAt,
             updatedAt: state.updatedAt,
             approval: approvalOf(state),
-            claim: lease && !lease.released
+            claim: lease && !lease.released && !(state.status !== 'active' && lease.owner === ACCEPT_CLOSER)
                 ? { owner: lease.owner, epoch: lease.epoch, leaseUntil: lease.leaseUntil, live: Date.parse(lease.leaseUntil) > this.now().getTime() }
                 : null,
             report: reportOf(state),
@@ -282,6 +284,8 @@ export class TransportService {
             throw new TransportError('WRONG_EXECUTOR', `the task is addressed to "${input.executor}".`);
         if (!owner.startsWith(`${executor}-`) && owner !== executor)
             throw new TransportError('INVALID_INPUT', `owner must be "${executor}" or start with "${executor}-".`);
+        if (owner === ACCEPT_CLOSER)
+            throw new TransportError('INVALID_INPUT', `owner "${ACCEPT_CLOSER}" is reserved for closing accepted tasks.`);
         if (state.status !== 'active')
             throw new TransportError('ALREADY_CLOSED', `the task is ${state.status}.`);
         if (!approvalOf(state).approved)
@@ -411,6 +415,17 @@ export class TransportService {
         const reviewer = name('reviewer', input.reviewer);
         const comments = input.verdict === 'changes_requested' ? str('comments', input.comments, FEEDBACK_COMMENTS_MAX) : str('comments', input.comments, FEEDBACK_COMMENTS_MAX, false);
         const { state } = await this.load(taskId);
+        if (state.status === 'completed') {
+            // Closed by an earlier acceptance: an identical `accepted` retry is idempotent; anything else cannot reopen it.
+            const done = storedFeedback(state).find((f) => f.revision === input.revision);
+            if (input.verdict === 'accepted' && reviewOf(state).state === 'accepted' && done?.verdict === 'accepted'
+                && done.reviewer === reviewer && done.comments === (comments ?? '')) {
+                return { created: false, closePending: false, task: await this.get(taskId), feedback: done };
+            }
+            if (reviewOf(state).state === 'accepted' && done) {
+                throw new TransportError('REVISION_CONFLICT', `revision ${input.revision} already has different feedback; feedback is write-once.`);
+            }
+        }
         if (state.status !== 'active')
             throw new TransportError('ALREADY_CLOSED', `the task is ${state.status}.`);
         if (!approvalOf(state).approved)
@@ -424,12 +439,47 @@ export class TransportService {
         };
         check(state);
         const value = { revision: input.revision, verdict: input.verdict, reviewer, comments, createdAt: this.now().toISOString() };
-        const result = await this.guarded(taskId, FEEDBACK_PREFIX + input.revision, value, 'reviewer', check);
+        // An identical retry at a later time must stay idempotent: compare the content, not the timestamp that the fingerprint covers.
+        const prior = storedFeedback(state).find((f) => f.revision === input.revision);
+        const result = prior && prior.verdict === value.verdict && prior.reviewer === value.reviewer && prior.comments === (value.comments ?? '')
+            ? 'same'
+            : await this.guarded(taskId, FEEDBACK_PREFIX + input.revision, value, 'reviewer', check);
         if (result === 'different')
             throw new TransportError('REVISION_CONFLICT', `revision ${input.revision} already has different feedback; feedback is write-once.`);
+        // closePending: the acceptance is recorded but the Durable Task is still open (a live foreign lease or a transient failure); an identical accepted retry completes it.
+        const closePending = input.verdict === 'accepted' ? !(await this.closeAccepted(taskId, input.revision, reviewer)) : false;
         const task = await this.get(taskId);
         const feedback = storedFeedback((await this.load(taskId)).state).find((f) => f.revision === input.revision);
-        return { created: result === 'created', task, feedback };
+        return { created: result === 'created', closePending, task, feedback };
+    }
+    /**
+     * Closes the Durable Task after the reviewer accepted the latest revision (TRANSPORT-ACCEPT-001). This is a transport
+     * lifecycle step only: it completes the transport's own Durable Task and touches no Mission, Story or Evidence.
+     * It uses the normal fenced path: the transport takes a lease as `transport-accept` (a fresh epoch, which fences any
+     * earlier holder) and completes with that fence. A concurrent duplicate takes over the lease and fences the first closer,
+     * so exactly one `task.completed` is written. If a live lease of someone else blocks it, the acceptance stays recorded
+     * and an identical `accepted` retry completes the close. A cancelled or failed task is never turned into a success.
+     */
+    async closeAccepted(taskId, revision, reviewer) {
+        let fence;
+        try {
+            fence = await this.tasks.claim(taskId, { owner: ACCEPT_CLOSER });
+        }
+        catch (err) {
+            if (err instanceof DurableError)
+                return (await this.tasks.getState(taskId)).status === 'completed'; // lease held, orphaned/pending requirement, closed: deferred, acceptance stays recorded
+            throw err;
+        }
+        try {
+            await this.tasks.complete(fence, { acceptedRevision: revision, reviewer, closedBy: ACCEPT_CLOSER });
+        }
+        catch (err) {
+            // Lost the race (fenced out by a duplicate closer) or the task was closed meanwhile: the other writer decides.
+            if (err instanceof DurableError && (err.code === 'STALE_FENCE' || err.code === 'TASK_CLOSED'))
+                return (await this.tasks.getState(taskId)).status === 'completed';
+            throw err;
+        }
+        return true;
     }
     async cancel(taskId, reason, actor) {
         await this.load(taskId);

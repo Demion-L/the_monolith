@@ -59,7 +59,7 @@ export type { StateLocation, StateProvenance, StateMode, StateFileInfo, SplitBra
 export { adoptState, planAdoption } from './adopt.js';
 export type { AdoptPlan, AdoptResult, AdoptOptions } from './adopt.js';
 
-export { enrollMission, handoffMission, currentMissions, enrollmentIdentity, autoMissionTitle } from './enrollment.js';
+export { enrollMission, handoffMission, releaseSession, currentMissions, enrollmentIdentity, autoMissionTitle } from './enrollment.js';
 export type { EnrollmentStatus, EnrollmentResult } from './enrollment.js';
 export { deriveExecutionContext, resolveWorktreeRoot, describeOwnership, assertMissionAccess } from './context.js';
 export type { ExecutionContext, OwnershipView, OwnershipRelation, OwnerLiveness } from './context.js';

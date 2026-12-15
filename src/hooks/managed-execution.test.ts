@@ -4,7 +4,7 @@ import { execFileSync } from 'node:child_process';
 import { mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync, chmodSync, existsSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { handlePreToolUse, hookConfigSnippet, buildExecutionLines, type HookInput } from './index.js';
+import { handlePreToolUse, handleSessionEnd, hookConfigSnippet, buildExecutionLines, type HookInput } from './index.js';
 import { classifyBashCommand, classifyToolUse } from './classify.js';
 import { buildExecutionStatus } from './execution-status.js';
 import { resolveStateLocation, stateReadTargetOf } from '../coordinatorium/state-location.js';
@@ -60,13 +60,44 @@ describe('PreToolUse — managed mode', () => {
 
   it('D: a restarted session resumes the same mission and is told so', async () => {
     await handlePreToolUse(write(main, 'a.ts', 'old'));
+    expect(await handleSessionEnd({ session_id: 'old', cwd: main })).toEqual(['MIS-0001']);
     const r = (await handlePreToolUse(write(main, 'b.ts', 'new'))) as { hookSpecificOutput: { additionalContext: string } };
     expect(r.hookSpecificOutput.additionalContext).toContain('resumed mission MIS-0001');
     expect(await missions(main)).toHaveLength(1);
   });
 
+  it('D2: a new session while the owner session is live is denied with a diagnosis, and nothing changes', async () => {
+    await handlePreToolUse(write(main, 'a.ts', 'live'));
+    const before = await missions(main);
+    const r = (await handlePreToolUse(write(main, 'b.ts', 'intruder'))) as { hookSpecificOutput: { permissionDecision: string; permissionDecisionReason: string } };
+    expect(r.hookSpecificOutput.permissionDecision).toBe('deny');
+    const why = r.hookSpecificOutput.permissionDecisionReason;
+    expect(why).toContain('MIS-0001');
+    expect(why).toContain('live');
+    expect(why).toContain('monolith mission handoff MIS-0001');
+    expect(await missions(main)).toEqual(before);
+    // the live session is unaffected; diagnostics stay available to the refused session
+    expect(await handlePreToolUse(write(main, 'c.ts', 'live'))).toBeNull();
+    expect(await handlePreToolUse({ session_id: 'intruder', cwd: main, tool_name: 'Bash', tool_input: { command: 'monolith mission current' } })).toBeNull();
+  });
+
+  it('D4: the session-start hook exports the session id and host agent for the CLI', () => {
+    const envFile = join(base, 'env');
+    const e: NodeJS.ProcessEnv = { ...process.env, CLAUDE_ENV_FILE: envFile };
+    delete e.MONOLITH_HOOK_ACTIVE;
+    execFileSync(process.execPath, [join(process.cwd(), 'dist', 'cli', 'index.js'), 'hook', 'session-start'], { cwd: main, input: JSON.stringify({ session_id: 'sX', cwd: main }), env: e, stdio: ['pipe', 'ignore', 'ignore'] });
+    const txt = readFileSync(envFile, 'utf8');
+    expect(txt).toContain("MONOLITH_SESSION_ID='sX'");
+    expect(txt).toContain('MONOLITH_AGENT="claude-code"');
+  });
+
+  it('D3: session end of a non-managed project or without a session id is a no-op', async () => {
+    expect(await handleSessionEnd({ cwd: main })).toEqual([]);
+  });
+
   it('D2: a superseded session that comes back is denied with the remedy, writes nothing and does not take the mission back', async () => {
     await handlePreToolUse(write(main, 'a.ts', 'sA'));
+    await handleSessionEnd({ session_id: 'sA', cwd: main });
     await handlePreToolUse(write(main, 'b.ts', 'sB'));
     const before = (await missions(main))[0];
     const denied = (await handlePreToolUse(write(main, 'c.ts', 'sA'))) as { hookSpecificOutput: { permissionDecision: string; permissionDecisionReason: string } };
@@ -213,6 +244,7 @@ describe('PreToolUse — same-worktree story continuity (Beta 3 release readines
   it('A: resuming the same story after a session loss reuses the mission (no duplicate)', async () => {
     setStory(main, 'S-1');
     await handlePreToolUse(write(main, 'a.ts', 'crashed'));
+    await handleSessionEnd({ session_id: 'crashed', cwd: main });
     const r = (await handlePreToolUse(write(main, 'b.ts', 'resumed'))) as { hookSpecificOutput: { additionalContext: string } };
     expect(r.hookSpecificOutput.additionalContext).toContain('resumed mission');
     const m = await missions(main);

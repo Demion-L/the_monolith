@@ -172,6 +172,147 @@ async function withServer<T>(fn: (rpc: Rpc) => Promise<T>): Promise<T> {
 }
 const tool = async (rpc: Rpc, name: string, args: unknown): Promise<any> => JSON.parse((await rpc('tools/call', { name, arguments: args })).result.content[0].text);
 
+describe('accepted review closes the Durable Task (TRANSPORT-ACCEPT-001)', () => {
+  const accepted = async (svc: TransportService): Promise<string> => {
+    const id = await claimed(svc);
+    await svc.report(id, rep('claude-code-a', 'first'));
+    await svc.submitReview(id, { revision: 1, verdict: 'accepted', reviewer: 'chatgpt' });
+    return id;
+  };
+
+  it('completes the Durable Task on acceptance, keeps report history, and leaves Missions alone', async () => {
+    const { svc, tasks } = setup();
+    const id = await accepted(svc);
+    const durable = await tasks.getState(id);
+    expect(durable.status).toBe('completed');
+    expect(durable.result).toMatchObject({ acceptedRevision: 1, reviewer: 'chatgpt', closedBy: 'transport-accept' });
+    const v = await svc.get(id);
+    expect(v.status).toBe('accepted');
+    expect(v.claim).toBeNull();
+    expect(v.review.state).toBe('accepted');
+    const h = await svc.reportHistory(id);
+    expect(h.reports.map((r) => r.revision)).toEqual([1]);
+    expect(h.feedback.map((f) => f.verdict)).toEqual(['accepted']);
+    expect((await svc.list({ status: 'accepted' })).map((t) => t.taskId)).toEqual([id]);
+  });
+
+  it('closes only after the final revision of a changes_requested cycle', async () => {
+    const { svc, tasks } = setup();
+    const id = await claimed(svc);
+    await svc.report(id, rep('claude-code-a', 'first'));
+    await svc.submitReview(id, { revision: 1, verdict: 'changes_requested', reviewer: 'r', comments: 'c' });
+    expect((await tasks.getState(id)).status).toBe('active'); // feedback alone never closes
+    await svc.claim(id, { executor: 'claude-code', owner: 'claude-code-b' });
+    await svc.report(id, rep('claude-code-b', 'second'));
+    expect((await tasks.getState(id)).status).toBe('active'); // a report alone never closes
+    await svc.submitReview(id, { revision: 2, verdict: 'accepted', reviewer: 'r' });
+    expect((await tasks.getState(id)).status).toBe('completed');
+    expect((await svc.reportHistory(id)).reports.map((r) => [r.revision, r.inResponseTo])).toEqual([[1, null], [2, 1]]);
+  });
+
+  it('duplicate acceptance is idempotent and writes one completion', async () => {
+    const { svc, tasks } = setup();
+    const id = await accepted(svc);
+    const again = await svc.submitReview(id, { revision: 1, verdict: 'accepted', reviewer: 'chatgpt' });
+    expect(again.created).toBe(false);
+    expect(again.task.status).toBe('accepted');
+    const events = (await tasks.getLog(id)).events.filter((e) => e.type === 'task.completed');
+    expect(events).toHaveLength(1);
+    expect(await code(svc.submitReview(id, { revision: 1, verdict: 'changes_requested', reviewer: 'x', comments: 'c' }))).toBe('REVISION_CONFLICT');
+  });
+
+  it('concurrent duplicate acceptances write exactly one completion', async () => {
+    const store = new MemoryEventStore();
+    const now = (): Date => new Date('2026-12-08T10:00:00Z');
+    const mk = (): TransportService => new TransportService(new DurableTasks({ store, now }), now);
+    const id = (await mk().publish(pub)).task.taskId;
+    await mk().approve(id, 'owner');
+    await mk().claim(id, { executor: 'claude-code', owner: 'claude-code-a' });
+    await mk().report(id, rep('claude-code-a', 'first'));
+    await Promise.all([1, 2, 3].map(() => mk().submitReview(id, { revision: 1, verdict: 'accepted', reviewer: 'a' })));
+    const tasks = new DurableTasks({ store, now });
+    expect((await tasks.getState(id)).status).toBe('completed');
+    expect((await tasks.getLog(id)).events.filter((e) => e.type === 'task.completed')).toHaveLength(1);
+  });
+
+  it('a later identical acceptance retry is idempotent even though the clock moved', async () => {
+    let t = Date.parse('2026-12-08T10:00:00Z');
+    const now = (): Date => new Date(t);
+    const tasks = new DurableTasks({ store: new MemoryEventStore(), now });
+    const svc = new TransportService(tasks, now);
+    const id = await claimed(svc);
+    await svc.report(id, rep('claude-code-a', 'first'));
+    await svc.submitReview(id, { revision: 1, verdict: 'accepted', reviewer: 'chatgpt' });
+    t += 60_000;
+    const again = await svc.submitReview(id, { revision: 1, verdict: 'accepted', reviewer: 'chatgpt' });
+    expect(again.created).toBe(false);
+    expect((await tasks.getLog(id)).events.filter((e) => e.type === 'task.completed')).toHaveLength(1);
+  });
+
+  it('heals a task accepted before this fix (accepted feedback, Durable Task still active)', async () => {
+    const { svc, tasks } = setup();
+    const id = await claimed(svc);
+    await svc.report(id, rep('claude-code-a', 'first'));
+    await tasks.observeOnce(id, { key: 'feedback.1', value: { revision: 1, verdict: 'accepted', reviewer: 'chatgpt', comments: '', createdAt: 'x' }, source: 'reviewer' }, () => undefined);
+    expect((await tasks.getState(id)).status).toBe('active');
+    expect((await svc.get(id)).status).toBe('accepted');
+    await svc.submitReview(id, { revision: 1, verdict: 'accepted', reviewer: 'chatgpt' });
+    expect((await tasks.getState(id)).status).toBe('completed');
+  });
+
+  it('a live lease of another holder defers the close without losing the acceptance', async () => {
+    const { svc, tasks } = setup();
+    const id = await claimed(svc);
+    await svc.report(id, rep('claude-code-a', 'first'));
+    await tasks.observeOnce(id, { key: 'feedback.1', value: { revision: 1, verdict: 'accepted', reviewer: 'chatgpt', comments: '', createdAt: 'x' }, source: 'reviewer' }, () => undefined);
+    await tasks.claim(id, { owner: 'someone-else' });
+    await svc.submitReview(id, { revision: 1, verdict: 'accepted', reviewer: 'chatgpt' });
+    expect((await tasks.getState(id)).status).toBe('active');
+    expect((await svc.get(id)).status).toBe('accepted');
+    const r = await svc.submitReview(id, { revision: 1, verdict: 'accepted', reviewer: 'chatgpt' });
+    expect(r.closePending).toBe(true); // visible, not silent
+  });
+
+  it('reserves the closer owner name and rejects a different reviewer after the close', async () => {
+    const { svc } = setup();
+    const id = (await svc.publish({ ...pub, clientRef: 'res' })).task.taskId;
+    await svc.approve(id, 'owner');
+    expect(await code(svc.claim(id, { executor: 'claude-code', owner: 'transport-accept' }))).toBe('INVALID_INPUT');
+    await svc.claim(id, { executor: 'claude-code', owner: 'claude-code-a' });
+    await svc.report(id, rep('claude-code-a', 'first'));
+    await svc.submitReview(id, { revision: 1, verdict: 'accepted', reviewer: 'a' });
+    expect(await code(svc.submitReview(id, { revision: 1, verdict: 'accepted', reviewer: 'b', comments: 'x' }))).toBe('REVISION_CONFLICT');
+  });
+
+  it('never turns cancellation or failure into acceptance', async () => {
+    const { svc, tasks } = setup();
+    const c = await claimed(svc);
+    await svc.report(c, rep('claude-code-a', 'first'));
+    await svc.cancel(c, 'withdrawn', 'owner');
+    expect(await code(svc.submitReview(c, { revision: 1, verdict: 'accepted', reviewer: 'x' }))).toBe('ALREADY_CLOSED');
+    expect((await tasks.getState(c)).status).toBe('cancelled');
+    expect((await svc.get(c)).status).toBe('cancelled');
+
+    const f = (await svc.publish({ ...pub, clientRef: 'failed' })).task.taskId;
+    await svc.approve(f, 'owner');
+    await svc.claim(f, { executor: 'claude-code', owner: 'claude-code-a' });
+    await svc.report(f, { owner: 'claude-code-a', outcome: 'failed', summary: 'broke' });
+    expect(await code(svc.submitReview(f, { revision: 1, verdict: 'accepted', reviewer: 'x' }))).toBe('ALREADY_CLOSED');
+    expect((await svc.get(f)).status).toBe('failed');
+  });
+
+  it('refuses stale revisions and unapproved tasks without closing anything', async () => {
+    const { svc, tasks } = setup();
+    const id = await claimed(svc);
+    await svc.report(id, rep('claude-code-a', 'first'));
+    expect(await code(svc.submitReview(id, { revision: 2, verdict: 'accepted', reviewer: 'x' }))).toBe('STALE_REVISION');
+    expect((await tasks.getState(id)).status).toBe('active');
+    const u = (await svc.publish({ ...pub, clientRef: 'unapproved' })).task.taskId;
+    expect(await code(svc.submitReview(u, { revision: 1, verdict: 'accepted', reviewer: 'x' }))).toBe('NOT_APPROVED');
+    expect((await tasks.getState(u)).status).toBe('active');
+  });
+});
+
 describe('review cycle through real MCP (HTTP) and CLI', () => {
   it('Claude -> Core -> ChatGPT -> Core -> Claude -> Core -> ChatGPT, across server restarts', async () => {
     await cli('init');

@@ -1,0 +1,15 @@
+{
+  "schema": 1,
+  "id": "EVD-0047",
+  "storyId": null,
+  "command": "AGENT-COMM-001D-P2 (3/4) Input conflict and TOCTOU",
+  "result": "fail",
+  "exitCode": null,
+  "provenance": "REPORTED",
+  "source": "monolith evidence report",
+  "recordedAt": "2026-12-14T11:44:57.892Z",
+  "gitHead": "5ead2874c0fa3e337f46e5c645ded680f885ecf4",
+  "dirty": true,
+  "note": "REPORTED. NEGATIVE: TOCTOU confirmed. Screen lags input: 9 of 30 typed chars not visible in an immediate capture. Race test, user keys fired 30-150 ms into delivery: 3 of 3 times user text got merged into the submitted message (prefix or suffix) while script printed delivered. Permission prompt: script refused only incidentally (1. Yes line is not empty), no real prompt detection; real injection into a prompt NOT tried (forbidden). No atomic check+paste in tmux.",
+  "durationMs": null
+}

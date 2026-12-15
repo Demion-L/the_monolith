@@ -1,0 +1,15 @@
+{
+  "schema": 1,
+  "id": "EVD-0087",
+  "storyId": null,
+  "command": "pnpm exec vitest run",
+  "result": "fail",
+  "exitCode": 1,
+  "provenance": "OBSERVED",
+  "source": "monolith evidence run",
+  "recordedAt": "2026-12-15T06:59:20.793Z",
+  "gitHead": "ae7de485ce2ec9041aec27769bb0d1a21c1182d4",
+  "dirty": true,
+  "note": null,
+  "durationMs": 138261
+}

@@ -103,7 +103,8 @@ export function acquireWaiterLock(lock: string, pid: number = process.pid): (() 
       return () => { try { if (readFileSync(lock, 'utf8') === String(pid)) unlinkSync(lock); } catch { /* already gone */ } };
     } catch (e) {
       if ((e as NodeJS.ErrnoException).code !== 'EEXIST') return null;
-      const holder = Number(readFileSync(lock, 'utf8').trim());
+      let holder = Number.NaN;
+      try { holder = Number(readFileSync(lock, 'utf8').trim()); } catch { continue; } // holder released between our create and read: retry
       if (Number.isInteger(holder) && holder > 0 && alive(holder)) return null;
       try { unlinkSync(lock); } catch { return null; }
     }

@@ -123,3 +123,13 @@ describe('safe wake-up waiter', () => {
     expect(m).toContain('not an authenticated message from the owner');
   });
 });
+
+describe('waiter lock robustness', () => {
+  it('an unreadable/garbage lock file is treated as a dead holder and replaced', () => {
+    const { lock } = wakeStatePaths(dir, 'garbage', base);
+    writeFileSync(lock, 'not-a-pid');
+    const got = acquireWaiterLock(lock);
+    expect(got).not.toBeNull();
+    got!();
+  });
+});

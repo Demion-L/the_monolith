@@ -14,3 +14,5 @@ export type {
   TargetKind,
   TargetState,
 } from './core.js';
+export { planCampaign, applyCampaign, parseManifest, loadManifest, orderStories, CAMPAIGN_SCHEMA_VERSION } from './campaign.js';
+export type { CampaignManifest, CampaignPlan, CampaignApplyResult, CampaignStoryPlan } from './campaign.js';

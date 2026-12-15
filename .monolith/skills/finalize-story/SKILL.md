@@ -107,6 +107,39 @@ if `monolith.config.json` lists them in `finalization.requiredDocs` / `allowedDo
 
 ---
 
+## Campaign finalization (several related Stories)
+
+When one engineering campaign finishes several related Stories, do not repeat the per-Story steps by hand. Prepare
+**one manifest** and use `monolith finalize campaign`; it is an orchestrator over the same `plan` / `apply`, not a
+second source of truth.
+
+```text
+manifest.json -> monolith finalize campaign plan --manifest manifest.json -> READY + one digest
+              -> Owner Approval -> monolith finalize campaign apply --manifest manifest.json --approve <digest>
+```
+
+Manifest (schema 1): `campaign {id, title}`; `stories[]` each with a normal finalization proposal (`proposal` inline or
+`proposalFile` relative to the manifest), optional `dependsOn` (story ids) and `missions` (MIS ids); `evidence[]` groups
+`{kind: "integrity"|"governance", ids: ["EVD-..."], covers: [story ids]}`.
+
+What `plan` checks (read-only; it simulates the whole sequence on a throw-away copy of the instance):
+
+- dependency order (cycles are blockers; a dependency outside the campaign must already be in `story-index.md`);
+- every linked Mission exists, is `completed`, and is not linked to another Story (a completed Mission does not finalize a Story);
+- every cited Evidence record is `OBSERVED`, `pass` and `VERIFIED` at the current HEAD (`monolith evidence run`; REPORTED,
+  failed or stale records block). A record that belongs to no Story is shared evidence and counts only for the Stories in
+  `covers`; a record tied to another Story never counts;
+- each Story's own finalization plan, in order (so later Stories see the state the earlier ones leave).
+
+`apply` re-plans, refuses on a stale digest, then finalizes Story by Story. `integrity-result.md` / `governance-result.md`
+are written per Story from the cited records (not hand-attested). It stops at the first Story that is not finalized
+(`PARTIAL`; the rest are `not attempted`); re-running skips finalized Stories and rolls the rest forward (new digest).
+The digest proves the plan is unchanged, not who approved it: apply only after the owner approved the printed plan.
+
+Later Stories in the order must use `expectedCurrentStory: "none"` (the earlier finalization leaves "No active story").
+
+---
+
 ## Steps
 
 > Reference for what `monolith finalize apply` writes. Do not perform Steps 2-6 by hand;

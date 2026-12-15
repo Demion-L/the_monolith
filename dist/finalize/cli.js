@@ -11,9 +11,12 @@ import { lstatSync, readFileSync } from 'fs';
 import { applyFinalization, planFinalization } from './core.js';
 import { colorEnabled, tintStatuses } from '../cli/style.js';
 import { parseProposal } from './proposal.js';
+import { applyCampaign, loadManifest, planCampaign } from './campaign.js';
 const USAGE = `Usage:
   monolith finalize plan  --proposal <file|-> [--json]
-  monolith finalize apply --proposal <file|-> --approve <digest> [--json]`;
+  monolith finalize apply --proposal <file|-> --approve <digest> [--json]
+  monolith finalize campaign plan  --manifest <file> [--json]
+  monolith finalize campaign apply --manifest <file> --approve <digest> [--json]`;
 const MAX_PROPOSAL_BYTES = 4 * 1024 * 1024;
 // eslint-disable-next-line no-control-regex
 const printable = (s) => s.replace(/[\u0000-\u0008\u000b-\u001f\u007f-\u009f\u2028\u2029]/g, (c) => `\\u${c.charCodeAt(0).toString(16).padStart(4, '0')}`);
@@ -118,9 +121,97 @@ function printApply(r) {
     if (r.status === 'FINALIZED' || r.status === 'ALREADY_FINALIZED')
         printConsistency(r.plan.consistency);
 }
+function printCampaignPlan(pl) {
+    say(`Campaign finalization plan for ${printable(pl.campaignId)}: ${pl.status}`);
+    say(`Order: ${pl.order.map(printable).join(' → ')}`);
+    for (const s of pl.stories) {
+        say(`\n${s.order}. ${printable(s.storyId)}: ${s.status}`);
+        for (const c of s.checks)
+            say(`  [${c.status}] ${c.id}: ${printable(c.detail)}`);
+    }
+    if (pl.blockers.length > 0)
+        say(`\nBlockers:\n${pl.blockers.map((b) => `  - ${printable(b)}`).join('\n')}`);
+    for (const d of pl.diagnostics)
+        say(`\nNote: ${printable(d)}`);
+    if (pl.status === 'READY')
+        say(`\nDigest: ${pl.digest}\nOwner approval: monolith finalize campaign apply --manifest <same file> --approve ${pl.digest}\nThe digest shows this plan is unchanged; it does not prove who approves it. Do not run apply unless the owner approved this exact plan.`);
+}
+function printCampaignApply(r) {
+    say(`Campaign finalization of ${printable(r.campaignId)}: ${r.status}`);
+    if (r.finalized.length > 0)
+        say(`  finalized now: ${r.finalized.map(printable).join(', ')}`);
+    if (r.already.length > 0)
+        say(`  already finalized (skipped): ${r.already.map(printable).join(', ')}`);
+    if (r.failed)
+        say(`  stopped at ${printable(r.failed.storyId)} [${r.failed.status}]: ${printable(r.failed.message)}`);
+    if (r.notAttempted.length > 0)
+        say(`  not attempted: ${r.notAttempted.map(printable).join(', ')}`);
+    for (const d of r.diagnostics)
+        say(`  ${printable(d)}`);
+    if (r.status === 'REFUSED')
+        for (const b of r.plan.blockers)
+            say(`  - ${printable(b)}`);
+}
+async function runCampaign(args, targetDir) {
+    const sub = args[0];
+    if (sub !== 'plan' && sub !== 'apply') {
+        console.error(`Unknown finalize campaign subcommand: ${sub === undefined ? '(none)' : printable(sub)}\n${USAGE}`);
+        return 1;
+    }
+    let manifestFile;
+    let approve;
+    let json = false;
+    const rest = args.slice(1);
+    for (let i = 0; i < rest.length; i++) {
+        const a = rest[i];
+        if (a === '--json')
+            json = true;
+        else if (a === '--manifest' || (sub === 'apply' && a === '--approve')) {
+            const v = rest[i + 1];
+            if (v === undefined || v.startsWith('--'))
+                throw new Error(`${a} needs a value.\n${USAGE}`);
+            if (a === '--manifest') {
+                if (manifestFile !== undefined)
+                    throw new Error(`--manifest was given more than once.\n${USAGE}`);
+                manifestFile = v;
+            }
+            else {
+                if (approve !== undefined)
+                    throw new Error(`--approve was given more than once.\n${USAGE}`);
+                approve = v;
+            }
+            i++;
+        }
+        else
+            throw new Error(`Unexpected argument ${JSON.stringify(printable(a))}.\n${USAGE}`);
+    }
+    if (manifestFile === undefined)
+        throw new Error(`--manifest is required.\n${USAGE}`);
+    if (sub === 'apply' && approve === undefined)
+        throw new Error(`--approve <digest> is required: run \`monolith finalize campaign plan\`, review it, then pass its digest.\n${USAGE}`);
+    const m = loadManifest(manifestFile);
+    if (!m.ok)
+        throw new Error(`invalid manifest:\n${m.errors.map((e) => `  - ${e}`).join('\n')}`);
+    if (sub === 'plan') {
+        const pl = await planCampaign(targetDir, m.manifest);
+        if (json)
+            console.log(JSON.stringify(pl, null, 2));
+        else
+            printCampaignPlan(pl);
+        return pl.status === 'NOT_READY' ? 2 : 0;
+    }
+    const r = await applyCampaign(targetDir, m.manifest, approve);
+    if (json)
+        console.log(JSON.stringify(r, null, 2));
+    else
+        printCampaignApply(r);
+    return r.status === 'FINALIZED' || r.status === 'ALREADY_FINALIZED' ? 0 : r.status === 'REFUSED' ? 2 : 3;
+}
 export async function runFinalizeCommand(args, targetDir = process.cwd()) {
     const sub = args[0];
     try {
+        if (sub === 'campaign')
+            return await runCampaign(args.slice(1), targetDir);
         if (sub === 'plan') {
             const f = parseFlags(args.slice(1), false);
             const pl = planFinalization(targetDir, await readProposal(f.proposal));

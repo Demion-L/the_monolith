@@ -121,4 +121,17 @@ export declare function activeStoryIdentity(currentStoryBody: string): ActiveIde
 export declare function activeStoryIdentityOfActiveMd(activeMdContent: string): ActiveIdentity;
 export declare function planFinalization(targetDir: string, proposal: FinalizationProposal): FinalizationPlan;
 export declare function applyFinalization(targetDir: string, proposal: FinalizationProposal, approvedDigest: string, opts?: FinalizeOptions): Promise<ApplyResult>;
+/**
+ * Read-only: whether `story-index.md` already records `id` (heading `### <id> — …`). `null` when the index cannot be
+ * read. Used by campaign finalization to check a dependency that is not part of the campaign.
+ */
+export declare function storyRecordedInIndex(targetDir: string, id: string): boolean | null;
+/** The instance-relative paths a finalization reads (root dir, required and allowed docs). Used to snapshot an instance. */
+export declare function finalizationFootprint(targetDir: string): {
+    projectRoot: string;
+    root: string;
+    docs: string[];
+} | null;
+/** Writes one working-memory file (create or replace) with the same safe-write primitives as `apply`. */
+export declare function writeWorkingFile(targetDir: string, name: string, content: string): 'written' | 'unchanged';
 //# sourceMappingURL=core.d.ts.map

@@ -11,5 +11,5 @@ export declare const FINALIZE_STORY_LEGACY: Readonly<Record<string, string>>;
  * that test until the previous hash is moved into FINALIZE_STORY_LEGACY (so instances that
  * carry the unedited previous text keep updating) and this value is replaced.
  */
-export declare const FINALIZE_STORY_CURRENT = "de69e1522622c3c7c395d8eb817aa23b8fd21a61bfb507bba342d9699ba55323";
+export declare const FINALIZE_STORY_CURRENT = "61a6b33dbe65eb87672e50ea7e2c36faf12f39c105b34790a10d882adba79e53";
 //# sourceMappingURL=legacy-skills.d.ts.map

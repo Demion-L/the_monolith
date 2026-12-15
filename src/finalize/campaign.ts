@@ -197,8 +197,11 @@ async function defaultMissions(targetDir: string): Promise<Mission[]> {
 
 function defaultEvidence(targetDir: string, rootRel: string): AssessedEvidence[] {
   const dirRel = `${rootRel}/${EVIDENCE_REL}`;
-  const view = readGitView(targetDir, [dirRel]);
-  return assessAll(targetDir, listEvidence(targetDir).records, view, [dirRel]);
+  // The campaign's own writes (working memory, listed docs) must not make the tree look dirty when it rolls forward.
+  const fp = finalizationFootprint(targetDir);
+  const ex = [dirRel, `${rootRel}/memory/working`, ...(fp?.docs ?? [])];
+  const view = readGitView(targetDir, ex);
+  return assessAll(targetDir, listEvidence(targetDir).records, view, ex);
 }
 
 function evidenceFile(kind: EvidenceKind, p: FinalizationProposal, campaignId: string, used: AssessedEvidence[]): string {
@@ -226,7 +229,7 @@ function evidenceGate(kind: EvidenceKind, story: CampaignStory, m: CampaignManif
   }
   return problems.length > 0
     ? { check: chk(`evidence:${kind}`, 'FAIL', problems.join('; '), source), used: [] }
-    : { check: chk(`evidence:${kind}`, 'PASS', `${used.length} OBSERVED record(s) VERIFIED at HEAD: ${used.map((a) => a.record.id).join(', ')}.`, source), used };
+    : { check: chk(`evidence:${kind}`, 'PASS', `${used.length} OBSERVED record(s) VERIFIED at HEAD: ${used.map((a) => `${a.record.id} \`${a.record.command}\` exit ${a.record.exitCode}`).join('; ')}. The owner decides whether these commands verify ${kind}.`, source), used };
 }
 
 /** Removes the throw-away copy even if it inherited read-only directory modes from the instance. */
@@ -238,10 +241,17 @@ function discard(dir: string): void {
   try { rmSync(dir, { recursive: true, force: true }); } catch { /* a leftover temp directory must not change the outcome */ }
 }
 
+function readOld(targetDir: string, name: string): string | null {
+  const fp = finalizationFootprint(targetDir);
+  if (fp === null) return null;
+  try { return readFileSync(join(fp.projectRoot, fp.root, 'memory', 'working', name), 'utf8'); } catch { return null; }
+}
+
 function snapshot(targetDir: string): string | null {
   const fp = finalizationFootprint(targetDir);
   if (fp === null) return null;
   const tmp = mkdtempSync(join(tmpdir(), 'monolith-campaign-sim-'));
+  try {
   const copy = (rel: string): void => {
     const from = join(fp.projectRoot, rel);
     if (!existsSync(from)) return;
@@ -252,6 +262,7 @@ function snapshot(targetDir: string): string | null {
   copy(fp.root);
   for (const d of fp.docs) copy(d);
   return tmp;
+  } catch { discard(tmp); return null; }
 }
 
 interface Evaluated {
@@ -272,6 +283,7 @@ async function evaluate(targetDir: string, m: CampaignManifest, deps: CampaignDe
 
   if (fp === null) blockers.push('the instance cannot be resolved (monolith.config.json / MONOLITH root).');
   if (cycle.length > 0) blockers.push(`dependency cycle among: ${cycle.join(', ')}.`);
+  if (cycle.length > 0) diagnostics.push('Stories in a dependency cycle are not evaluated.');
 
   // Already finalized Stories need no gates: their targets are in their final state (idempotent re-run).
   // `## Last Finalization` in active.md is a single slot, so after a campaign only the LAST Story's `active` target is
@@ -282,7 +294,7 @@ async function evaluate(targetDir: string, m: CampaignManifest, deps: CampaignDe
   real.forEach((pl, i) => {
     const rest = pl.targets.filter((t) => t.kind !== 'active');
     const nonActiveDone = rest.length > 0 && rest.every((t) => t.state === 'done');
-    const laterStarted = real.slice(i + 1).some((q) => q.targets.some((t) => t.state === 'done'));
+    const laterStarted = real.slice(i + 1).some((q) => q.targets.some((t) => (t.kind === 'active' || t.kind === 'story-index') && t.state === 'done'));
     if (pl.status === 'ALREADY_FINALIZED' || (nonActiveDone && laterStarted)) already.add(ordered[i].proposal.story.id);
   });
 
@@ -382,7 +394,7 @@ async function evaluate(targetDir: string, m: CampaignManifest, deps: CampaignDe
 
   const plans = ordered.map((s) => storyPlans.get(s.proposal.story.id)!);
   for (const p of plans) if (p.status === 'BLOCKED') for (const c of p.checks.filter((x) => x.status !== 'PASS')) blockers.push(`${p.storyId} — ${c.id}: ${c.detail}`);
-  const allAlready = plans.length > 0 && plans.every((p) => p.status === 'ALREADY_FINALIZED');
+  const allAlready = blockers.length === 0 && plans.length === m.stories.length && plans.every((p) => p.status === 'ALREADY_FINALIZED');
   const status: CampaignPlan['status'] = allAlready ? 'ALREADY_FINALIZED' : blockers.length === 0 && plans.every((p) => p.status === 'READY' || p.status === 'ALREADY_FINALIZED') ? 'READY' : 'NOT_READY';
   const digest = status === 'READY'
     ? sha(JSON.stringify({
@@ -421,7 +433,7 @@ export async function applyCampaign(targetDir: string, manifest: CampaignManifes
   const refuse = (msg: string): CampaignApplyResult => ({ ...base, status: 'REFUSED', notAttempted: ev.plan.order.filter((id) => ev.plan.stories.find((s) => s.storyId === id)?.status !== 'ALREADY_FINALIZED'), diagnostics: [msg] });
   if (ev.plan.status === 'ALREADY_FINALIZED') return { ...base, status: 'ALREADY_FINALIZED', already: ev.plan.order, notAttempted: [], diagnostics: ['Every Story of the campaign is already finalized; nothing was written.'] };
   if (ev.plan.status !== 'READY') return refuse('The campaign is not ready; nothing was written.');
-  if (approvedDigest !== ev.plan.digest) return refuse('STALE: the approved digest does not match the current state (the manifest, HEAD, an evidence record, a Mission or a document changed since the plan was approved). Run `monolith finalize campaign plan` again and re-approve; nothing was written.');
+  if (approvedDigest !== ev.plan.digest) return refuse('STALE: the approved digest does not match the current state (the manifest, HEAD, an evidence record or a document changed since the plan was approved). Run `monolith finalize campaign plan` again and re-approve; nothing was written.');
 
   const done: string[] = [];
   const skipped: string[] = [];
@@ -433,13 +445,15 @@ export async function applyCampaign(targetDir: string, manifest: CampaignManifes
     const stop = (status: string, message: string): CampaignApplyResult => ({ ...base, status: done.length > 0 ? 'PARTIAL' : 'REFUSED', finalized: done, already: skipped, failed: { storyId: sid, status, message }, notAttempted: [sid, ...rest()], diagnostics: [`Stopped at ${sid}. Re-run \`monolith finalize campaign plan\`: finalized Stories are skipped and the rest roll forward with a new digest.`] });
     if (sp.status === 'ALREADY_FINALIZED') { skipped.push(sid); continue; }
     const u = ev.used.get(sid) ?? {};
+    const prev = EVIDENCE_KINDS.map((k) => ({ name: `${k}-result.md`, old: readOld(targetDir, `${k}-result.md`) }));
+    const restore = (): void => { for (const x of prev) { try { if (x.old !== null) writeWorkingFile(targetDir, x.name, x.old); } catch { /* best effort */ } } };
     try {
       for (const kind of EVIDENCE_KINDS) writeWorkingFile(targetDir, `${kind}-result.md`, evidenceFile(kind, s.proposal, manifest.campaign.id, u[kind] ?? []));
-    } catch (e) { return stop('EVIDENCE_NOT_WRITTEN', (e as Error).message); }
+    } catch (e) { restore(); return stop('EVIDENCE_NOT_WRITTEN', (e as Error).message); }
     const pl = planFinalization(targetDir, s.proposal);
     if (pl.status === 'ALREADY_FINALIZED') { skipped.push(sid); continue; }
-    if (pl.status !== 'READY') return stop('NOT_READY', pl.checks.filter((c) => c.status !== 'PASS').map((c) => `${c.id}: ${c.detail}`).join('; '));
-    if (pl.digest !== sp.simulatedDigest) return stop('DIGEST_MISMATCH', 'the Story plan differs from the simulated plan the owner approved; refusing to write it.');
+    if (pl.status !== 'READY') { restore(); return stop('NOT_READY', pl.checks.filter((c) => c.status !== 'PASS').map((c) => `${c.id}: ${c.detail}`).join('; ')); }
+    if (pl.digest !== sp.simulatedDigest) { restore(); return stop('DIGEST_MISMATCH', 'the Story plan differs from the simulated plan the owner approved; refusing to write it.'); }
     const r = await applyFinalization(targetDir, s.proposal, pl.digest);
     if (r.status === 'FINALIZED' || r.status === 'ALREADY_FINALIZED') { done.push(sid); deps.afterStoryApplied?.(sid); }
     else return stop(r.status, r.diagnostics.join(' '));

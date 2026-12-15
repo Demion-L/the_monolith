@@ -257,6 +257,19 @@ describe('campaign finalization', () => {
     } finally { chmodSync(phases, 0o755); }
   });
 
+  it('a cycle next to an already finalized Story is never ALREADY_FINALIZED', async () => {
+    const dir = await instance();
+    const att = (k: string): string => `---\ntype: working\nid: ${k}\n---\n\n## Last\n\n**Status:** PASS\n**Date:** 2026-11-02\n**Story:** A-1 — x\n`;
+    writeFileSync(join(dir, '.monolith/memory/working/integrity-result.md'), att('integrity-result'));
+    writeFileSync(join(dir, '.monolith/memory/working/governance-result.md'), att('governance-result'));
+    const p = planFinalization(dir, proposal('A-1'));
+    await applyFinalization(dir, proposal('A-1'), p.digest);
+    const m = manifest({ stories: [{ proposal: proposal('A-1'), dependsOn: [], missions: [] }, { proposal: proposal('B-1'), dependsOn: ['C-1'], missions: [] }, { proposal: proposal('C-1'), dependsOn: ['B-1'], missions: [] }] });
+    const plan = await planCampaign(dir, m, goodDeps());
+    expect(plan.status).toBe('NOT_READY');
+    expect(plan.blockers.join('\n')).toContain('cycle');
+  });
+
   it('manifest validation: unknown fields, duplicates, bad ids, evidence covering a foreign story', () => {
     const base = { schemaVersion: 1, campaign: { id: 'C', title: 't' }, stories: [{ proposal: proposal('A-1') }] };
     expect(parseManifest({ ...base, extra: 1 }).ok).toBe(false);

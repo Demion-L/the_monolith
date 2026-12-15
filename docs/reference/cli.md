@@ -131,6 +131,15 @@ monolith mission current [--json]                      # this worktree's Mission
 monolith mission handoff <id> --reason "..."            # explicit takeover of another context's Mission
 ```
 
+**What `--result` means (it describes how the *work* ended, not what a research question concluded):**
+`completed` — the Mission's work or protocol was carried out to its end, *whatever it found* (a research Mission whose
+hypothesis was refuted or left undecided is `completed`); `failed` — the work could not be carried out (engineering
+failure: tooling, environment, or an aborted protocol); `cancelled` — stopped on purpose. The verdict of a hypothesis
+(confirmed / refuted / inconclusive) is a **knowledge** fact: record it in `memory/long-term/hypotheses.md` (owner-declared
+status) and state it in the finish `--summary`; MONOLITH does not derive it from the Mission status. Do not finish an
+executed-but-refuted research Mission as `failed`: `handover check` reports every failed Mission as an attention item
+(`MISSIONS_FAILED`). A structured outcome field is proposed in ADR-027 and is not implemented.
+
 Records missions and checkpoints in the operational state: by default one `state.json` shared by all Git worktrees in the Git common directory (`<git-common-dir>/monolith/state.json`); `.monolith/state.json` only outside Git or in isolated mode. `monolith brief` reports the location. Not runtime-enforced:
 it is a recommended discipline, not a gate. Rationale and checkpoint semantics:
 [ADR-008](../adr/ADR-008-coordinatorium-tactical-mission-lifecycle.md) and

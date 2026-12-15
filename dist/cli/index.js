@@ -74,6 +74,8 @@ Mission usage:
   monolith mission list
   monolith mission show <id>
   monolith mission finish <id> --result completed|failed|cancelled [--summary "..."]
+                 (completed = the work ran to its end, whatever it found, e.g. a refuted hypothesis;
+                  failed = engineering failure; cancelled = stopped on purpose)
   monolith mission checkpoint <missionId> --summary "..." [--remaining "..." ...] [--context "..."]
   monolith mission checkpoints <missionId>
   monolith mission enroll [--agent <name>] [--session <id>] [--story <ID>] [--json]

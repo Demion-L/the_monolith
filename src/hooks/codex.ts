@@ -107,11 +107,16 @@ export function runHookInstall(args: string[], cwd: string, host: string): numbe
   const sandbox = codexSandboxSnippet(root);
   const cfg = join(dir, 'config.toml');
   if (sandbox !== null) {
-    if (lstatSync(cfg, { throwIfNoEntry: false }) === undefined) {
-      writeFileSync(cfg, sandbox, { flag: 'wx' });
-      console.log(`Created ${cfg} (lets Codex's sandbox write Mission state under the git common dir; machine-specific: keep it out of git).`);
-    } else {
-      console.log(`${cfg} already exists and was NOT modified. For Mission writes inside Codex's sandbox it needs:\n${sandbox}`);
+    try {
+      if (lstatSync(cfg, { throwIfNoEntry: false }) === undefined) {
+        writeFileSync(cfg, sandbox, { flag: 'wx' });
+        console.log(`Created ${cfg} (lets Codex's sandbox write Mission state under the git common dir; machine-specific: keep it out of git).`);
+      } else {
+        console.log(`${cfg} already exists and was NOT modified. For Mission writes inside Codex's sandbox it needs:\n${sandbox}`);
+      }
+    } catch (err) {
+      console.error(`Could not create ${cfg}: ${err instanceof Error ? err.message : String(err)}. hooks.json is in place; for Mission writes inside Codex's sandbox add this yourself:\n${sandbox}`);
+      return 1;
     }
   }
   console.log(CODEX_TRUST_NOTE);

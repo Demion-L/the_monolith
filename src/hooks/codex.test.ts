@@ -48,6 +48,15 @@ describe('apply_patch classification', () => {
     expect(c({})).toBe('implementation');
     expect(c({ command: 'garbage' })).toBe('implementation');
   });
+  it('classifies moves, CRLF, mixed inside/outside, and a heredoc apply_patch run through Bash', () => {
+    const c = (patchText: string) => classifyToolUse('apply_patch', { command: patchText }, main, main).action;
+    expect(c(`*** Begin Patch\n*** Update File: a.ts\n*** Move to: ${join(base, 'out.ts')}\n*** End Patch`)).toBe('implementation'); // source inside
+    expect(c(`*** Begin Patch\n*** Update File: ${join(base, 'out.ts')}\n*** Move to: in.ts\n*** End Patch`)).toBe('implementation'); // destination inside
+    expect(c(`*** Begin Patch\r\n*** Add File: crlf.ts\r\n+x\r\n*** End Patch`)).toBe('implementation');
+    expect(c(`*** Begin Patch\n*** Add File: ${join(base, 'a')}\n*** Add File: ${join(base, 'b')}\n*** End Patch`)).toBe('external');
+    expect(classifyToolUse('apply_patch', { input: 42 }, main, main).action).toBe('implementation'); // non-string input: conservative
+    expect(classifyToolUse('Bash', { command: "apply_patch <<'EOF'\n*** Begin Patch\nEOF" }, main, main).action).toBe('implementation');
+  });
   it('a symlink that points out of the worktree is not treated as inside via the name alone, and one pointing in stays inside', () => {
     mkdirSync(join(base, 'outside'));
     symlinkSync(join(base, 'outside'), join(main, 'link'));
@@ -137,6 +146,56 @@ describe('Cross-agent continuity in one worktree (sequential, never concurrent)'
     const ms = await missions(main);
     expect(ms).toHaveLength(1);
     expect(ms[0].owner?.agent).toBe('claude-code');
+  });
+  it('takeover records the previous owner, clears the ended mark, and a story mismatch is a CONFLICT', async () => {
+    await handlePreToolUse(claudeWrite(main, 'cl1'), main);
+    await handleSessionEnd({ session_id: 'cl1', cwd: main }, main, 'claude-code');
+    const { enrollMission } = await import('../coordinatorium/enrollment.js');
+    const { stateWriteTargetOf } = await import('../coordinatorium/state-location.js');
+    const { deriveExecutionContext } = await import('../coordinatorium/context.js');
+    const target = stateWriteTargetOf(resolveStateLocation(main));
+    // an explicit story that the (story-less) mission does not contradict is allowed; a contradicting one is not
+    const m0 = (await missions(main))[0];
+    expect(m0.owner?.sessionEndedAt).toBeDefined();
+    const r = await enrollMission(target, deriveExecutionContext(main, { agent: 'codex', source: 'hook:PreToolUse', sessionId: 'cx1' }));
+    expect(r).toMatchObject({ status: 'REUSED', missionId: 'MIS-0001', resumedFromSession: 'cl1' });
+    const m1 = (await missions(main))[0];
+    expect(m1.owner?.sessionEndedAt).toBeUndefined();
+    expect(m1.owner?.priorSessions?.map((p) => p.sessionId)).toEqual(['cl1']);
+    // the superseded Claude session coming back is refused, not silently flipped back
+    const back = (await handlePreToolUse(claudeWrite(main, 'cl1'), main)) as { hookSpecificOutput: { permissionDecision?: string } };
+    expect(back.hookSpecificOutput.permissionDecision).toBe('deny');
+  });
+  it('several other-agent missions in one worktree are never merged: CONFLICT naming all of them', async () => {
+    const { enrollMission } = await import('../coordinatorium/enrollment.js');
+    const { stateWriteTargetOf } = await import('../coordinatorium/state-location.js');
+    const { deriveExecutionContext } = await import('../coordinatorium/context.js');
+    const target = stateWriteTargetOf(resolveStateLocation(main));
+    await enrollMission(target, deriveExecutionContext(main, { agent: 'claude-code', source: 'cli', sessionId: 'a1' }));
+    // a second foreign mission in the same worktree can only pre-exist (legacy / hand-edited state): craft it directly
+    const { mutateState } = await import('../coordinatorium/state-keeper.js');
+    await mutateState(target, (d) => {
+      const first = d.tactical.missions['MIS-0001'];
+      d.tactical.missions['MIS-0002'] = { ...first, id: 'MIS-0002', owner: { ...(first.owner as object), agent: 'gemini', sessionId: 'g1' } as never };
+    });
+    const r = await enrollMission(target, deriveExecutionContext(main, { agent: 'codex', source: 'hook:PreToolUse', sessionId: 'cx1' }));
+    expect(r.status).toBe('CONFLICT');
+    expect(r.candidates).toEqual(['MIS-0001', 'MIS-0002']);
+    expect(r.reason).toContain('MIS-0001 (agent claude-code');
+    expect(r.reason).toContain('MIS-0002 (agent gemini');
+    expect(await missions(main)).toHaveLength(2);
+  });
+  it('a mission left by the plain CLI (no session) never blocks a host: the host gets its own mission', async () => {
+    const { enrollMission } = await import('../coordinatorium/enrollment.js');
+    const { stateWriteTargetOf } = await import('../coordinatorium/state-location.js');
+    const { deriveExecutionContext } = await import('../coordinatorium/context.js');
+    const target = stateWriteTargetOf(resolveStateLocation(main));
+    await enrollMission(target, deriveExecutionContext(main, { agent: 'cli', source: 'cli' }));
+    const r = (await handlePreToolUse(claudeWrite(main, 'cl1'), main)) as { hookSpecificOutput: { additionalContext?: string; permissionDecision?: string } };
+    expect(r.hookSpecificOutput.permissionDecision).toBeUndefined();
+    expect(r.hookSpecificOutput.additionalContext).toContain('MIS-0002');
+    const r2 = (await handlePreToolUse(codexPatch(main, 'a.ts', 'cx1'), main, { host: 'codex' })) as { hookSpecificOutput: { permissionDecision?: string } };
+    expect(r2.hookSpecificOutput.permissionDecision).toBe('deny'); // MIS-0002 belongs to a LIVE claude session
   });
   it('a session-less caller (plain CLI) keeps the historic behaviour: its own mission', async () => {
     await handlePreToolUse(claudeWrite(main, 'cl1'), main);

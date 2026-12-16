@@ -70,7 +70,9 @@ run, a project-level `.codex/config.toml`:
 writable_roots = ["/abs/path/to/repo/.git/monolith"]   # only this directory; the rest of .git stays read-only
 ```
 
-`monolith hook print-config --host codex --sandbox` prints it. In `danger-full-access` mode no setting is needed. The hooks run
+**This grant is shared state for every worktree of the repository**: a Codex session can therefore also rewrite the Mission records of other worktrees
+(ownership is coordination, not authentication; the hook does not stop a shell command that edits that directory from inside the sandbox).
+Do not use it for a repository whose other worktrees you do not want Codex to be able to reach. `monolith hook print-config --host codex --sandbox` prints it. In `danger-full-access` mode no setting is needed. The hooks run
 outside the sandbox, so enrolment works either way.
 
 ## MCP (existing server, no new one)
@@ -104,8 +106,10 @@ Missions belong to a **worktree**; the agent that drives them can change when th
 |---|---|
 | Claude Code ended (SessionEnd), Codex starts in the same worktree | Codex **continues the same Mission** (no duplicate); the earlier owner is recorded in `owner.previous` and shown by Mission Control |
 | Codex ended, Claude Code starts | the same, in the other direction |
-| The other agent's session has **not** been reported ended (still running, or crashed) | `CONFLICT` with the exact `monolith mission handoff …` command; nothing is displaced, no second Mission is created |
+| The other agent's session has **not** been reported ended (still running, or crashed, killed, or SessionEnd timed out) | `CONFLICT` with the exact `monolith mission handoff …` command; nothing is displaced, no second Mission is created |
 | Different worktrees (one agent each) | independent Missions; neither can touch the other's (`ownership is coordination, not authentication`) |
+
+A Mission created without a session (plain `monolith mission enroll` in a terminal) never blocks a host; the host gets its own Mission. After a crash the owner continues with the printed `monolith mission handoff` (the same rule as for a crashed Claude Code session).
 
 Assigning worktrees to agents is the operator's job. Two agents driving one worktree at the same time is not supported.
 

@@ -537,7 +537,9 @@ describe.each(backends)('DurableTasks on %s store', (_n, make) => {
       expect(Object.keys(s.observations)).toHaveLength(30);
       expect(s.headSeq).toBe(31);
       expect((await rt.verify('job1'))[0]).toMatchObject({ ok: true, headSeq: 31 });
-    });
+      // 30 real concurrent filesystem appends are CPU-bound: this checks correctness, not speed, so it gets an
+      // explicit bound instead of vitest's 5s default (observed 7.6s when 3 suites share 4 cores).
+    }, 30_000);
 
     it('gives up with ContentionError instead of spinning forever', async () => {
       const { store, mk } = setup();

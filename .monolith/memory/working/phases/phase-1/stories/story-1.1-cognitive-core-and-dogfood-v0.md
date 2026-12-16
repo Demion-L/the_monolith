@@ -64,7 +64,9 @@ Created `story-lifecycle.md` defining:
 
 ---
 
-## Files Created
+## Files Changed
+
+### Files Created
 
 | File | Purpose |
 | ---- | ------- |
@@ -77,7 +79,7 @@ Created `story-lifecycle.md` defining:
 | `.monolith/reports/webway-dogfood-v0.md` | Dogfood evidence report |
 | `src/scripts/dogfood.ts` | Experiment script (compiles to dist/scripts/dogfood.js) |
 
-## Files Updated
+### Files Updated
 
 | File | Change |
 | ---- | ------ |
@@ -91,6 +93,12 @@ Created `story-lifecycle.md` defining:
 
 ---
 
+## Tests
+
+No test results are recorded in this capsule: the story delivered architecture documentation and a one-off experiment script (`src/scripts/dogfood.ts`). The experiment outcome is the evidence report `.monolith/reports/webway-dogfood-v0.md`.
+
+---
+
 ## Key Decisions
 
 | Decision | Rationale |
@@ -101,6 +109,13 @@ Created `story-lifecycle.md` defining:
 | Prediction = inference over unknown information | H8 refinement — Schliemann/Troy shows prediction is not exclusively temporal |
 | Epistemic level axis marked as proposed | Cannot adopt without a concrete prediction task with measured accuracy (H8 blocking condition) |
 | Dogfood verdict: Partially useful | Honest assessment: vocabulary correct, structure absent, semantic links meaningless |
+
+---
+
+## ADRs Written
+
+- `ADR-002` — Cognitive Core Foundation (Accepted)
+- `ADR-003` — Engineering Gate Foundation (Accepted)
 
 ---
 

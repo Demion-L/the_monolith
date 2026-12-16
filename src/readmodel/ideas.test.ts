@@ -32,8 +32,15 @@ function snapshot(root: string): string {
 }
 
 describe('readIdeas', () => {
-  it("shows this repository's captured ideas IDEA-001..004 with provenance", () => {
-    const s = readIdeas(REPO, '.monolith');
+  // Controlled fixture: never depends on the user's real idea store in this repository.
+  const seedFour = (): void => {
+    const store = ideaStore(dir);
+    for (const n of [1, 2, 3, 4]) addIdea(store, { title: `Fixture idea ${n}`, description: `Fixture body ${n}` });
+  };
+
+  it('shows captured ideas IDEA-001..004 with provenance', () => {
+    seedFour();
+    const s = readIdeas(dir, '.monolith');
     expect(s.sources[0]).toMatchObject({ id: 'ideas', status: 'available', code: null });
     expect(s.data!.items.map((i) => i.id)).toEqual(['IDEA-001', 'IDEA-002', 'IDEA-003', 'IDEA-004']);
     const first = s.data!.items[0];
@@ -45,7 +52,8 @@ describe('readIdeas', () => {
   });
 
   it('is part of the dashboard model, independent of hypotheses', () => {
-    const m = readDashboardModel(REPO);
+    seedFour();
+    const m = readDashboardModel(dir);
     expect(m.ideas!.data!.items).toHaveLength(4);
     expect(m.hypotheses!.sources[0].id).toBe('hypotheses');
   });

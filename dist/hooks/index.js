@@ -45,8 +45,8 @@ import { readExecutionConfig } from '../coordinatorium/execution-config.js';
 import { listMissions } from '../coordinatorium/mission.js';
 import { classifyToolUse } from './classify.js';
 import { buildExecutionStatus } from './execution-status.js';
-import { CODEX_TRUST_NOTE, codexHooksSnippet, codexMcpSnippet, runHookInstall } from './codex.js';
-export const HOOK_USAGE = 'Usage: monolith hook session-start | session-end | stop | pre-compact | pre-tool-use | wait-inbox | status | print-config [--managed [--require-managed]] [--wake] | install --host codex [--managed [--require-managed]]  (hook events accept --host claude-code|codex; print-config --mcp [--read-only] prints a Codex MCP block)';
+import { CODEX_TRUST_NOTE, codexHooksSnippet, codexMcpSnippet, codexSandboxSnippet, runHookInstall } from './codex.js';
+export const HOOK_USAGE = 'Usage: monolith hook session-start | session-end | stop | pre-compact | pre-tool-use | wait-inbox | status | print-config [--managed [--require-managed]] [--wake] | install --host codex [--managed [--require-managed]]  (hook events accept --host claude-code|codex; print-config --mcp [--read-only] | --sandbox --host codex print Codex config blocks)';
 export const HOST_AGENT = 'claude-code';
 export const HOOK_HOSTS = ['claude-code', 'codex'];
 /** `--host <name>` of a hook command; Claude Code when absent. An unknown name is an error, never silently another host. */
@@ -370,6 +370,11 @@ export async function runHookCommand(args, cwd = process.cwd()) {
         return runHookInstall(args, cwd, host);
     if (sub === 'print-config' && args.includes('--mcp')) {
         console.log(codexMcpSnippet(args.includes('--read-only')));
+        return 0;
+    }
+    if (sub === 'print-config' && args.includes('--sandbox')) {
+        const snip = codexSandboxSnippet(resolveWorktreeRoot(cwd));
+        console.log(snip ?? '# Shared Mission state is not under the git common dir here (isolated/non-git): no sandbox setting is needed.');
         return 0;
     }
     if (sub === 'print-config' && host === 'codex') {

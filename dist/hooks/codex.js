@@ -14,6 +14,7 @@
 import { existsSync, lstatSync, mkdirSync, writeFileSync } from 'fs';
 import { join } from 'path';
 import { resolveWorktreeRoot } from '../coordinatorium/context.js';
+import { resolveStateLocation } from '../coordinatorium/state-location.js';
 export const CODEX_TRUST_NOTE = '# Codex runs a project hook only after the owner has reviewed it: start Codex in this project, open `/hooks`, review and trust each MONOLITH hook. ' +
     'The project must also be trusted (trust_level = "trusted" in ~/.codex/config.toml) for .codex/ to load. MONOLITH does not write either approval.';
 const cmd = (sub, extra = '') => `command -v monolith >/dev/null 2>&1 && monolith hook ${sub} --host codex${extra} || true`;
@@ -48,6 +49,29 @@ export function codexMcpSnippet(readOnly, port = 8787) {
         lines.push('disabled_tools = ["create_todo", "publish_task", "submit_review_feedback", "accept_report"]');
     return lines.join('\n') + '\n';
 }
+/**
+ * Codex's `workspace-write` sandbox keeps `.git` read-only (observed: EROFS), and shared Mission state lives in
+ * `<git-common-dir>/monolith/`. This is the narrowest fix confirmed on a real Codex run: make ONLY that directory writable
+ * (the rest of `.git` stays protected). Null when the state is project-local (already inside the workspace) or unresolvable.
+ * The path is machine-specific: this file is not meant to be committed.
+ */
+export function codexSandboxSnippet(root) {
+    try {
+        const loc = resolveStateLocation(root);
+        if (loc.kind !== 'git-common-dir')
+            return null;
+        return [
+            '# MONOLITH: machine-specific (absolute path); do not commit. Lets Codex\'s workspace-write sandbox record Mission state',
+            '# (checkpoint, finish, handoff). Only this directory is opened; the rest of .git stays read-only.',
+            '[sandbox_workspace_write]',
+            `writable_roots = [${JSON.stringify(loc.stateDir)}]`,
+            '',
+        ].join('\n');
+    }
+    catch {
+        return null;
+    }
+}
 /** `monolith hook install --host codex [--managed [--require-managed]]`: create `.codex/hooks.json` when absent; never modify or replace anything. */
 export function runHookInstall(args, cwd, host) {
     if (host !== 'codex') {
@@ -79,6 +103,17 @@ export function runHookInstall(args, cwd, host) {
     console.log(`Created ${file} (${managed ? 'managed: SessionStart, Stop, SessionEnd + PreToolUse' : 'SessionStart, Stop, SessionEnd'}). Remove the file to undo.`);
     if (managed)
         console.log('Managed Execution also needs "execution": { "mode": "managed" } in monolith.config.json.');
+    const sandbox = codexSandboxSnippet(root);
+    const cfg = join(dir, 'config.toml');
+    if (sandbox !== null) {
+        if (lstatSync(cfg, { throwIfNoEntry: false }) === undefined) {
+            writeFileSync(cfg, sandbox, { flag: 'wx' });
+            console.log(`Created ${cfg} (lets Codex's sandbox write Mission state under the git common dir; machine-specific: keep it out of git).`);
+        }
+        else {
+            console.log(`${cfg} already exists and was NOT modified. For Mission writes inside Codex's sandbox it needs:\n${sandbox}`);
+        }
+    }
     console.log(CODEX_TRUST_NOTE);
     return 0;
 }

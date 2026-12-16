@@ -19,6 +19,13 @@ export declare function codexHooksSnippet(managed: boolean, requireManaged: bool
  * every tool that writes to the durable store or the idea store on the CLIENT side (the server's own `--read-only` only removes the TODO writes).
  */
 export declare function codexMcpSnippet(readOnly: boolean, port?: number): string;
+/**
+ * Codex's `workspace-write` sandbox keeps `.git` read-only (observed: EROFS), and shared Mission state lives in
+ * `<git-common-dir>/monolith/`. This is the narrowest fix confirmed on a real Codex run: make ONLY that directory writable
+ * (the rest of `.git` stays protected). Null when the state is project-local (already inside the workspace) or unresolvable.
+ * The path is machine-specific: this file is not meant to be committed.
+ */
+export declare function codexSandboxSnippet(root: string): string | null;
 /** `monolith hook install --host codex [--managed [--require-managed]]`: create `.codex/hooks.json` when absent; never modify or replace anything. */
 export declare function runHookInstall(args: string[], cwd: string, host: string): number;
 //# sourceMappingURL=codex.d.ts.map

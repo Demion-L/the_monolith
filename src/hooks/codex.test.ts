@@ -105,6 +105,48 @@ describe('Managed Execution through Codex payloads', () => {
   });
 });
 
+describe('Cross-agent continuity in one worktree (sequential, never concurrent)', () => {
+  const claudeWrite = (dir: string, session: string): HookInput => ({ session_id: session, cwd: dir, hook_event_name: 'PreToolUse', tool_name: 'Write', tool_input: { file_path: join(dir, 'z.ts'), content: 'x' } });
+  it('A: Claude Code ends, Codex continues the SAME mission (no duplicate); the change of agent is recorded', async () => {
+    await handlePreToolUse(claudeWrite(main, 'cl1'), main);
+    expect(await handleSessionEnd({ session_id: 'cl1', cwd: main }, main, 'claude-code')).toEqual(['MIS-0001']);
+    const r = (await handlePreToolUse(codexPatch(main, 'a.ts', 'cx1'), main, { host: 'codex' })) as { hookSpecificOutput: { additionalContext: string } };
+    expect(r.hookSpecificOutput.additionalContext).toContain('resumed mission MIS-0001');
+    const ms = await missions(main);
+    expect(ms).toHaveLength(1);
+    expect(ms[0].owner?.agent).toBe('codex');
+    expect(ms[0].owner?.sessionId).toBe('cx1');
+    expect(ms[0].owner?.previous?.[0]).toMatchObject({ agent: 'claude-code', sessionId: 'cl1' });
+    expect(await handlePreToolUse(codexPatch(main, 'b.ts', 'cx1'), main, { host: 'codex' })).toBeNull(); // now plainly reused
+  });
+  it('B: the reverse direction, Codex ends, Claude Code continues the same mission', async () => {
+    await handlePreToolUse(codexPatch(main, 'a.ts', 'cx1'), main, { host: 'codex' });
+    await handleSessionEnd({ session_id: 'cx1', cwd: main }, main, 'codex');
+    const r = (await handlePreToolUse(claudeWrite(main, 'cl2'), main)) as { hookSpecificOutput: { additionalContext: string } };
+    expect(r.hookSpecificOutput.additionalContext).toContain('resumed mission MIS-0001');
+    const ms = await missions(main);
+    expect(ms).toHaveLength(1);
+    expect(ms[0].owner).toMatchObject({ agent: 'claude-code', sessionId: 'cl2' });
+  });
+  it('a live owner of another agent is never displaced and never duplicated: CONFLICT naming the explicit handoff', async () => {
+    await handlePreToolUse(claudeWrite(main, 'cl1'), main);
+    const r = (await handlePreToolUse(codexPatch(main, 'a.ts', 'cx1'), main, { host: 'codex' })) as { hookSpecificOutput: { permissionDecision?: string; permissionDecisionReason?: string } };
+    expect(r.hookSpecificOutput.permissionDecision).toBe('deny');
+    expect(r.hookSpecificOutput.permissionDecisionReason).toContain('mission handoff MIS-0001 --agent codex');
+    const ms = await missions(main);
+    expect(ms).toHaveLength(1);
+    expect(ms[0].owner?.agent).toBe('claude-code');
+  });
+  it('a session-less caller (plain CLI) keeps the historic behaviour: its own mission', async () => {
+    await handlePreToolUse(claudeWrite(main, 'cl1'), main);
+    const { enrollMission } = await import('../coordinatorium/enrollment.js');
+    const { stateWriteTargetOf } = await import('../coordinatorium/state-location.js');
+    const { deriveExecutionContext } = await import('../coordinatorium/context.js');
+    const r = await enrollMission(stateWriteTargetOf(resolveStateLocation(main)), deriveExecutionContext(main, { agent: 'cli', source: 'cli' }));
+    expect(r.status).toBe('CREATED');
+  });
+});
+
 describe('Codex config snippets and install', () => {
   it('hooks snippet: valid JSON, fail-closed only in managed mode, SessionEnd within Codex limit', () => {
     const plain = JSON.parse(codexHooksSnippet(false, false)).hooks;
@@ -134,7 +176,8 @@ describe('Codex config snippets and install', () => {
       expect(readFileSync(f, 'utf8')).toBe('{"hooks":{"Stop":[]}}');
       expect(logs.join('\n')).toContain('NOT modified');
     } finally { console.log = orig; }
-    expect(existsSync(join(main, '.codex', 'config.toml'))).toBe(false);
+    expect(readFileSync(join(main, ".codex", "config.toml"), "utf8")).toContain("writable_roots");
+    expect(readFileSync(join(main, ".codex", "config.toml"), "utf8")).toContain(join(main, ".git", "monolith"));
   });
   it('hook install refuses a symlinked .codex and an unknown host', async () => {
     mkdirSync(join(base, 'elsewhere'));

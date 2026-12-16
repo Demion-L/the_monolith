@@ -26,7 +26,7 @@
  * Cost: one dashboard read per session start / stop, never per tool call.
  */
 import type { GovernanceReport } from '../governance/types.js';
-export declare const HOOK_USAGE = "Usage: monolith hook session-start | session-end | stop | pre-compact | pre-tool-use | wait-inbox | status | print-config [--managed [--require-managed]] [--wake] | install --host codex [--managed [--require-managed]]  (hook events accept --host claude-code|codex; print-config --mcp [--read-only] prints a Codex MCP block)";
+export declare const HOOK_USAGE = "Usage: monolith hook session-start | session-end | stop | pre-compact | pre-tool-use | wait-inbox | status | print-config [--managed [--require-managed]] [--wake] | install --host codex [--managed [--require-managed]]  (hook events accept --host claude-code|codex; print-config --mcp [--read-only] | --sandbox --host codex print Codex config blocks)";
 export declare const HOST_AGENT = "claude-code";
 /** Hosts whose hook payloads this module understands. Both send `session_id`, `cwd`, `tool_name`, `tool_input` (Codex verified on codex-cli 0.167.2). */
 export type HookHost = 'claude-code' | 'codex';

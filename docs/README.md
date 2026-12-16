@@ -45,6 +45,8 @@ docs/
 │   ├── README.md
 │   └── toolkit-pipeline.md
 │
+├── guides/                          — user guides: installation & upgrade, quick start, Claude Code, MCP setup
+│
 ├── reference/                       — user-facing reference (CLI, UI, security, API, development)
 │   ├── cli.md
 │   ├── mission-control.md
@@ -53,7 +55,9 @@ docs/
 │   └── development.md
 │
 └── release/                         — release preparation (not architecture)
-    └── alpha-installation.md        — verified install/CLI commands for 0.1.0-alpha.0 (DIST-002)
+    ├── alpha-installation.md        — verified install/CLI commands for 0.1.0-alpha.0 (DIST-002)
+    ├── 0.2.0-beta.5.md              — current release notes and known limitations
+    └── devhunt-launch-kit.md        — draft launch materials (not published)
 ```
 
 ---

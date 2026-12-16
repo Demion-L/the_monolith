@@ -31,6 +31,7 @@ monolith governance # read-only governance integrity check: governance check [--
 monolith handover   # read-only autonomous-development handover: handover check [--json] [--strict] (implemented; see below)
 monolith evidence   # verification evidence: run|report|list (implemented; see below)
 monolith hook       # opt-in Claude Code hooks: session-start|stop|pre-compact|print-config (implemented; see below)
+monolith transport  # Shared Agent Transport and MCP server: init|info|publish|get|list|inbox|watch|approve|claim|heartbeat|report|reports|review|feedback|accept|cancel|serve (experimental; see shared-agent-transport.md)
 monolith ui         # Mission Control, read-only web dashboard [--port N] (implemented); first stdout line: `MONOLITH Mission Control: <url>`
 monolith ui dev     # Mission Control with Vite hot reload [--port N] (implemented, source checkout only)
 monolith status     # active protocol, phase, story, drift summary (NOT implemented)
@@ -429,6 +430,39 @@ proposal may edit, are declared in `monolith.config.json`:
 
 `requiredFinalizationDocs` in `project.definition.mjs` is **not** read (that
 file is JavaScript and is never executed); use `finalization.requiredDocs`.
+
+## `monolith finalize campaign`
+
+```
+monolith finalize campaign plan  --manifest <file> [--json]
+monolith finalize campaign apply --manifest <file> --approve <digest> [--json]
+```
+
+Finalizes several Stories in one owner-approved pass. It orchestrates the single-Story mechanism (same targets, checks and
+per-Story digests) and owns no state. The manifest is JSON:
+
+```json
+{
+  "schemaVersion": 1,
+  "campaign": { "id": "C-1", "title": "..." },
+  "stories": [
+    { "proposalFile": "proposals/story-a.json", "dependsOn": [], "missions": ["MIS-0001"] }
+  ],
+  "evidence": [
+    { "kind": "integrity", "ids": ["EVD-0001"], "covers": ["STORY-A"] },
+    { "kind": "governance", "ids": ["EVD-0002"], "covers": ["STORY-A"] }
+  ]
+}
+```
+
+- `proposalFile` is read relative to the manifest; use `"proposal": {...}` to inline a proposal instead (exactly one of the two).
+- Each listed Mission must exist and be `completed` (a completed Mission still does not finalize a Story).
+- Evidence must be `OBSERVED`, `pass`, and `VERIFIED` at the current `HEAD`. A project-wide record counts only for the Stories in `covers`.
+- `plan` is read-only: it gates every Story, runs a simulation of the whole sequence on a throw-away copy of the instance and prints one
+  campaign digest bound to the manifest, `HEAD`, the cited records and the per-Story digests. At most 50 Stories.
+- `apply` re-plans and writes only if the digest still matches, in dependency order; it stops at the first Story that is not finalized
+  (the rest are `NOT_ATTEMPTED`). Re-running skips Stories already finalized. There is no rollback.
+- `--approve` is the owner's approval of exactly that plan; an agent must not supply it on the owner's behalf.
 
 ## `monolith update`
 

@@ -98,24 +98,34 @@ supported host routes through its hook.
 
 ## Core Capabilities
 
-Capabilities are listed by what they are for. Where a capability only exists on
-`main` (not in the published beta), it is marked *(Beta 3/4)*; see
-[Status & Limitations](#status--limitations).
+Capabilities are listed by what they are for. Everything below ships in the npm
+package `@latysh-development/monolith@0.2.0-beta.5`. Items marked *(opt-in)* need extra
+setup; see [Status & Limitations](#status--limitations).
 
 ### Development Governance
 
 - **Structured project context** — an instance (`.monolith/`) with project memory, protocols and skills.
 - **Stories, roadmap and ADRs** — what is being built and why, kept as Markdown.
 - **Governance diagnostics** — `monolith governance check` is a read-only check of the governance documents' format and content.
-- **Finalize workflow** — closing a story is an explicit, owner-approved step with a plan digest (`monolith finalize`).
+- **Finalize workflow** — closing a story is an explicit, owner-approved step with a plan digest (`monolith finalize`). `monolith finalize campaign plan|apply --manifest` closes several Stories in one gated, ordered, idempotent pass under a single digest.
+- **Project discovery** — `monolith spec` turns a conversation into a proposed project specification; a proposal is never an owner decision.
 
 ### Autonomous Execution Discipline
 
 - **Missions and checkpoints** — `monolith mission` records what an agent is doing and where it stopped.
-- **Mission Auto-Enrollment** *(Beta 3)* — when Managed Execution is enabled, MONOLITH can enroll supported Claude Code implementation actions into a traceable Mission.
-- **Managed Execution** *(Beta 3)* — opt-in, with limited coverage of host tools; see [below](#managed-execution).
-- **Mission ownership and handoff** *(Beta 3)* — a Mission belongs to one worktree; another context takes it over only through an explicit, recorded `mission handoff`.
-- **Context recovery** — opt-in Claude Code hooks give a new or compacted session a bounded recovery packet. *(Beta 3)* A restarted session in the same worktree resumes its Mission; a crash never closes anything.
+- **Mission Auto-Enrollment** *(opt-in)* — when Managed Execution is enabled, MONOLITH can enroll supported Claude Code implementation actions into a traceable Mission.
+- **Managed Execution** *(opt-in)* — with limited coverage of host tools; see [below](#managed-execution).
+- **Mission ownership and handoff** — a Mission belongs to one worktree; another context takes it over only through an explicit, recorded `mission handoff`.
+- **Context recovery** — Claude Code hooks give a new or compacted session a bounded recovery packet (`monolith init` installs the SessionStart hook; Stop and PreCompact are *opt-in*). A restarted session in the same worktree resumes its Mission; a crash never closes anything.
+
+### Agent Communication *(experimental, opt-in)*
+
+- **Agent Transport MCP server** — `monolith transport serve` exposes an MCP endpoint on `127.0.0.1` (bearer token required) for exchanging tasks and reports between a planning assistant and Claude Code through Durable State. Approval, claim and report stay on the local CLI.
+- **Project Observer / Self-Inspection tools** — read-only MCP tools for project status, Missions, Stories, ADRs, Evidence, blockers and Git state.
+- **TODO management** — `create_todo` / `get_todo` / `list_todos` over MCP, proposal-only; `serve --read-only` disables writes.
+- **Safe communication bridge** — `monolith transport inbox|watch` and an opt-in async-rewake hook deliver approved tasks and review feedback to Claude Code without ever typing into a terminal. Delivery is not authorization.
+
+Live use from a hosted assistant such as ChatGPT has **not** been demonstrated. Setup: [MCP setup guide](./docs/guides/mcp-setup.md).
 
 ### Execution Visibility
 
@@ -141,23 +151,16 @@ correct, and it does not claim a complete history of everything an agent did.
 
 ## Quick Start
 
-Requires Node.js >= 20. The published pre-release is `0.2.0-beta.2`, under the
-`beta` dist-tag:
+Requires Node.js >= 20. Install the current pre-release from the `beta` dist-tag:
 
 ```bash
 npm install -g @latysh-development/monolith@beta
+monolith --version      # 0.2.0-beta.5
 ```
 
-`0.2.0-beta.4` is prepared but **not yet published**. The Git tag `v0.2.0-beta.3`
-exists, but `0.2.0-beta.3` was never published to npm; Beta 4 supersedes it and contains
-everything in its notes. Features marked *(Beta 3/4)* in this README (Mission
-Auto-Enrollment, Managed Execution, ownership and handoff) are on `main` and reach npm
-only when Beta 4 is released. To try them earlier, build from source or install a locally
-built tarball — see the [installation and release guide](./docs/release/alpha-installation.md).
-The previous alpha (`0.1.0-alpha.4`) remains available as `@alpha`. Release notes:
-[`0.2.0-beta.2`](./docs/release/0.2.0-beta.2.md) (published),
-[`0.2.0-beta.3`](./docs/release/0.2.0-beta.3.md) (tagged, not published),
-[`0.2.0-beta.4`](./docs/release/0.2.0-beta.4.md) (prepared).
+No build from source is needed: the package ships the CLI, the Mission Control UI and the project templates. The `latest`
+dist-tag still points to an old alpha, so always use `@beta`. Release notes: [`0.2.0-beta.5`](./docs/release/0.2.0-beta.5.md).
+Guides: [installation and upgrade](./docs/guides/installation-and-upgrade.md) · [quick start](./docs/guides/quick-start.md).
 
 Then, in a project directory:
 
@@ -173,6 +176,23 @@ monolith ui          # Mission Control at http://127.0.0.1:4173 ; Ctrl+C to stop
 `monolith ui` must be run inside a directory that contains a MONOLITH
 instance, and it does not open a browser — open the printed address yourself.
 All commands: [CLI reference](./docs/reference/cli.md).
+
+### Supported AI coding agents
+
+| Agent | Status |
+|---|---|
+| Claude Code | supported ([integration guide](./docs/guides/claude-code.md)) |
+| Others (including Codex) | **not supported**; the core is host-agnostic but no adapter exists |
+
+### What needs extra setup
+
+| Feature | Setup |
+|---|---|
+| Claude Code context hook (SessionStart) | installed by `monolith init`; projects from Beta 4 or earlier: `monolith hook print-config` |
+| Stop / PreCompact hooks | merge the snippet from `monolith hook print-config` |
+| Managed Execution | `monolith hook print-config --managed` + `execution.mode: managed` ([below](#managed-execution)) |
+| MCP server (Agent Transport, Observer, TODO) | `monolith transport init`, token, `monolith transport serve` ([guide](./docs/guides/mcp-setup.md)) |
+| Async rewake | `monolith hook print-config --wake` |
 
 Capture an idea without leaving your task (optional):
 
@@ -226,7 +246,7 @@ Details and the full list of verdicts: [`monolith update` in the CLI reference](
 
 ## Managed Execution
 
-*(Beta 3/4 — on `main`, not in the published `0.2.0-beta.2`.)* Managed Execution is
+Managed Execution is
 **opt-in**. Installing the npm package does not enable it, and MONOLITH never
 edits your Claude Code settings. Without the steps below, nothing is enforced.
 
@@ -310,7 +330,9 @@ listing — not an official partnership, endorsement or certification.
 
 ## Documentation
 
-- [CLI reference](./docs/reference/cli.md) — every command: `init`, `validate`, `brief`, `mission`, `governance`, `handover`, `evidence`, `hook`, `idea`, `durable`, `ui`
+- Guides: [Installation & upgrade](./docs/guides/installation-and-upgrade.md) · [Quick start](./docs/guides/quick-start.md) · [Claude Code integration](./docs/guides/claude-code.md) · [MCP setup](./docs/guides/mcp-setup.md)
+- [CLI reference](./docs/reference/cli.md) — every command: `init`, `validate`, `brief`, `mission`, `governance`, `handover`, `evidence`, `hook`, `idea`, `spec`, `finalize`, `transport`, `durable`, `ui`
+- [Shared Agent Transport](./docs/reference/shared-agent-transport.md) — MCP tools, security boundaries, safe bridge
 - [Managed Execution](./docs/reference/managed-execution.md) — Mission enrollment, ownership, hook enforcement and its limits
 - [Mission Control](./docs/reference/mission-control.md) — sections, LIVE/DEMO, skins, limitations
 - [Security & Limitations](./docs/reference/security-and-limitations.md) — threat model, platform and filesystem caveats
@@ -320,15 +342,15 @@ listing — not an official partnership, endorsement or certification.
 
 ## Status & Limitations
 
-**Pre-release.** The published version is `0.2.0-beta.2` (`beta` dist-tag; the
-previous alpha is `0.1.0-alpha.4`). `0.2.0-beta.4` is prepared and not yet
-published (`0.2.0-beta.3` is tagged in Git but was never published). This is not a stable production release; the API and CLI are
-experimental and may change without notice.
+**Pre-release.** The current version is `0.2.0-beta.5` (`beta` dist-tag; earlier betas `0.2.0-beta.2` and `0.2.0-beta.4` are also on npm;
+`0.2.0-beta.3` was tagged in Git but never published; the previous alpha is `0.1.0-alpha.4`). This is not a stable production
+release; the API and CLI are experimental and may change without notice. Docs live in this repository (`docs/`) and are not part of the npm package.
 
 | Component | Status |
 |---|---|
-| Governance, `brief`, `validate`, Mission Control, Idea Capture, Evidence, Handover, Claude Code context hooks | in the published Beta 2 |
-| Mission Auto-Enrollment, Managed Execution, ownership and handoff | on `main`, prepared for Beta 4, **opt-in** |
+| Governance, `brief`, `validate`, Mission Control, Idea Capture, Evidence, Handover, Missions, Checkpoints, ownership/handoff, Claude Code SessionStart hook | in the package |
+| Managed Execution, Stop/PreCompact hooks, async rewake | in the package, **opt-in** |
+| Agent Transport MCP server, Observer tools, TODO tools, campaign finalization | in the package, **experimental** |
 | Durable State and the Coordinatorium (`monolith durable`, `monolith mission`) | experimental |
 | Supported agent adapter | Claude Code only; the core is host-agnostic. There is no Codex adapter |
 
@@ -341,7 +363,7 @@ experimental and may change without notice.
 - Not implemented: a write-enabled UI, authentication for Mission Control, `monolith context <topic>`, `monolith status`, `monolith dry-run`, a generic enforcement gate engine and integrity validators (type declarations only), and protocol drift detection. Managed Execution is a host-hook adapter, not that gate engine.
 
 See [Security & Limitations](./docs/reference/security-and-limitations.md) and the
-[Beta 2 known limitations](./docs/release/0.2.0-beta.2.md#known-limitations).
+[Beta 5 known limitations](./docs/release/0.2.0-beta.5.md#known-limitations).
 `AGENTS.md` is the authoritative status record.
 
 ## License

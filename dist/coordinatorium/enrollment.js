@@ -44,10 +44,34 @@ function owned(state, ctx) {
         .filter((m) => m.status === 'in_progress' && m.owner !== undefined && m.owner.agent === ctx.agent && m.owner.worktree === ctx.worktree)
         .sort((a, b) => a.startedAt.localeCompare(b.startedAt) || a.id.localeCompare(b.id));
 }
+/** Active Missions of THIS worktree that belong to a different agent (sequential multi-agent work in one worktree). */
+function ownedByOtherAgent(state, ctx) {
+    return Object.values(state.tactical.missions)
+        .filter((m) => m.status === 'in_progress' && m.owner !== undefined && m.owner.agent !== ctx.agent && m.owner.worktree === ctx.worktree)
+        .sort((a, b) => a.startedAt.localeCompare(b.startedAt) || a.id.localeCompare(b.id));
+}
 function decide(state, ctx) {
     const mine = owned(state, ctx);
-    if (mine.length === 0)
-        return { kind: 'create' };
+    if (mine.length === 0) {
+        // Another agent (e.g. Claude Code after Codex) in the SAME worktree. A session-less caller (plain CLI) keeps the
+        // historic behaviour. Otherwise: never a duplicate Mission, never a silent displacement. The other agent's Mission is
+        // continued only when its session was reported ended; anything else is a CONFLICT that names the explicit handoff.
+        const others = ctx.sessionId === undefined ? [] : ownedByOtherAgent(state, ctx);
+        if (others.length === 0)
+            return { kind: 'create' };
+        const usable = others.filter((m) => m.owner.sessionEndedAt !== undefined && (ctx.storyId === undefined || m.storyId === undefined || m.storyId === ctx.storyId));
+        if (others.length === 1 && usable.length === 1)
+            return { kind: 'takeover', mission: usable[0] };
+        const o = others[0].owner;
+        return {
+            kind: 'conflict',
+            candidates: others,
+            reason: others.length === 1 && o.sessionEndedAt !== undefined
+                ? `${others[0].id} of agent ${o.agent} in this worktree is linked to another story than ${ctx.storyId ?? 'the current one'}; finish it or hand it off explicitly`
+                : `${others.map((m) => m.id).join(', ')} in this worktree ${others.length === 1 ? `is owned by agent ${o.agent}, whose session ${o.sessionId ?? 'UNKNOWN'} has not been reported as ended` : 'belong to other agents'}; no second mission is created for the same worktree. ` +
+                    `If that agent is gone, the owner confirms and runs \`monolith mission handoff ${others[0].id} --agent ${ctx.agent} --session ${ctx.sessionId ?? '<id>'} --reason "..."\``,
+        };
+    }
     if (ctx.storyId !== undefined) {
         const linked = mine.filter((m) => m.storyId === ctx.storyId);
         if (linked.length === 1)
@@ -124,6 +148,27 @@ export async function enrollMission(target, ctx) {
             const d = decide(draft, ctx);
             if (d.kind === 'conflict')
                 return conflict(d);
+            if (d.kind === 'takeover') {
+                // The previous agent's session ended; this agent continues the same Mission. The change of agent is recorded, never hidden.
+                const m = d.mission;
+                const cur = m.owner;
+                const now = new Date().toISOString();
+                const previous = [...(cur.previous ?? [])];
+                const p = { agent: cur.agent, worktree: cur.worktree, releasedAt: now, reason: `session ended; continued by agent ${ctx.agent}` };
+                if (cur.sessionId !== undefined)
+                    p.sessionId = cur.sessionId;
+                previous.push(p);
+                const owner = { agent: ctx.agent, worktree: ctx.worktree, source: ctx.source, enrolledAt: now, previous: previous.slice(-MAX_PREVIOUS_OWNERS) };
+                if (ctx.sessionId !== undefined)
+                    owner.sessionId = ctx.sessionId;
+                if (ctx.branch !== undefined)
+                    owner.branch = ctx.branch;
+                const carried = [...(cur.priorSessions ?? []), ...(cur.sessionId !== undefined ? [{ sessionId: cur.sessionId, supersededAt: now, supersededBy: ctx.sessionId }] : [])];
+                owner.priorSessions = carried.slice(-MAX_PRIOR_SESSIONS);
+                m.owner = owner;
+                m.updatedAt = now;
+                return { status: 'REUSED', missionId: m.id, reason: `continued ${m.id} of agent ${cur.agent} (its session ended)`, ...(cur.sessionId !== undefined ? { resumedFromSession: cur.sessionId } : {}) };
+            }
             if (d.kind === 'reuse') {
                 const owner = d.mission.owner;
                 const rel = sessionRelation(owner, ctx.sessionId);

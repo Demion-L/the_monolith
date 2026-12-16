@@ -6,6 +6,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { handlePreToolUse, handleSessionEnd, hostOfArgs, runHookCommand, type HookInput } from './index.js';
 import { applyPatchPaths, classifyToolUse } from './classify.js';
+import { buildExecutionStatus } from './execution-status.js';
 import { codexHooksSnippet, codexMcpSnippet } from './codex.js';
 import { hostIdentityFromEnv } from '../coordinatorium/context.js';
 import { resolveStateLocation, stateReadTargetOf } from '../coordinatorium/state-location.js';
@@ -174,7 +175,7 @@ describe('Codex config snippets and install', () => {
       writeFileSync(f, '{"hooks":{"Stop":[]}}');
       expect(await runHookCommand(['install', '--host', 'codex', '--managed'], main)).toBe(0);
       expect(readFileSync(f, 'utf8')).toBe('{"hooks":{"Stop":[]}}');
-      expect(logs.join('\n')).toContain('NOT modified');
+      expect(logs.join("\n")).toContain("NOT modified");
     } finally { console.log = orig; }
     expect(readFileSync(join(main, ".codex", "config.toml"), "utf8")).toContain("writable_roots");
     expect(readFileSync(join(main, ".codex", "config.toml"), "utf8")).toContain(join(main, ".git", "monolith"));
@@ -188,5 +189,18 @@ describe('Codex config snippets and install', () => {
       expect(existsSync(join(base, 'elsewhere', 'hooks.json'))).toBe(false);
       expect(await runHookCommand(['install', '--host', 'gemini'], main)).toBe(1);
     } finally { console.error = err; }
+  });
+});
+
+describe('Execution status recognises the Codex hook', () => {
+  it('finds .codex/hooks.json, says the Codex approval is not verified, and honours --require-managed', async () => {
+    expect(buildExecutionStatus(main).enforcement).toBe('configured-hook-not-found');
+    const err = console.log; console.log = () => undefined;
+    try { await runHookCommand(['install', '--host', 'codex', '--managed', '--require-managed'], main); } finally { console.log = err; }
+    const st = buildExecutionStatus(main);
+    expect(st.enforcement).toBe('configured-hook-found');
+    expect(st.hook.where).toBe('.codex/hooks.json');
+    expect(st.hook.note).toContain('not verified');
+    expect(st.requiresManaged).toBe(true);
   });
 });

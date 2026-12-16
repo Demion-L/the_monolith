@@ -33,7 +33,7 @@ export function codexHooksSnippet(managed: boolean, requireManaged: boolean): st
   if (managed) {
     const strict =
       "command -v monolith >/dev/null 2>&1 || { echo 'MONOLITH Managed Execution: the monolith CLI was not found, so this write cannot be enrolled in a mission. Install it or remove this hook.' >&2; exit 2; }; " +
-      `monolith hook pre-tool-use --host codex${requireManaged ? ' --require-managed' : ''} || { echo 'MONOLITH Managed Execution: the hook failed; this write was blocked.' >&2; exit 2; }`;
+      `monolith hook pre-tool-use${requireManaged ? ' --require-managed' : ''} --host codex || { echo 'MONOLITH Managed Execution: the hook failed; this write was blocked.' >&2; exit 2; }`;
     hooks.PreToolUse = [{ matcher: 'Bash|apply_patch|Edit|Write', hooks: [{ type: 'command', command: strict, timeout: 30, statusMessage: 'MONOLITH Managed Execution' }] }];
   }
   return JSON.stringify({ hooks }, null, 2) + '\n';
@@ -92,18 +92,17 @@ export function runHookInstall(args: string[], cwd: string, host: string): numbe
   try {
     if (existsSync(dir) && !lstatSync(dir).isDirectory()) throw new Error('.codex exists and is not a plain directory');
     if (lstatSync(dir, { throwIfNoEntry: false })?.isSymbolicLink()) throw new Error('.codex is a symlink');
-    if (lstatSync(file, { throwIfNoEntry: false }) !== undefined) {
-      console.log(`${file} already exists and was NOT modified. Merge this by hand (or remove the file and rerun):\n${body}`);
-      console.log(CODEX_TRUST_NOTE);
-      return 0;
-    }
     mkdirSync(dir, { recursive: true });
-    writeFileSync(file, body, { flag: 'wx' });
+    if (lstatSync(file, { throwIfNoEntry: false }) !== undefined) {
+      console.log(`${file} already exists and was NOT modified. If it lacks the MONOLITH hooks, merge this by hand:\n${body}`);
+    } else {
+      writeFileSync(file, body, { flag: 'wx' });
+      console.log(`Created ${file} (${managed ? 'managed: SessionStart, Stop, SessionEnd + PreToolUse' : 'SessionStart, Stop, SessionEnd'}). Remove the file to undo.`);
+    }
   } catch (err) {
     console.error(`Could not install .codex/hooks.json: ${err instanceof Error ? err.message : String(err)}. Nothing was changed; use \`monolith hook print-config --host codex\`.`);
     return 1;
   }
-  console.log(`Created ${file} (${managed ? 'managed: SessionStart, Stop, SessionEnd + PreToolUse' : 'SessionStart, Stop, SessionEnd'}). Remove the file to undo.`);
   if (managed) console.log('Managed Execution also needs "execution": { "mode": "managed" } in monolith.config.json.');
   const sandbox = codexSandboxSnippet(root);
   const cfg = join(dir, 'config.toml');

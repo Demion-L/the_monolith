@@ -7,7 +7,9 @@
  */
 import { readProjectFile } from '../root/index.js';
 import { readExecutionConfig } from '../coordinatorium/execution-config.js';
-const SETTINGS_FILES = ['.claude/settings.json', '.claude/settings.local.json'];
+const SETTINGS_FILES = ['.claude/settings.json', '.claude/settings.local.json', '.codex/hooks.json'];
+/** Codex runs a project hook only after the owner reviewed it in `/hooks`; that approval lives in the user's config and is NOT checked here. */
+const CODEX_HOOKS_FILE = '.codex/hooks.json';
 const HOOK_MARK = 'monolith hook pre-tool-use';
 const REQUIRE_MARK = 'monolith hook pre-tool-use --require-managed';
 function settingsHasHook(text, mark = HOOK_MARK) {
@@ -35,11 +37,11 @@ export function findPreToolUseHook(projectRoot) {
         if (has === null)
             unreadable = true;
         else if (has)
-            return { installation: 'found', where: rel, note: `PreToolUse hook found in ${rel}` };
+            return { installation: 'found', where: rel, note: rel === CODEX_HOOKS_FILE ? `PreToolUse hook found in ${rel} (Codex runs it only after the owner approved it in /hooks and trusted the project; that approval is not verified here)` : `PreToolUse hook found in ${rel}` };
     }
     return unreadable
         ? { installation: 'unreadable', where: null, note: 'a project Claude Code settings file could not be read; the hook cannot be confirmed' }
-        : { installation: 'not-found', where: null, note: 'no PreToolUse hook found in .claude/settings.json or .claude/settings.local.json (user-level settings are not inspected)' };
+        : { installation: 'not-found', where: null, note: 'no PreToolUse hook found in .claude/settings.json, .claude/settings.local.json or .codex/hooks.json (user-level settings are not inspected)' };
 }
 function projectRequiresManaged(projectRoot) {
     for (const rel of SETTINGS_FILES) {
@@ -72,5 +74,5 @@ function buildBase(projectRoot, config) {
     if (hook.installation === 'found') {
         return { config, hook, enforcement: 'configured-hook-found', summary: `Managed Execution: configured (on enrolment failure: ${config.onEnrollmentFailure}); ${hook.note}. Covers only the file tools and Bash calls the host routes through the hook.` };
     }
-    return { config, hook, enforcement: 'configured-hook-not-found', summary: `Managed Execution is configured but ENFORCEMENT IS NOT CONFIRMED: ${hook.note}. Without the hook nothing enrols or blocks anything. Generate it with \`monolith hook print-config --managed\`.` };
+    return { config, hook, enforcement: 'configured-hook-not-found', summary: `Managed Execution is configured but ENFORCEMENT IS NOT CONFIRMED: ${hook.note}. Without the hook nothing enrols or blocks anything. Generate it with \`monolith hook print-config --managed\` (Claude Code) or \`monolith hook install --host codex --managed\` (Codex).` };
 }

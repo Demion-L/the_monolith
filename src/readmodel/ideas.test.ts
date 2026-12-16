@@ -1,14 +1,12 @@
 /** GOV-EVOLUTION Phase 4: Ideas read model — read-only view over the existing idea store. */
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { cpSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, rmSync, statSync, symlinkSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, rmSync, statSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { dirname, join, resolve } from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { join } from 'node:path';
 import { readDashboardModel } from './index.js';
 import { readIdeas, MAX_IDEA_DESCRIPTION_CHARS } from './ideas.js';
 import { addIdea, ideaStore } from '../ideas/index.js';
 
-const REPO = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..');
 let dir: string;
 beforeEach(() => {
   dir = realpathSync(mkdtempSync(join(tmpdir(), 'ideas-')));
@@ -101,7 +99,7 @@ describe('readIdeas', () => {
 
       rmSync(join(dir, '.monolith/memory/long-term/ideas'), { recursive: true });
       mkdirSync(join(outside, 'ideas'));
-      cpSync(join(REPO, '.monolith/memory/long-term/ideas/IDEA-001.md'), join(outside, 'ideas/IDEA-001.md'));
+      writeFileSync(join(outside, 'ideas/IDEA-001.md'), '---\nid: IDEA-001\n---\nfixture\n');
       symlinkSync(join(outside, 'ideas'), join(dir, '.monolith/memory/long-term/ideas'));
       const t = readIdeas(dir, '.monolith');
       expect(t.data).toBeNull();

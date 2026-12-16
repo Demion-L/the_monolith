@@ -190,7 +190,7 @@ All commands: [CLI reference](./docs/reference/cli.md).
 |---|---|
 | Claude Code context hook (SessionStart) | installed by `monolith init`; projects from Beta 4 or earlier: `monolith hook print-config` |
 | Stop / PreCompact hooks | merge the snippet from `monolith hook print-config` |
-| Managed Execution | `monolith hook print-config --managed` + `execution.mode: managed` ([below](#managed-execution)) |
+| Managed Execution | `monolith hook print-config --managed --require-managed` + `execution.mode: managed` ([below](#managed-execution)) |
 | MCP server (Agent Transport, Observer, TODO) | `monolith transport init`, token, `monolith transport serve` ([guide](./docs/guides/mcp-setup.md)) |
 | Async rewake | `monolith hook print-config --wake` |
 

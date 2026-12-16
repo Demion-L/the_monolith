@@ -1,0 +1,15 @@
+{
+  "schema": 1,
+  "id": "EVD-0102",
+  "storyId": null,
+  "command": "pnpm exec vitest run src/readmodel src/durable/runtime.test.ts",
+  "result": "pass",
+  "exitCode": 0,
+  "provenance": "OBSERVED",
+  "source": "monolith evidence run",
+  "recordedAt": "2026-12-16T06:05:14.486Z",
+  "gitHead": "540975fa745ba18ac6bfaddbe5e8afe05070736b",
+  "dirty": true,
+  "note": null,
+  "durationMs": 6761
+}

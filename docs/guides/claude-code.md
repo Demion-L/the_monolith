@@ -15,7 +15,8 @@ and nothing here claims support for other agents.
 
 ```bash
 monolith hook print-config             # SessionStart + Stop + PreCompact (context recovery)
-monolith hook print-config --managed   # adds the fail-closed PreToolUse hook for Managed Execution
+monolith hook print-config --managed   # adds the PreToolUse enrolment hook and a SessionEnd hook (releases Mission ownership)
+monolith hook print-config --managed --require-managed   # fail-closed variant: a broken config denies controlled writes
 monolith hook print-config --wake      # adds the asyncRewake inbox waiter (Agent Transport)
 ```
 

@@ -44,10 +44,14 @@ function owned(state, ctx) {
         .filter((m) => m.status === 'in_progress' && m.owner !== undefined && m.owner.agent === ctx.agent && m.owner.worktree === ctx.worktree)
         .sort((a, b) => a.startedAt.localeCompare(b.startedAt) || a.id.localeCompare(b.id));
 }
-/** Active Missions of THIS worktree that belong to a different agent (sequential multi-agent work in one worktree). */
+/**
+ * Active Missions of THIS worktree that belong to a different HOST agent (sequential multi-agent work in one worktree).
+ * Only owners that carry a session id count: a session-less owner (a plain `monolith mission enroll` from a terminal) is
+ * not another live agent and must not block a host's own enrolment (historic behaviour: the host gets its own Mission).
+ */
 function ownedByOtherAgent(state, ctx) {
     return Object.values(state.tactical.missions)
-        .filter((m) => m.status === 'in_progress' && m.owner !== undefined && m.owner.agent !== ctx.agent && m.owner.worktree === ctx.worktree)
+        .filter((m) => m.status === 'in_progress' && m.owner !== undefined && m.owner.agent !== ctx.agent && m.owner.sessionId !== undefined && m.owner.worktree === ctx.worktree)
         .sort((a, b) => a.startedAt.localeCompare(b.startedAt) || a.id.localeCompare(b.id));
 }
 function decide(state, ctx) {
@@ -68,8 +72,8 @@ function decide(state, ctx) {
             candidates: others,
             reason: others.length === 1 && o.sessionEndedAt !== undefined
                 ? `${others[0].id} of agent ${o.agent} in this worktree is linked to another story than ${ctx.storyId ?? 'the current one'}; finish it or hand it off explicitly`
-                : `${others.map((m) => m.id).join(', ')} in this worktree ${others.length === 1 ? `is owned by agent ${o.agent}, whose session ${o.sessionId ?? 'UNKNOWN'} has not been reported as ended` : 'belong to other agents'}; no second mission is created for the same worktree. ` +
-                    `If that agent is gone, the owner confirms and runs \`monolith mission handoff ${others[0].id} --agent ${ctx.agent} --session ${ctx.sessionId ?? '<id>'} --reason "..."\``,
+                : `${others.map((m) => `${m.id} (agent ${m.owner?.agent ?? '?'}, session ${m.owner?.sessionId ?? 'UNKNOWN'})`).join(', ')} in this worktree ${others.length === 1 ? 'has not been reported as ended' : 'have not all been reported as ended'}; no second mission is created for the same worktree. ` +
+                    `If ${others.length === 1 ? 'that agent is' : 'those agents are'} gone, the owner confirms and runs \`monolith mission handoff ${others.length === 1 ? others[0].id : `<${others.map((m) => m.id).join('|')}>`} --agent ${ctx.agent} --session ${ctx.sessionId ?? '<id>'} --reason "..."\` for the one to continue`,
         };
     }
     if (ctx.storyId !== undefined) {

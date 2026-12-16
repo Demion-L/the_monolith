@@ -1,0 +1,15 @@
+{
+  "schema": 1,
+  "id": "EVD-0106",
+  "storyId": null,
+  "command": "pnpm build",
+  "result": "pass",
+  "exitCode": 0,
+  "provenance": "OBSERVED",
+  "source": "monolith evidence run",
+  "recordedAt": "2026-12-16T10:53:28.546Z",
+  "gitHead": "60760741426d92daa32a6c7d3a53f291c271c677",
+  "dirty": false,
+  "note": null,
+  "durationMs": 2397
+}

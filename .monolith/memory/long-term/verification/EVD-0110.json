@@ -1,0 +1,15 @@
+{
+  "schema": 1,
+  "id": "EVD-0110",
+  "storyId": null,
+  "command": "real codex-cli 0.167.2 codex exec E2E in an isolated CODEX_HOME: hooks context+enrol(codex)+deny(apply_patch,shell); cold start; Claude-payload<->Codex mission continuity; independent worktrees; MCP get_project_status; sandbox EROFS fix",
+  "result": "pass",
+  "exitCode": null,
+  "provenance": "REPORTED",
+  "source": "monolith evidence report",
+  "recordedAt": "2026-12-16T10:57:15.622Z",
+  "gitHead": "60760741426d92daa32a6c7d3a53f291c271c677",
+  "dirty": true,
+  "note": "REPORTED by the agent; transcripts were observed in-session but are not machine-checkable here; Claude side used synthetic hook payloads, not a real Claude Code session",
+  "durationMs": null
+}

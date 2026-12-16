@@ -26,8 +26,13 @@
  * Cost: one dashboard read per session start / stop, never per tool call.
  */
 import type { GovernanceReport } from '../governance/types.js';
-export declare const HOOK_USAGE = "Usage: monolith hook session-start | session-end | stop | pre-compact | pre-tool-use | wait-inbox | status | print-config [--managed [--require-managed]] [--wake]";
+export declare const HOOK_USAGE = "Usage: monolith hook session-start | session-end | stop | pre-compact | pre-tool-use | wait-inbox | status | print-config [--managed [--require-managed]] [--wake] | install --host codex [--managed [--require-managed]]  (hook events accept --host claude-code|codex; print-config --mcp [--read-only] prints a Codex MCP block)";
 export declare const HOST_AGENT = "claude-code";
+/** Hosts whose hook payloads this module understands. Both send `session_id`, `cwd`, `tool_name`, `tool_input` (Codex verified on codex-cli 0.167.2). */
+export type HookHost = 'claude-code' | 'codex';
+export declare const HOOK_HOSTS: readonly HookHost[];
+/** `--host <name>` of a hook command; Claude Code when absent. An unknown name is an error, never silently another host. */
+export declare function hostOfArgs(args: string[]): HookHost | null;
 export declare const MAX_STDIN_BYTES: number;
 export interface HookInput {
     hook_event_name?: string;
@@ -54,7 +59,7 @@ export declare function handleSessionStart(projectRoot: string, extraLines?: str
  */
 export declare function activeStoryIdForHook(root: string): string | undefined;
 /** Facts for SessionStart / Stop: execution mode, this context's missions, other contexts' active missions. Never writes. */
-export declare function buildExecutionLines(input: HookInput, cwd: string): Promise<string[]>;
+export declare function buildExecutionLines(input: HookInput, cwd: string, host?: HookHost): Promise<string[]>;
 /**
  * PreToolUse. Returns the JSON for stdout, or null for "no opinion" (the host's own permission flow continues; this
  * hook NEVER answers "allow", so it cannot override the user's permission rules).
@@ -77,6 +82,7 @@ export declare const REQUIRE_MANAGED_FLAG = "--require-managed";
  */
 export declare function handlePreToolUse(input: HookInput, cwd?: string, opts?: {
     requireManaged?: boolean;
+    host?: HookHost;
 }): Promise<object | null>;
 export declare function handleStop(projectRoot: string, input: HookInput, managedNote?: string | null): object | null;
 /**
@@ -92,6 +98,6 @@ export declare function sessionStartConfigSnippet(): string;
 /** Opt-in settings snippet. `|| true` and `command -v` keep a missing CLI from breaking the session. */
 export declare function hookConfigSnippet(managed?: boolean, requireManaged?: boolean, wake?: boolean): string;
 /** SessionEnd: mark this session's Missions as released. Never throws and never blocks the host's shutdown. */
-export declare function handleSessionEnd(input: HookInput, cwd?: string): Promise<string[]>;
+export declare function handleSessionEnd(input: HookInput, cwd?: string, host?: HookHost): Promise<string[]>;
 export declare function runHookCommand(args: string[], cwd?: string): Promise<number>;
 //# sourceMappingURL=index.d.ts.map

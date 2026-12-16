@@ -112,6 +112,19 @@ export function isInsideWorktree(target, cwd, worktree) {
     const rel = relative(worktree, abs);
     return rel === '' || (!rel.startsWith('..') && !isAbsolute(rel));
 }
+/**
+ * Paths named by an OpenAI Codex `apply_patch` envelope (`*** Add File:`, `*** Update File:`, `*** Delete File:`,
+ * `*** Move to:`). Null when the text is not a recognisable patch or names no path (the caller then stays conservative).
+ */
+export function applyPatchPaths(patch) {
+    const paths = [];
+    for (const line of patch.split(/\r?\n/)) {
+        const m = /^\*\*\* (?:Add File|Update File|Delete File|Move to): (.+?)\s*$/.exec(line);
+        if (m !== null)
+            paths.push(m[1]);
+    }
+    return /^\*\*\* Begin Patch/m.test(patch) && paths.length > 0 ? paths : null;
+}
 export function classifyToolUse(toolName, toolInput, cwd, worktree) {
     if (typeof toolName !== 'string' || toolName === '')
         return { action: 'uncontrolled', reason: 'no tool name in the hook input' };
@@ -123,6 +136,16 @@ export function classifyToolUse(toolName, toolInput, cwd, worktree) {
         return isInsideWorktree(p, cwd, worktree)
             ? { action: 'implementation', reason: `${toolName} inside the worktree` }
             : { action: 'external', reason: `${toolName} outside the worktree` };
+    }
+    if (toolName === 'apply_patch') {
+        // Codex's file-editing tool: the patch text is in `tool_input.command` (observed on codex-cli 0.167.2).
+        const patch = typeof input.command === 'string' ? input.command : typeof input.input === 'string' ? input.input : undefined;
+        const paths = patch === undefined ? null : applyPatchPaths(patch);
+        if (paths === null)
+            return { action: 'implementation', reason: 'apply_patch without a readable patch (conservative)' };
+        return paths.every((p) => !isInsideWorktree(p, cwd, worktree))
+            ? { action: 'external', reason: 'apply_patch entirely outside the worktree' }
+            : { action: 'implementation', reason: 'apply_patch touching the worktree' };
     }
     if (toolName === 'Bash') {
         return typeof input.command === 'string' ? classifyBashCommand(input.command) : { action: 'implementation', reason: 'Bash without a readable command (conservative)' };

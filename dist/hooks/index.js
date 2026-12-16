@@ -45,8 +45,18 @@ import { readExecutionConfig } from '../coordinatorium/execution-config.js';
 import { listMissions } from '../coordinatorium/mission.js';
 import { classifyToolUse } from './classify.js';
 import { buildExecutionStatus } from './execution-status.js';
-export const HOOK_USAGE = 'Usage: monolith hook session-start | session-end | stop | pre-compact | pre-tool-use | wait-inbox | status | print-config [--managed [--require-managed]] [--wake]';
+import { CODEX_TRUST_NOTE, codexHooksSnippet, codexMcpSnippet, runHookInstall } from './codex.js';
+export const HOOK_USAGE = 'Usage: monolith hook session-start | session-end | stop | pre-compact | pre-tool-use | wait-inbox | status | print-config [--managed [--require-managed]] [--wake] | install --host codex [--managed [--require-managed]]  (hook events accept --host claude-code|codex; print-config --mcp [--read-only] prints a Codex MCP block)';
 export const HOST_AGENT = 'claude-code';
+export const HOOK_HOSTS = ['claude-code', 'codex'];
+/** `--host <name>` of a hook command; Claude Code when absent. An unknown name is an error, never silently another host. */
+export function hostOfArgs(args) {
+    const i = args.indexOf('--host');
+    if (i === -1)
+        return HOST_AGENT;
+    const v = args[i + 1];
+    return HOOK_HOSTS.includes(v) ? v : null;
+}
 export const MAX_STDIN_BYTES = 256 * 1024;
 const MAX_LINES = 12;
 export function parseHookInput(raw) {
@@ -100,16 +110,16 @@ export function activeStoryIdForHook(root) {
         return undefined;
     }
 }
-function contextFor(input, cwd, intent, storyId) {
-    return deriveExecutionContext(hostDir(input, cwd), { agent: HOST_AGENT, source: 'hook:PreToolUse', sessionId: input.session_id, intent, ...(storyId !== undefined ? { storyId } : {}) });
+function contextFor(input, cwd, intent, storyId, host = HOST_AGENT) {
+    return deriveExecutionContext(hostDir(input, cwd), { agent: host, source: 'hook:PreToolUse', sessionId: input.session_id, intent, ...(storyId !== undefined ? { storyId } : {}) });
 }
 /** Facts for SessionStart / Stop: execution mode, this context's missions, other contexts' active missions. Never writes. */
-export async function buildExecutionLines(input, cwd) {
+export async function buildExecutionLines(input, cwd, host = HOST_AGENT) {
     const root = resolveWorktreeRoot(hostDir(input, cwd));
     const st = buildExecutionStatus(root);
     const lines = [`Execution: ${st.summary}`];
     try {
-        const ctx = contextFor(input, cwd, 'read');
+        const ctx = contextFor(input, cwd, 'read', undefined, host);
         const target = stateReadTargetOf(resolveStateLocation(root));
         const mine = await currentMissions(target, ctx);
         if (mine.length > 0) {
@@ -184,7 +194,7 @@ export async function handlePreToolUse(input, cwd = process.cwd(), opts = {}) {
     const stop = 'Tell the owner; do not work around this check.';
     let result;
     try {
-        const ctx = contextFor(input, cwd, 'implement', activeStoryIdForHook(root));
+        const ctx = contextFor(input, cwd, 'implement', activeStoryIdForHook(root), opts.host ?? HOST_AGENT);
         result = await enrollMission(stateWriteTargetOf(resolveStateLocation(root)), ctx);
     }
     catch (err) {
@@ -325,12 +335,12 @@ async function readStdin() {
     return Buffer.concat(chunks).toString('utf8');
 }
 /** SessionEnd: mark this session's Missions as released. Never throws and never blocks the host's shutdown. */
-export async function handleSessionEnd(input, cwd = process.cwd()) {
+export async function handleSessionEnd(input, cwd = process.cwd(), host = HOST_AGENT) {
     try {
         const root = resolveWorktreeRoot(hostDir(input, cwd));
         if (readExecutionConfig(root).mode !== 'managed')
             return [];
-        return await releaseSession(stateWriteTargetOf(resolveStateLocation(root)), contextFor(input, cwd, 'read'));
+        return await releaseSession(stateWriteTargetOf(resolveStateLocation(root)), contextFor(input, cwd, 'read', undefined, host));
     }
     catch {
         return [];
@@ -351,6 +361,22 @@ function exportSessionId(input) {
 }
 export async function runHookCommand(args, cwd = process.cwd()) {
     const sub = args[0];
+    const host = hostOfArgs(args);
+    if (host === null) {
+        console.error(`Unknown --host. Supported: ${HOOK_HOSTS.join(', ')}. ${HOOK_USAGE}`);
+        return 1;
+    }
+    if (sub === 'install')
+        return runHookInstall(args, cwd, host);
+    if (sub === 'print-config' && args.includes('--mcp')) {
+        console.log(codexMcpSnippet(args.includes('--read-only')));
+        return 0;
+    }
+    if (sub === 'print-config' && host === 'codex') {
+        console.log(codexHooksSnippet(args.includes('--managed'), args.includes('--managed') && args.includes(REQUIRE_MANAGED_FLAG)));
+        console.error(CODEX_TRUST_NOTE + (args.includes('--managed') ? ' Also set "execution": { "mode": "managed" } in monolith.config.json.' : ''));
+        return 0;
+    }
     if (sub === 'print-config') {
         console.log(hookConfigSnippet(args.includes('--managed'), args.includes('--managed') && args.includes(REQUIRE_MANAGED_FLAG), args.includes('--wake')));
         if (args.includes('--managed')) {
@@ -385,7 +411,7 @@ export async function runHookCommand(args, cwd = process.cwd()) {
         }
         if (sub === 'pre-tool-use') {
             try {
-                const out = await handlePreToolUse(input, cwd, { requireManaged: args.includes(REQUIRE_MANAGED_FLAG) });
+                const out = await handlePreToolUse(input, cwd, { requireManaged: args.includes(REQUIRE_MANAGED_FLAG), host });
                 if (out !== null)
                     console.log(JSON.stringify(out));
             }
@@ -401,7 +427,7 @@ export async function runHookCommand(args, cwd = process.cwd()) {
             let owned = null;
             try {
                 if (readExecutionConfig(root).mode === 'managed')
-                    owned = (await currentMissions(stateReadTargetOf(resolveStateLocation(root)), contextFor(input, cwd, 'read'))).map((m) => m.id);
+                    owned = (await currentMissions(stateReadTargetOf(resolveStateLocation(root)), contextFor(input, cwd, 'read', undefined, host))).map((m) => m.id);
             }
             catch {
                 owned = null;
@@ -413,14 +439,15 @@ export async function runHookCommand(args, cwd = process.cwd()) {
         }
         if (sub === 'session-end') {
             // Only the host's own end event is evidence that the session is gone; marks the Mission so a new session may continue it.
-            await handleSessionEnd(input, cwd);
+            await handleSessionEnd(input, cwd, host);
             return 0;
         }
         if (sub === 'session-start') {
-            exportSessionId(input);
+            if (host === HOST_AGENT)
+                exportSessionId(input); // Codex has no env-file mechanism: its shell carries CODEX_THREAD_ID (see hostIdentityFromEnv)
             let extra = [];
             try {
-                extra = await buildExecutionLines(input, cwd);
+                extra = await buildExecutionLines(input, cwd, host);
             }
             catch {
                 extra = [];
@@ -432,7 +459,7 @@ export async function runHookCommand(args, cwd = process.cwd()) {
         let managedNote = null;
         try {
             if (readExecutionConfig(root).mode === 'managed' && input.stop_hook_active !== true) {
-                const mine = await currentMissions(stateReadTargetOf(resolveStateLocation(root)), contextFor(input, cwd, 'read'));
+                const mine = await currentMissions(stateReadTargetOf(resolveStateLocation(root)), contextFor(input, cwd, 'read', undefined, host));
                 if (mine.length === 0) {
                     const view = readGitView(root, []);
                     if (view.dirty === true)

@@ -31,6 +31,29 @@ export function resolveWorktreeRoot(dir) {
         return top !== null && top !== '' ? top : abs;
     }
 }
+/**
+ * Identity of the host that runs this process, from its environment (coordination, not authentication).
+ * Explicit MONOLITH_AGENT / MONOLITH_SESSION_ID win (Claude Code's SessionStart hook exports them). Otherwise
+ * OpenAI Codex's own shell environment is recognised: it sets CODEX_THREAD_ID (the thread id, equal to the hook
+ * payload `session_id`; observed on codex-cli 0.167.2, not in Codex's documentation). Codex has no env-file hook,
+ * so this is how its agent's `monolith` calls obtain the same identity its hooks use.
+ */
+export function hostIdentityFromEnv(env = process.env) {
+    const explicitAgent = env.MONOLITH_AGENT?.trim();
+    const explicitSession = env.MONOLITH_SESSION_ID?.trim();
+    const codexThread = env.CODEX_THREAD_ID?.trim();
+    const safe = (v) => (v !== undefined && /^[A-Za-z0-9._-]{1,256}$/.test(v) ? v : undefined);
+    const out = {};
+    if (explicitAgent)
+        out.agent = explicitAgent;
+    else if (safe(codexThread) !== undefined)
+        out.agent = 'codex';
+    if (explicitSession)
+        out.sessionId = explicitSession;
+    else if (!explicitAgent && safe(codexThread) !== undefined)
+        out.sessionId = codexThread;
+    return out;
+}
 /** Build the context of the process working in `dir`. Branch is read best-effort (detached HEAD => omitted). */
 export function deriveExecutionContext(dir, opts) {
     const worktree = resolveWorktreeRoot(dir);

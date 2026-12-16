@@ -22,6 +22,17 @@ export interface ExecutionContext {
 }
 /** Worktree root (real path) of `dir`: the git top level, else `dir` itself. */
 export declare function resolveWorktreeRoot(dir: string): string;
+/**
+ * Identity of the host that runs this process, from its environment (coordination, not authentication).
+ * Explicit MONOLITH_AGENT / MONOLITH_SESSION_ID win (Claude Code's SessionStart hook exports them). Otherwise
+ * OpenAI Codex's own shell environment is recognised: it sets CODEX_THREAD_ID (the thread id, equal to the hook
+ * payload `session_id`; observed on codex-cli 0.167.2, not in Codex's documentation). Codex has no env-file hook,
+ * so this is how its agent's `monolith` calls obtain the same identity its hooks use.
+ */
+export declare function hostIdentityFromEnv(env?: NodeJS.ProcessEnv): {
+    agent?: string;
+    sessionId?: string;
+};
 export interface DeriveOptions {
     agent: string;
     source: string;

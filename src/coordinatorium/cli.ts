@@ -20,7 +20,7 @@ import {
 } from './state-location.js';
 import { startMission, listMissions, getMission, finishMission } from './mission.js';
 import { enrollMission, handoffMission, currentMissions } from './enrollment.js';
-import { deriveExecutionContext, describeOwnership } from './context.js';
+import { deriveExecutionContext, describeOwnership, hostIdentityFromEnv } from './context.js';
 import { createCheckpoint, listCheckpoints } from './checkpoint.js';
 import type { Mission, MissionResult, Checkpoint } from './types.js';
 
@@ -130,13 +130,12 @@ function parseRepeatedFlag(args: string[], name: string): string[] {
 
 /** Session of the calling host, exported by the SessionStart hook (coordination, not authentication). */
 function envSessionId(): string | undefined {
-  const s = process.env.MONOLITH_SESSION_ID?.trim();
-  return s !== undefined && s !== '' ? s : undefined;
+  return hostIdentityFromEnv().sessionId;
 }
 
 /** Caller identity for managed-workflow ownership checks: the worktree the command runs in. */
 function cliActor(targetDir: string, extra: { sessionId?: string } = {}) {
-  return deriveExecutionContext(targetDir, { agent: process.env.MONOLITH_AGENT?.trim() || 'cli', source: 'cli', sessionId: envSessionId(), ...extra });
+  return deriveExecutionContext(targetDir, { agent: hostIdentityFromEnv().agent ?? 'cli', source: 'cli', sessionId: envSessionId(), ...extra });
 }
 
 function formatMission(m: Mission): string {
@@ -296,7 +295,7 @@ export async function runMissionFinish(args: string[], targetDir = process.cwd()
  * Exit status: 0 CREATED/REUSED/SKIPPED, 3 CONFLICT, 4 UNAVAILABLE.
  */
 export async function runMissionEnroll(args: string[], targetDir = process.cwd()): Promise<number> {
-  const agent = parseFlag(args, '--agent') ?? (process.env.MONOLITH_AGENT?.trim() || 'cli');
+  const agent = parseFlag(args, '--agent') ?? hostIdentityFromEnv().agent ?? 'cli';
   const ctx = deriveExecutionContext(targetDir, {
     agent,
     source: 'cli',
@@ -342,7 +341,7 @@ export async function runMissionHandoff(args: string[], targetDir = process.cwd(
   // host enrol a second Mission instead of continuing this one.
   const current = await listMissions(readTargetFor(targetDir)).then((ms) => ms.find((m) => m.id === id), () => undefined);
   const ctx = deriveExecutionContext(targetDir, {
-    agent: parseFlag(args, '--agent') ?? (process.env.MONOLITH_AGENT?.trim() || current?.owner?.agent || 'cli'),
+    agent: parseFlag(args, '--agent') ?? hostIdentityFromEnv().agent ?? current?.owner?.agent ?? 'cli',
     source: 'cli:handoff',
     sessionId: parseFlag(args, '--session') ?? envSessionId(),
   });

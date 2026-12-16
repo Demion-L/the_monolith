@@ -11,7 +11,7 @@ import { LockCreationError, StateAdoptionRequiredError } from './errors.js';
 import { resolveStateLocation, stateReadTargetOf, stateWriteTargetOf, collectStateProvenance, formatSplitBrain, describeFile, } from './state-location.js';
 import { startMission, listMissions, getMission, finishMission } from './mission.js';
 import { enrollMission, handoffMission, currentMissions } from './enrollment.js';
-import { deriveExecutionContext, describeOwnership } from './context.js';
+import { deriveExecutionContext, describeOwnership, hostIdentityFromEnv } from './context.js';
 import { createCheckpoint, listCheckpoints } from './checkpoint.js';
 // One resolver for every command (BETA-020 Phase 2): the shared state in the git
 // common directory by default, the project-local file only when isolated or when
@@ -114,12 +114,11 @@ function parseRepeatedFlag(args, name) {
 }
 /** Session of the calling host, exported by the SessionStart hook (coordination, not authentication). */
 function envSessionId() {
-    const s = process.env.MONOLITH_SESSION_ID?.trim();
-    return s !== undefined && s !== '' ? s : undefined;
+    return hostIdentityFromEnv().sessionId;
 }
 /** Caller identity for managed-workflow ownership checks: the worktree the command runs in. */
 function cliActor(targetDir, extra = {}) {
-    return deriveExecutionContext(targetDir, { agent: process.env.MONOLITH_AGENT?.trim() || 'cli', source: 'cli', sessionId: envSessionId(), ...extra });
+    return deriveExecutionContext(targetDir, { agent: hostIdentityFromEnv().agent ?? 'cli', source: 'cli', sessionId: envSessionId(), ...extra });
 }
 function formatMission(m) {
     const lines = [
@@ -258,7 +257,7 @@ export async function runMissionFinish(args, targetDir = process.cwd()) {
  * Exit status: 0 CREATED/REUSED/SKIPPED, 3 CONFLICT, 4 UNAVAILABLE.
  */
 export async function runMissionEnroll(args, targetDir = process.cwd()) {
-    const agent = parseFlag(args, '--agent') ?? (process.env.MONOLITH_AGENT?.trim() || 'cli');
+    const agent = parseFlag(args, '--agent') ?? hostIdentityFromEnv().agent ?? 'cli';
     const ctx = deriveExecutionContext(targetDir, {
         agent,
         source: 'cli',
@@ -306,7 +305,7 @@ export async function runMissionHandoff(args, targetDir = process.cwd()) {
     // host enrol a second Mission instead of continuing this one.
     const current = await listMissions(readTargetFor(targetDir)).then((ms) => ms.find((m) => m.id === id), () => undefined);
     const ctx = deriveExecutionContext(targetDir, {
-        agent: parseFlag(args, '--agent') ?? (process.env.MONOLITH_AGENT?.trim() || current?.owner?.agent || 'cli'),
+        agent: parseFlag(args, '--agent') ?? hostIdentityFromEnv().agent ?? current?.owner?.agent ?? 'cli',
         source: 'cli:handoff',
         sessionId: parseFlag(args, '--session') ?? envSessionId(),
     });

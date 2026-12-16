@@ -28,5 +28,10 @@ export interface Classification {
 export declare function classifyBashCommand(command: string): Classification;
 /** True when `target` (resolved against `cwd`) lies inside `worktree`. Symlinks of existing ancestors are resolved. */
 export declare function isInsideWorktree(target: string, cwd: string, worktree: string): boolean;
+/**
+ * Paths named by an OpenAI Codex `apply_patch` envelope (`*** Add File:`, `*** Update File:`, `*** Delete File:`,
+ * `*** Move to:`). Null when the text is not a recognisable patch or names no path (the caller then stays conservative).
+ */
+export declare function applyPatchPaths(patch: string): string[] | null;
 export declare function classifyToolUse(toolName: string | undefined, toolInput: unknown, cwd: string, worktree: string): Classification;
 //# sourceMappingURL=classify.d.ts.map

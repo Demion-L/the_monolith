@@ -182,7 +182,8 @@ All commands: [CLI reference](./docs/reference/cli.md).
 | Agent | Status |
 |---|---|
 | Claude Code | supported ([integration guide](./docs/guides/claude-code.md)) |
-| Others (including Codex) | **not supported**; the core is host-agnostic but no adapter exists |
+| OpenAI Codex | **in the repository, not yet in a published package** ([Codex guide](./docs/guides/codex.md), verified with Codex 0.167.2) |
+| Others | **not supported**; see [Supported agents](./docs/reference/supported-agents.md) for a researched capability matrix |
 
 ### What needs extra setup
 
@@ -352,7 +353,7 @@ release; the API and CLI are experimental and may change without notice. Docs li
 | Managed Execution, Stop/PreCompact hooks, async rewake | in the package, **opt-in** |
 | Agent Transport MCP server, Observer tools, TODO tools, campaign finalization | in the package, **experimental** |
 | Durable State and the Coordinatorium (`monolith durable`, `monolith mission`) | experimental |
-| Supported agent adapter | Claude Code only; the core is host-agnostic. There is no Codex adapter |
+| Supported agent adapter | Claude Code; a Codex adapter is in the repository but not in the published package yet; the core is host-agnostic |
 
 **Limits to keep in mind:**
 

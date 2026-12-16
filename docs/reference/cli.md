@@ -30,7 +30,7 @@ monolith durable    # Durable State: list|show|assess|packet|verify|retention (i
 monolith governance # read-only governance integrity check: governance check [--json] [--strict] (implemented; see below)
 monolith handover   # read-only autonomous-development handover: handover check [--json] [--strict] (implemented; see below)
 monolith evidence   # verification evidence: run|report|list (implemented; see below)
-monolith hook       # opt-in Claude Code hooks: session-start|stop|pre-compact|print-config (implemented; see below)
+monolith hook       # host hooks (Claude Code; Codex via --host codex): session-start|session-end|stop|pre-compact|pre-tool-use|print-config|install (implemented; see below; Codex: docs/guides/codex.md)
 monolith transport  # Shared Agent Transport and MCP server: init|info|publish|get|list|inbox|watch|approve|claim|heartbeat|report|reports|review|feedback|accept|cancel|serve (experimental; see shared-agent-transport.md)
 monolith ui         # Mission Control, read-only web dashboard [--port N] (implemented); first stdout line: `MONOLITH Mission Control: <url>`
 monolith ui dev     # Mission Control with Vite hot reload [--port N] (implemented, source checkout only)
@@ -693,7 +693,15 @@ monolith hook print-config    # prints an opt-in settings snippet; writes nothin
 monolith hook print-config --managed   # + fail-closed PreToolUse hook for Managed Execution
 monolith hook pre-tool-use    # PreToolUse (Managed Execution only; no-op in unmanaged projects)
 monolith hook status          # honest report: execution mode + whether the hook is installed (exit 2 if unconfirmed)
+monolith hook session-end     # SessionEnd: marks this session's Missions as released (managed projects only)
+monolith hook <event> --host codex       # every hook event accepts --host claude-code (default) | codex
+monolith hook install --host codex [--managed [--require-managed]]   # creates .codex/hooks.json and .codex/config.toml ONLY if absent; never modifies anything
+monolith hook print-config --host codex [--managed [--require-managed]]   # Codex hooks.json snippet; writes nothing
+monolith hook print-config --host codex --sandbox     # [sandbox_workspace_write] block so Codex can write Mission state under .git/monolith
+monolith hook print-config --mcp [--read-only]        # [mcp_servers.monolith] block for the existing Transport server
 ```
+
+Codex setup, trust, limits and troubleshooting: [Codex guide](../guides/codex.md).
 
 Managed Execution (`"execution": {"mode": "managed"}`), Mission enrollment, ownership, handoff and their limits are
 described in [Managed Execution](./managed-execution.md). In an unmanaged project nothing in this section writes anything.

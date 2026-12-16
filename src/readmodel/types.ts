@@ -489,6 +489,8 @@ export interface HistoryMissionOwnerView {
   branch: string | null;
   source: string;
   enrolledAt: string;
+  /** Additive. Earlier owners (handoffs, and an agent continuing after the previous agent's session ended), oldest first; omitted when none. */
+  previous?: Array<{ agent: string; worktree: string; sessionId: string | null; releasedAt: string; reason: string }>;
 }
 
 export type HistoryEventKind = 'mission_started' | 'checkpoint' | 'mission_finished';

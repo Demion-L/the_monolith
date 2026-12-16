@@ -140,3 +140,23 @@ describe('readDashboardModel — history section', () => {
     expect(m.history!.sources[0].status).toBe('corrupt');
   });
 });
+
+describe('buildDevelopmentHistory: multi-agent owner history', () => {
+  it('exposes the agent of the current owner and the earlier owners of a mission continued by another agent', () => {
+    const m = {
+      ...mis(1, 'in_progress'),
+      owner: {
+        agent: 'codex', worktree: '/w/p', source: 'hook:PreToolUse', enrolledAt: ts(2), sessionId: 'cx1',
+        previous: [{ agent: 'claude-code', worktree: '/w/p', sessionId: 'cl1', releasedAt: ts(2), reason: 'session ended; continued by agent codex' }],
+      },
+    };
+    const h = buildDevelopmentHistory(state({ missions: { [m.id]: m } }));
+    expect(h.missions[0].owner).toMatchObject({ agent: 'codex', sessionId: 'cx1', previous: [{ agent: 'claude-code', sessionId: 'cl1', reason: 'session ended; continued by agent codex' }] });
+  });
+  it('omits `previous` when there is none (additive field)', () => {
+    const m = { ...mis(1, 'in_progress'), owner: { agent: 'codex', worktree: '/w/p', source: 'hook:PreToolUse', enrolledAt: ts(1) } };
+    const h = buildDevelopmentHistory(state({ missions: { [m.id]: m } }));
+    expect(h.missions[0].owner).not.toHaveProperty('previous');
+  });
+});
+

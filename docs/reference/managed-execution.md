@@ -37,7 +37,8 @@ agent or a host does. Enforcement exists only where a host routes an action thro
 | `onEnrollmentFailure: "allow"` | **not enforced**: the write proceeds with a visible "NOT tracked" warning | warning only |
 | `monolith.config.json` unreadable or `execution` invalid | **not enforced**: mode is unknowable; the hook warns and lets the write through | warning only |
 | mode `off`, or no `execution` key (**the default**) | **not enforced**: nothing enrols; `handover check` does not evaluate untracked implementation (`untrackedImplementation: null`) | agent instructions only (`AGENTS.md`, `CLAUDE.md`) |
-| host without a MONOLITH adapter (anything but Claude Code today), MCP tools, programs an agent starts, a user in a terminal | **not enforced** | none |
+| `managed` and the PreToolUse hook in **Codex** (`.codex/hooks.json`, `monolith hook install --host codex --managed`) **and trusted by the owner in `/hooks`** | **enforced** for `Bash` and `apply_patch` the host routes through the hook (verified on a real Codex); MONOLITH cannot verify the owner's trust, so `hook status` says "found", never "enforced" | Core + hook |
+| host without a MONOLITH adapter (anything but Claude Code and Codex today), MCP tools, programs an agent starts, a user in a terminal | **not enforced** | none |
 
 Reading, discussion and exploration create no Mission in any row. These rows are pinned by `src/hooks/enforcement-boundary.test.ts`,
 which runs the exact command `monolith hook print-config --managed` generates, in a real shell.

@@ -114,3 +114,18 @@ describe('DTO validation', () => {
     expect(isDashboardReadModel({ ...base, history: broken })).toBe(false);
   });
 });
+
+describe('HistoryPanel: multi-agent identity', () => {
+  it('shows the current agent and the previous owners of a continued mission', () => {
+    const m = { ...mission(1, 'in_progress', false), owner: { agent: 'codex', worktree: '/w/proj', sessionId: 'cx1', branch: 'main', source: 'hook:PreToolUse', enrolledAt: '2026-02-01T10:00:00.000Z', previous: [{ agent: 'claude-code', worktree: '/w/proj', sessionId: 'cl1', releasedAt: '2026-02-01T10:00:00.000Z', reason: 'session ended; continued by agent codex' }] } };
+    const w = mount(HistoryPanel, { props: { history: history({ missions: [m] as never, totalMissions: 1, counts: { in_progress: 1, completed: 0, failed: 0, cancelled: 0 } }) } });
+    expect(w.get('[data-testid="history-owner"]').text()).toContain('codex');
+    expect(w.get('[data-testid="history-previous-owners"]').text()).toContain('claude-code');
+  });
+  it('shows no previous-owner line for a mission that was never handed over', () => {
+    const m = { ...mission(1, 'in_progress', false), owner: { agent: 'codex', worktree: '/w/proj', sessionId: null, branch: null, source: 'cli', enrolledAt: '2026-02-01T10:00:00.000Z' } };
+    const w = mount(HistoryPanel, { props: { history: history({ missions: [m] as never, totalMissions: 1, counts: { in_progress: 1, completed: 0, failed: 0, cancelled: 0 } }) } });
+    expect(w.find('[data-testid="history-previous-owners"]').exists()).toBe(false);
+  });
+});
+

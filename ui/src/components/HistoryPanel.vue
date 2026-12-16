@@ -122,6 +122,12 @@ const shown = computed(() => {
               <code class="hist-chip">{{ m.owner.worktree.split('/').filter(Boolean).pop() }}</code>
               <template v-if="m.owner.branch"><span class="hist-meta-sep" aria-hidden="true">·</span><span class="hist-meta-k">Branch</span><code class="hist-chip">{{ m.owner.branch }}</code></template>
             </p>
+            <p v-if="m.owner && m.owner.previous && m.owner.previous.length" class="hist-meta" data-testid="history-previous-owners">
+              <span class="hist-meta-k">Previous owners</span>
+              <template v-for="(p, i) in m.owner.previous" :key="i">
+                <span class="hist-chip hist-chip-plain" :title="`${p.reason} (released ${p.releasedAt}; worktree ${p.worktree})`">{{ p.agent }}</span>
+              </template>
+            </p>
 
             <h4 class="hist-section">Timeline</h4>
             <ol class="hist-timeline" data-testid="history-timeline">

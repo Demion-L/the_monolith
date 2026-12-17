@@ -7,14 +7,20 @@
  */
 import { readProjectFile } from '../root/index.js';
 import { readExecutionConfig } from '../coordinatorium/execution-config.js';
-const SETTINGS_FILES = ['.claude/settings.json', '.claude/settings.local.json', '.codex/hooks.json'];
+const SETTINGS_FILES = ['.claude/settings.json', '.claude/settings.local.json', '.codex/hooks.json', '.qwen/settings.json', '.kiro/hooks/monolith.json'];
+const KIRO_HOOKS_FILE = '.kiro/hooks/monolith.json';
 /** Codex runs a project hook only after the owner reviewed it in `/hooks`; that approval lives in the user's config and is NOT checked here. */
 const CODEX_HOOKS_FILE = '.codex/hooks.json';
 const HOOK_MARK = 'monolith hook pre-tool-use';
 const REQUIRE_MARK = 'monolith hook pre-tool-use --require-managed';
 function settingsHasHook(text, mark = HOOK_MARK) {
     try {
-        const parsed = JSON.parse(text);
+        const raw = JSON.parse(text);
+        // Kiro standalone hook file: { version, hooks: [ { trigger: "PreToolUse", action: { command } } ] }
+        if (typeof raw === 'object' && raw !== null && Array.isArray(raw.hooks)) {
+            return (raw.hooks).some((h) => h?.trigger === 'PreToolUse' && typeof h.action?.command === 'string' && h.action.command.includes(mark));
+        }
+        const parsed = raw;
         const groups = parsed.hooks?.PreToolUse;
         if (!Array.isArray(groups))
             return false;
@@ -37,11 +43,11 @@ export function findPreToolUseHook(projectRoot) {
         if (has === null)
             unreadable = true;
         else if (has)
-            return { installation: 'found', where: rel, note: rel === CODEX_HOOKS_FILE ? `PreToolUse hook found in ${rel} (Codex runs it only after the owner approved it in /hooks and trusted the project; that approval is not verified here)` : `PreToolUse hook found in ${rel}` };
+            return { installation: 'found', where: rel, note: rel === KIRO_HOOKS_FILE ? `PreToolUse hook found in ${rel} (EXPERIMENTAL: Kiro CLI V3 behaviour was not verified against a real agent; the workspace must be trusted)` : rel === '.qwen/settings.json' ? `PreToolUse hook found in ${rel} (EXPERIMENTAL: Qwen Code behaviour was not verified against a real agent; it runs project hooks only after approval)` : rel === CODEX_HOOKS_FILE ? `PreToolUse hook found in ${rel} (Codex runs it only after the owner approved it in /hooks and trusted the project; that approval is not verified here)` : `PreToolUse hook found in ${rel}` };
     }
     return unreadable
         ? { installation: 'unreadable', where: null, note: 'a project Claude Code settings file could not be read; the hook cannot be confirmed' }
-        : { installation: 'not-found', where: null, note: 'no PreToolUse hook found in .claude/settings.json, .claude/settings.local.json or .codex/hooks.json (user-level settings are not inspected)' };
+        : { installation: 'not-found', where: null, note: 'no PreToolUse hook found in .claude/settings.json, .claude/settings.local.json or .codex/hooks.json, .qwen/settings.json, .kiro/hooks/monolith.json (user-level settings are not inspected)' };
 }
 function projectRequiresManaged(projectRoot) {
     for (const rel of SETTINGS_FILES) {
@@ -74,5 +80,5 @@ function buildBase(projectRoot, config) {
     if (hook.installation === 'found') {
         return { config, hook, enforcement: 'configured-hook-found', summary: `Managed Execution: configured (on enrolment failure: ${config.onEnrollmentFailure}); ${hook.note}. Covers only the file tools and Bash calls the host routes through the hook.` };
     }
-    return { config, hook, enforcement: 'configured-hook-not-found', summary: `Managed Execution is configured but ENFORCEMENT IS NOT CONFIRMED: ${hook.note}. Without the hook nothing enrols or blocks anything. Generate it with \`monolith hook print-config --managed\` (Claude Code) or \`monolith hook install --host codex --managed\` (Codex).` };
+    return { config, hook, enforcement: 'configured-hook-not-found', summary: `Managed Execution is configured but ENFORCEMENT IS NOT CONFIRMED: ${hook.note}. Without the hook nothing enrols or blocks anything. Generate it with \`monolith hook print-config --managed\` (Claude Code) \`monolith hook install --host codex --managed\` (Codex), or \`monolith hook install --host qwen-code|kiro --managed\` (experimental).` };
 }

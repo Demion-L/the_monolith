@@ -694,8 +694,9 @@ monolith hook print-config --managed   # + fail-closed PreToolUse hook for Manag
 monolith hook pre-tool-use    # PreToolUse (Managed Execution only; no-op in unmanaged projects)
 monolith hook status          # honest report: execution mode + whether the hook is installed (exit 2 if unconfirmed)
 monolith hook session-end     # SessionEnd: marks this session's Missions as released (managed projects only)
-monolith hook <event> --host codex       # every hook event accepts --host claude-code (default) | codex
+monolith hook <event> --host codex       # every hook event accepts --host claude-code (default) | codex | qwen-code | kiro (the last two are EXPERIMENTAL, source-only)
 monolith hook install --host codex [--managed [--require-managed]]   # creates .codex/hooks.json and .codex/config.toml ONLY if absent; never modifies anything
+monolith hook install --host qwen-code|kiro [--managed [--require-managed]]   # creates .qwen/settings.json / .kiro/hooks/monolith.json ONLY if absent (experimental)
 monolith hook print-config --host codex [--managed [--require-managed]]   # Codex hooks.json snippet; writes nothing
 monolith hook print-config --host codex --sandbox     # [sandbox_workspace_write] block so Codex can write Mission state under .git/monolith
 monolith hook print-config --mcp [--read-only]        # [mcp_servers.monolith] block for the existing Transport server

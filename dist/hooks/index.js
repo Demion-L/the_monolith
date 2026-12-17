@@ -45,10 +45,11 @@ import { readExecutionConfig } from '../coordinatorium/execution-config.js';
 import { listMissions } from '../coordinatorium/mission.js';
 import { classifyToolUse } from './classify.js';
 import { buildExecutionStatus } from './execution-status.js';
+import { KIRO_NOTE, QWEN_NOTE, kiroHooksSnippet, normalizeToolCall, qwenHooksSnippet, renderForHost, runHostInstall } from './hosts.js';
 import { CODEX_TRUST_NOTE, codexHooksSnippet, codexMcpSnippet, codexSandboxSnippet, runHookInstall } from './codex.js';
-export const HOOK_USAGE = 'Usage: monolith hook session-start | session-end | stop | pre-compact | pre-tool-use | wait-inbox | status | print-config [--managed [--require-managed]] [--wake] | install --host codex [--managed [--require-managed]]  (hook events accept --host claude-code|codex; print-config --mcp [--read-only] | --sandbox --host codex print Codex config blocks)';
+export const HOOK_USAGE = 'Usage: monolith hook session-start | session-end | stop | pre-compact | pre-tool-use | wait-inbox | status | print-config [--managed [--require-managed]] [--wake] | install --host codex|qwen-code|kiro [--managed [--require-managed]]  (hook events accept --host claude-code|codex|qwen-code|kiro; qwen-code and kiro are EXPERIMENTAL; print-config --mcp [--read-only] | --sandbox --host codex print Codex config blocks)';
 export const HOST_AGENT = 'claude-code';
-export const HOOK_HOSTS = ['claude-code', 'codex'];
+export const HOOK_HOSTS = ['claude-code', 'codex', 'qwen-code', 'kiro'];
 /** `--host <name>` of a hook command; Claude Code when absent. An unknown name is an error, never silently another host. */
 export function hostOfArgs(args) {
     const i = args.indexOf('--host');
@@ -175,7 +176,8 @@ export async function handlePreToolUse(input, cwd = process.cwd(), opts = {}) {
     const root = resolveWorktreeRoot(dir);
     const cfg = readExecutionConfig(root);
     if (opts.requireManaged === true && cfg.mode !== 'managed') {
-        const cls = classifyToolUse(input.tool_name, input.tool_input, dir, root);
+        const n = normalizeToolCall(opts.host ?? HOST_AGENT, input.tool_name, input.tool_input);
+        const cls = classifyToolUse(n.name, n.input, dir, root);
         if (cls.action !== 'implementation')
             return null;
         const exists = readConfigFile(root).status !== 'absent';
@@ -188,7 +190,8 @@ export async function handlePreToolUse(input, cwd = process.cwd(), opts = {}) {
     if (cfg.mode !== 'managed')
         return null;
     const configNote = cfg.status !== 'ok' ? `MONOLITH: monolith.config.json has a problem (${one(cfg.detail ?? '')}); Managed Execution stays enforced with onEnrollmentFailure "deny". Fix monolith.config.json.` : null;
-    const cls = classifyToolUse(input.tool_name, input.tool_input, dir, root);
+    const n = normalizeToolCall(opts.host ?? HOST_AGENT, input.tool_name, input.tool_input);
+    const cls = classifyToolUse(n.name, n.input, dir, root);
     if (cls.action !== 'implementation')
         return null;
     const stop = 'Tell the owner; do not work around this check.';
@@ -367,7 +370,14 @@ export async function runHookCommand(args, cwd = process.cwd()) {
         return 1;
     }
     if (sub === 'install')
-        return runHookInstall(args, cwd, host);
+        return host === 'qwen-code' || host === 'kiro' ? runHostInstall(args, cwd, host) : runHookInstall(args, cwd, host);
+    if (sub === 'print-config' && (host === 'qwen-code' || host === 'kiro')) {
+        const m = args.includes('--managed');
+        const r = m && args.includes(REQUIRE_MANAGED_FLAG);
+        console.log(host === 'kiro' ? kiroHooksSnippet(m, r) : qwenHooksSnippet(m, r));
+        console.error((host === 'kiro' ? KIRO_NOTE : QWEN_NOTE) + (m ? ' Also set "execution": { "mode": "managed" } in monolith.config.json.' : ''));
+        return 0;
+    }
     if (sub === 'print-config' && args.includes('--mcp')) {
         console.log(codexMcpSnippet(args.includes('--read-only')));
         return 0;
@@ -417,15 +427,23 @@ export async function runHookCommand(args, cwd = process.cwd()) {
         if (sub === 'pre-tool-use') {
             try {
                 const out = await handlePreToolUse(input, cwd, { requireManaged: args.includes(REQUIRE_MANAGED_FLAG), host });
-                if (out !== null)
-                    console.log(JSON.stringify(out));
+                const r = renderForHost(host, 'pre-tool-use', out);
+                if (r.stdout !== undefined)
+                    console.log(r.stdout);
+                if (r.stderr !== undefined)
+                    console.error(r.stderr);
+                return r.exit;
             }
             catch (err) {
                 // Fail closed for a controlled write in a managed project; never for anything else.
                 const managed = args.includes(REQUIRE_MANAGED_FLAG) || readExecutionConfig(resolveWorktreeRoot(dir)).mode === 'managed';
-                console.log(JSON.stringify(managed ? deny(`MONOLITH Managed Execution: the hook failed (${one(err instanceof Error ? err.message : String(err))}); this call was blocked. Tell the owner; do not work around this check.`) : { systemMessage: 'MONOLITH hook failed safely; no action taken.' }));
+                const r = renderForHost(host, 'pre-tool-use', managed ? deny(`MONOLITH Managed Execution: the hook failed (${one(err instanceof Error ? err.message : String(err))}); this call was blocked. Tell the owner; do not work around this check.`) : { systemMessage: 'MONOLITH hook failed safely; no action taken.' });
+                if (r.stdout !== undefined)
+                    console.log(r.stdout);
+                if (r.stderr !== undefined)
+                    console.error(r.stderr);
+                return r.exit;
             }
-            return 0;
         }
         const root = resolveWorktreeRoot(dir);
         if (sub === 'pre-compact') {
@@ -458,7 +476,9 @@ export async function runHookCommand(args, cwd = process.cwd()) {
                 extra = [];
             }
             extra = [...extra, ...(await buildInboxLines(root)), ...specSessionLines(root)];
-            console.log(JSON.stringify(handleSessionStart(root, extra)));
+            const rs = renderForHost(host, 'session-start', handleSessionStart(root, extra));
+            if (rs.stdout !== undefined)
+                console.log(rs.stdout);
             return 0;
         }
         let managedNote = null;
@@ -479,11 +499,12 @@ export async function runHookCommand(args, cwd = process.cwd()) {
             managedNote = null;
         }
         const out = handleStop(root, input, managedNote);
-        if (out !== null)
-            console.log(JSON.stringify(out));
+        const rt = renderForHost(host, 'stop', out);
+        if (rt.stdout !== undefined)
+            console.log(rt.stdout);
     }
     catch {
-        console.log(JSON.stringify({ systemMessage: 'MONOLITH hook failed safely; no action taken.' }));
+        console.log(host === 'kiro' ? 'MONOLITH hook failed safely; no action taken.' : JSON.stringify({ systemMessage: 'MONOLITH hook failed safely; no action taken.' }));
     }
     return 0;
 }

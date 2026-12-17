@@ -183,6 +183,7 @@ All commands: [CLI reference](./docs/reference/cli.md).
 |---|---|
 | Claude Code | supported ([integration guide](./docs/guides/claude-code.md)) |
 | OpenAI Codex | **in the repository, not yet in a published package** ([Codex guide](./docs/guides/codex.md), verified with Codex 0.167.2) |
+| Qwen Code, Kiro CLI | **experimental, source only, not verified with a real agent** ([Qwen Code](./docs/guides/qwen-code.md), [Kiro](./docs/guides/kiro.md)) |
 | Others | **not supported**; see [Supported agents](./docs/reference/supported-agents.md) for a researched capability matrix |
 
 ### What needs extra setup

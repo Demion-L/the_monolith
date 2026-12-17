@@ -1,0 +1,15 @@
+{
+  "schema": 1,
+  "id": "EVD-0123",
+  "storyId": null,
+  "command": "final beta.6 tarball (sha256 9070a750…a24d) installed in scratch project: --version from / , init --yes, validate, brief, hook install codex/qwen-code, mission+checkpoint, evidence run, governance check; earlier on pre-merge build: beta.5->beta.6 update --apply (user data byte-identical), MCP tools + create_todo/list_todos, finalize campaign plan/apply, ui HTTP 200 — synthetic projects, manual",
+  "result": "pass",
+  "exitCode": null,
+  "provenance": "REPORTED",
+  "source": "monolith evidence report",
+  "recordedAt": "2026-12-17T08:58:05.556Z",
+  "gitHead": "3d36da3e2fdbca585b0f6e1b5df2cc4993e957e8",
+  "dirty": false,
+  "note": "ad-hoc manual runs, not re-runnable; synthetic projects",
+  "durationMs": null
+}

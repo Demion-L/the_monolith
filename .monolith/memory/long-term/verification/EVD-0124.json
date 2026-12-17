@@ -1,0 +1,15 @@
+{
+  "schema": 1,
+  "id": "EVD-0124",
+  "storyId": null,
+  "command": "Codex hook payload checks from the beta.6 tarball (SessionStart, apply_patch enrol, deny of foreign live owner, SessionEnd, resume) with SYNTHETIC payloads; real Codex 0.167.2 not run for beta.6",
+  "result": "pass",
+  "exitCode": null,
+  "provenance": "REPORTED",
+  "source": "monolith evidence report",
+  "recordedAt": "2026-12-17T08:58:06.557Z",
+  "gitHead": "3d36da3e2fdbca585b0f6e1b5df2cc4993e957e8",
+  "dirty": false,
+  "note": "synthetic payloads only",
+  "durationMs": null
+}

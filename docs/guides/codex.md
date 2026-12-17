@@ -1,8 +1,8 @@
 # MONOLITH with OpenAI Codex
 
-> **Availability.** This integration is in the repository and is **not** in a published npm package until the next release.
-> Run `monolith hook` on your installed version: if `install --host codex` is not in the usage line, your package does not have it yet.
-> Verified against **codex-cli 0.167.2**.
+> **Availability.** Included in `@latysh-development/monolith@0.2.0-beta.6` and later (`monolith hook install --host codex`).
+> Exercised against **codex-cli 0.167.2** only. Not equivalent to the Claude Code integration: see "What is and is not guaranteed" below.
+> Evidence levels: real-Codex runs from the Multi-Agent campaign are *reported*; for beta.6 the packaged adapter was re-checked with *synthetic* Codex hook payloads only.
 
 MONOLITH is host-agnostic Core (Missions, Checkpoints, Evidence, ADR, Handover, project memory). Claude Code and Codex are two
 hosts that call the **same** Core. Nothing is duplicated for Codex: one Mission store, one Evidence store, one project memory
@@ -38,10 +38,10 @@ machine-specific: **do not commit it**; run `monolith hook install --host codex`
 
 | Capability | Status | How |
 |---|---|---|
-| Project context at session start | **Automatic (verified, real Codex)** | `SessionStart` hook → `monolith hook session-start --host codex` injects the same recovery packet as for Claude Code |
-| Mission enrolment on the first implementation action | **Automatic when the hook is trusted (verified, real Codex)** | `PreToolUse` on `Bash`, `apply_patch` (`Edit`/`Write`) → Core `enrollMission`; agent name `codex`, session = Codex thread id |
-| Deny of a controlled write without a Mission / with a foreign live owner | **Technically enforced for hook-routed calls (verified, real Codex)** | the hook returns `permissionDecision: "deny"`; `apply_patch` and shell redirections were blocked and no file was created |
-| Mission release when the session ends | **Automatic (verified, real Codex)** | `SessionEnd` hook (Codex allows it 1 s by default, max 3 s; the installed hook asks for 3) |
+| Project context at session start | **Automatic (reported: real Codex, previous campaign)** | `SessionStart` hook → `monolith hook session-start --host codex` injects the same recovery packet as for Claude Code |
+| Mission enrolment on the first implementation action | **Automatic when the hook is trusted (real Codex: reported; beta.6 packaged hook: synthetic payloads)** | `PreToolUse` on `Bash`, `apply_patch` (`Edit`/`Write`) → Core `enrollMission`; agent name `codex`, session = Codex thread id |
+| Deny of a controlled write without a Mission / with a foreign live owner | **Technically enforced for hook-routed calls (reported: real Codex, previous campaign)** | the hook returns `permissionDecision: "deny"`; `apply_patch` and shell redirections were blocked and no file was created |
+| Mission release when the session ends | **Automatic (reported: real Codex, previous campaign)** | `SessionEnd` hook (Codex allows it 1 s by default, max 3 s; the installed hook asks for 3) |
 | Checkpoints, evidence, finish, handoff | **Agent protocol** (CLI) | the agent runs `monolith mission checkpoint`, `monolith evidence run -- <cmd>`, `monolith mission finish`; nothing calls them for the agent. `AGENTS.md` documents the commands and the session context reminds it; in our runs the agent did so when the task asked for it |
 | Context before compaction (`PreCompact`) | **Not installed** | Codex has the event, but the effect of plain stdout there is unverified |
 | Finalization, ADR acceptance, owner approval | **Owner only** | unchanged: `monolith finalize`, approvals stay with the owner |
@@ -82,7 +82,7 @@ Codex connects to the existing `monolith transport serve` endpoint (Streamable H
 ```bash
 monolith transport init
 export MONOLITH_TRANSPORT_TOKEN="$(openssl rand -hex 24)"
-monolith transport serve --port 8787 --read-only        # --read-only removes the TODO write tools server-side
+monolith transport serve --port 8787 --read-only        # --read-only removes ONLY the three TODO tools server-side
 monolith hook print-config --host codex --mcp --read-only >> .codex/config.toml   # or ~/.codex/config.toml
 ```
 
@@ -95,7 +95,11 @@ required = false
 disabled_tools = ["create_todo", "publish_task", "submit_review_feedback", "accept_report"]   # with --read-only
 ```
 
-Verified with a real Codex: the Project Observer tool `get_project_status` returned the active Mission; the hidden tools were
+**`serve --read-only` is not a read-only server.** It removes `create_todo`, `get_todo` and `list_todos` (24 → 21 tools). `publish_task`,
+`submit_review_feedback` and `accept_report` stay callable and write to the durable store (checked on the packaged beta.6). The
+`disabled_tools` line above hides them from Codex only (client-side); it is not server enforcement. Anyone holding the token can still call them.
+
+Reported from a real Codex run (previous campaign): the Project Observer tool `get_project_status` returned the active Mission; the hidden tools were
 not callable. Start `codex` from a shell where `MONOLITH_TRANSPORT_TOKEN` is exported. A missing or wrong token is HTTP 401.
 
 ## Cross-agent continuity
@@ -115,7 +119,7 @@ Assigning worktrees to agents is the operator's job. Two agents driving one work
 
 ## Managed Execution: what is and is not guaranteed
 
-* **Technically enforced (verified on a real Codex):** with a trusted `PreToolUse` hook, `apply_patch` and `Bash` calls are checked; a
+* **Technically enforced (reported from real Codex runs, previous campaign):** with a trusted `PreToolUse` hook, `apply_patch` and `Bash` calls are checked; a
   controlled write is denied when it cannot be enrolled or the Mission is owned by another live session. The hook fails closed
   (missing CLI, crash → exit 2).
 * **Instruction-based only:** everything the agent should do by itself (checkpoint, evidence, finishing, not touching other
@@ -147,6 +151,6 @@ Claude Code's Managed Execution is unchanged.
 
 ## Evidence level of this page
 
-* **Verified with a real Codex 0.167.2** (isolated `CODEX_HOME`, `codex exec`): hooks fire with the Claude-compatible payload; context injection; enrolment as `codex`; deny of `apply_patch` and shell writes; session release on SessionEnd; Mission continuation Claude-payload → Codex and Codex → Claude-payload; independent worktrees; cold start in a new session; sandbox failure and its fix; MCP read tools with bearer env var.
+* **Reported from real Codex 0.167.2 runs (previous campaign, not re-run for beta.6)** (isolated `CODEX_HOME`, `codex exec`): hooks fire with the Claude-compatible payload; context injection; enrolment as `codex`; deny of `apply_patch` and shell writes; session release on SessionEnd; Mission continuation Claude-payload → Codex and Codex → Claude-payload; independent worktrees; cold start in a new session; sandbox failure and its fix; MCP read tools with bearer env var.
 * **Verified only with synthetic Claude Code payloads** (no real Claude Code session was driven for these): the Claude side of both continuity directions.
 * **Not verified:** interactive TUI flows (`/hooks` review itself), Windows/macOS, `PreCompact`, Codex Cloud, a hook installed in `~/.codex`.

@@ -1,6 +1,6 @@
 # Installation and Upgrade Guide
 
-Applies to `@latysh-development/monolith@0.2.0-beta.5` (`beta` dist-tag). MONOLITH is a pre-release and is
+Applies to `@latysh-development/monolith@0.2.0-beta.6` (`beta` dist-tag). MONOLITH is a pre-release and is
 **not** a stable production release.
 
 ## Requirements
@@ -14,7 +14,7 @@ Applies to `@latysh-development/monolith@0.2.0-beta.5` (`beta` dist-tag). MONOLI
 
 ```bash
 npm install -g @latysh-development/monolith@beta     # global CLI
-monolith --version                                    # 0.2.0-beta.5
+monolith --version                                    # 0.2.0-beta.6
 ```
 
 Or as a project dependency (the binary is then `./node_modules/.bin/monolith`, or `npx monolith`):
@@ -43,14 +43,16 @@ monolith update              # preview only; writes nothing
 monolith update --apply      # creates missing MONOLITH-managed files, refreshes managed blocks
 ```
 
-What was verified for `0.2.0-beta.4` → `0.2.0-beta.5` on a scratch project (with a user-edited `AGENTS.md`, a user
-file, an idea, a Mission with a Checkpoint and Evidence): after `update --apply` every user file, the idea, the Mission,
-its Checkpoint and the Evidence were byte-identical; the only changed file was the managed
-`.monolith/skills/finalize-story/SKILL.md` (it carries the campaign-finalization flow). `mission list`, `idea list`,
+What was verified for `0.2.0-beta.5` → `0.2.0-beta.6` (published beta.5 from npm, then the beta.6 tarball) on a scratch project (with a user-edited `AGENTS.md`, a user
+file, an idea, a Mission with a Checkpoint and Evidence): after `update --apply` every user file (including the edited `AGENTS.md`, `CLAUDE.md` and a custom key in
+`monolith.config.json`), the idea, the Mission and its Checkpoint were byte-identical; beta.6 changes no managed template, so
+`update --apply` wrote nothing. `mission list`, `idea list`,
 `brief`, `governance check` and `evidence list` worked unchanged.
 
 Notes:
 
+- Codex is not installed by `update`. To add it to an existing project run `monolith hook install --host codex` (see the [Codex guide](./codex.md)).
+- If `monolith --version` prints an older version after upgrading, another copy is first on your `PATH` (e.g. an old global install while you installed locally). `which -a monolith` shows them; the published tarball always reports the version in its own `package.json`, from any working directory.
 - `monolith update` does **not** install Claude Code hooks. Projects created by Beta 4 or earlier have no
   `.claude/settings.json` from MONOLITH. Add the opt-in hooks yourself — see the
   [Claude Code integration guide](./claude-code.md).

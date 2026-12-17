@@ -1,7 +1,7 @@
 # Claude Code Integration Guide
 
-Claude Code is the **only supported agent integration**. The core is host-agnostic, but there is no Codex or other adapter,
-and nothing here claims support for other agents.
+Claude Code is the most mature host integration. Since `0.2.0-beta.6` OpenAI Codex is also supported through the same Core
+([Codex guide](./codex.md)); the two are not functionally equivalent ([Supported Agents](../reference/supported-agents.md)). No other agent is supported.
 
 ## What `monolith init` installs
 

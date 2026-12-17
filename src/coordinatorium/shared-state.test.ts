@@ -40,6 +40,8 @@ beforeAll(() => {
     stdio: 'pipe',
   });
   cli = join(outDir, 'cli', 'index.js');
+  // The compiled files live outside the package: give them the package.json the version is read from.
+  writeFileSync(join(outDir, 'package.json'), readFileSync(join(REPO, 'package.json')));
 }, 180_000);
 
 afterAll(() => {

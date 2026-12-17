@@ -1,6 +1,6 @@
 {
   "name": "@latysh-development/monolith",
-  "version": "0.2.0-beta.5",
+  "version": "0.2.0-beta.6",
   "description": "MONOLITH: Autonomous Development Governance Framework. Governance, execution tracking, and verifiable evidence for AI-assisted and autonomous software development.",
   "author": "Dmytro Latysh",
   "license": "MIT",
@@ -45,7 +45,8 @@
     "build:ui": "vite build --config ui/vite.config.ts",
     "test:ui": "vitest run --config ui/vitest.config.ts",
     "check:build-integrity": "node scripts/check-build-integrity.mjs",
-    "check:package": "node scripts/validate-package.mjs"
+    "check:package": "node scripts/validate-package.mjs",
+    "check:release-version": "node scripts/check-release-version.mjs"
   },
   "keywords": [
     "monolith",

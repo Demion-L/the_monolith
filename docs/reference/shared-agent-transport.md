@@ -1,7 +1,7 @@
 # Shared Agent Transport (PoC)
 
 Status: **proof of concept, EXPERIMENTAL.** Belongs entirely to MONOLITH Core. No dependency on MONOLITH Enterprise,
-KURAMA or any other project. Live ChatGPT connectivity is **not demonstrated** (see "Live acceptance").
+KURAMA or any other project. Latysh Development's internal infrastructure has demonstrated ChatGPT use (project-state reads, Agent Transport, review feedback, engineering TODO registration); this is **not** a universal, officially supported hosted-assistant integration (see "Live acceptance" for the unverified connector requirements).
 
 ```
 ChatGPT --MCP/HTTP--> Core (Durable State) <--CLI-- Claude Code

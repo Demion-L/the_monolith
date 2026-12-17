@@ -7,7 +7,7 @@ MONOLITH Core is host-agnostic; a *host integration* is a thin boundary that fee
 | Agent | Status | Verified with | Guide |
 |---|---|---|---|
 | Claude Code | **Supported** | real agent (since 0.2.0-beta) | [claude-code.md](../guides/claude-code.md) |
-| OpenAI Codex (CLI) | **Supported in the repository** (not in a published package until the next release) | real `codex-cli 0.167.2` through `codex exec` | [codex.md](../guides/codex.md) |
+| OpenAI Codex (CLI) | **Supported since `0.2.0-beta.6`** (newer and less mature than Claude Code; hooks need the owner's trust) | real `codex-cli 0.167.2` through `codex exec` in the previous campaign (REPORTED, not re-run for beta.6); beta.6 packaged adapter checked with synthetic Codex payloads | [codex.md](../guides/codex.md) |
 | Everything below | **Unsupported** (research only) | official documentation, **not run** | – |
 
 ## What each host gets
@@ -59,4 +59,4 @@ OpenCode: opencode.ai/docs/{instructions,skills,mcp-servers,cli,permissions}, /d
 GitHub Copilot CLI: docs.github.com/en/copilot (custom instructions; hooks-configuration; CLI command reference) ·
 Qwen Code: `users/features/{skills,mcp,headless,hooks}.md`, `users/configuration/settings.md` in github.com/QwenLM/qwen-code ·
 Devin CLI: docs.devin.ai/cli/{extensibility/rules,extensibility/hooks/overview,extensibility/hooks/lifecycle-hooks,reference/commands} ·
-Codex (verified live): learn.chatgpt.com/docs (hooks, agents-md, mcp, build-skills, non-interactive-mode, sandboxing, config-reference) plus the observations recorded in [codex.md](../guides/codex.md).
+Codex (documentation read; behaviour observed live in the previous campaign): learn.chatgpt.com/docs (hooks, agents-md, mcp, build-skills, non-interactive-mode, sandboxing, config-reference) plus the observations recorded in [codex.md](../guides/codex.md).

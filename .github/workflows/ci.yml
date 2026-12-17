@@ -89,3 +89,6 @@ jobs:
 
       - name: Package validation (npm pack --dry-run manifest)
         run: pnpm run check:package
+
+      - name: Release version consistency (packed tarball CLI/runtime vs package.json)
+        run: pnpm run check:release-version

@@ -12,6 +12,7 @@
 <p align="center">
   <a href="./LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue.svg" alt="License: MIT"></a>
   <a href="./package.json"><img src="https://img.shields.io/badge/node-%3E%3D20-339933.svg" alt="Node.js >= 20"></a>
+  <a href="https://www.npmjs.com/package/@latysh-development/monolith"><img src="https://img.shields.io/npm/v/@latysh-development/monolith/beta?label=npm%20%40beta" alt="npm version (beta dist-tag)"></a>
   <img src="https://img.shields.io/badge/status-beta-yellow.svg" alt="Status: beta">
   <a href="https://hub.xerj.org/contributors/Demion-L"><img src="https://hub.xerj.org/contributors/Demion-L/badge.svg" alt="XERJ Corpus Hub contributor"></a>
 </p>
@@ -29,9 +30,11 @@ how work progressed and what remains unfinished.
 
 MONOLITH does **not** write code. It is not an AI coding agent, an IDE, a
 replacement for Git or a general agent orchestrator. It is a governance layer
-that sits next to the coding agent you already use. Today the one supported
-agent integration is [Claude Code](https://claude.com/claude-code); the core is
-host-agnostic.
+that sits next to the coding agent you already use. MONOLITH supports
+[Claude Code](https://claude.com/claude-code) and OpenAI Codex through a shared
+governance framework and persistent project infrastructure (one Core, one
+Mission store, one project memory). The two integrations are **not** equivalent:
+see [Supported Agents](./docs/reference/supported-agents.md).
 
 **AI can write your code. MONOLITH helps you stay in control.**
 
@@ -99,7 +102,7 @@ supported host routes through its hook.
 ## Core Capabilities
 
 Capabilities are listed by what they are for. Everything below ships in the npm
-package `@latysh-development/monolith@0.2.0-beta.5`. Items marked *(opt-in)* need extra
+package `@latysh-development/monolith@0.2.0-beta.6`. Items marked *(opt-in)* need extra
 setup; see [Status & Limitations](#status--limitations).
 
 ### Development Governance
@@ -122,10 +125,10 @@ setup; see [Status & Limitations](#status--limitations).
 
 - **Agent Transport MCP server** — `monolith transport serve` exposes an MCP endpoint on `127.0.0.1` (bearer token required) for exchanging tasks and reports between a planning assistant and Claude Code through Durable State. Approval, claim and report stay on the local CLI.
 - **Project Observer / Self-Inspection tools** — read-only MCP tools for project status, Missions, Stories, ADRs, Evidence, blockers and Git state.
-- **TODO management** — `create_todo` / `get_todo` / `list_todos` over MCP, proposal-only; `serve --read-only` disables writes.
+- **TODO management** — `create_todo` / `get_todo` / `list_todos` over MCP, proposal-only; `serve --read-only` disables the TODO tools only (Agent Transport writes remain).
 - **Safe communication bridge** — `monolith transport inbox|watch` and an opt-in async-rewake hook deliver approved tasks and review feedback to Claude Code without ever typing into a terminal. Delivery is not authorization.
 
-Live use from a hosted assistant such as ChatGPT has **not** been demonstrated. Setup: [MCP setup guide](./docs/guides/mcp-setup.md).
+Latysh Development's own internal infrastructure has used this server from ChatGPT for project-state reads, Agent Transport, review feedback and registering engineering TODOs. That is a demonstration, **not** a universal, officially supported hosted-assistant integration (no OAuth; static bearer token; you provide any HTTPS exposure). `serve --read-only` removes only the three TODO tools; `publish_task`, `submit_review_feedback` and `accept_report` stay available and still write to the durable store. Setup: [MCP setup guide](./docs/guides/mcp-setup.md).
 
 ### Execution Visibility
 
@@ -155,11 +158,11 @@ Requires Node.js >= 20. Install the current pre-release from the `beta` dist-tag
 
 ```bash
 npm install -g @latysh-development/monolith@beta
-monolith --version      # 0.2.0-beta.5
+monolith --version      # 0.2.0-beta.6
 ```
 
 No build from source is needed: the package ships the CLI, the Mission Control UI and the project templates. The `latest`
-dist-tag still points to an old alpha, so always use `@beta`. Release notes: [`0.2.0-beta.5`](./docs/release/0.2.0-beta.5.md).
+dist-tag still points to an old alpha, so always use `@beta`. Release notes: [`0.2.0-beta.6`](./docs/release/0.2.0-beta.6.md).
 Guides: [installation and upgrade](./docs/guides/installation-and-upgrade.md) · [quick start](./docs/guides/quick-start.md).
 
 Then, in a project directory:
@@ -182,7 +185,7 @@ All commands: [CLI reference](./docs/reference/cli.md).
 | Agent | Status |
 |---|---|
 | Claude Code | supported ([integration guide](./docs/guides/claude-code.md)) |
-| OpenAI Codex | **in the repository, not yet in a published package** ([Codex guide](./docs/guides/codex.md), verified with Codex 0.167.2) |
+| OpenAI Codex | supported since `0.2.0-beta.6`, **new and less mature than Claude Code**: `monolith hook install --host codex`; hooks work only after you trust them in Codex ([Codex guide](./docs/guides/codex.md); exercised with Codex 0.167.2 — reported, not re-run for this release) |
 | Others | **not supported**; see [Supported agents](./docs/reference/supported-agents.md) for a researched capability matrix |
 
 ### What needs extra setup
@@ -343,7 +346,7 @@ listing — not an official partnership, endorsement or certification.
 
 ## Status & Limitations
 
-**Pre-release.** The current version is `0.2.0-beta.5` (`beta` dist-tag; earlier betas `0.2.0-beta.2` and `0.2.0-beta.4` are also on npm;
+**Pre-release.** The current version is `0.2.0-beta.6` (`beta` dist-tag; earlier betas `0.2.0-beta.2`, `0.2.0-beta.4` and `0.2.0-beta.5` are also on npm;
 `0.2.0-beta.3` was tagged in Git but never published; the previous alpha is `0.1.0-alpha.4`). This is not a stable production
 release; the API and CLI are experimental and may change without notice. Docs live in this repository (`docs/`) and are not part of the npm package.
 
@@ -353,7 +356,7 @@ release; the API and CLI are experimental and may change without notice. Docs li
 | Managed Execution, Stop/PreCompact hooks, async rewake | in the package, **opt-in** |
 | Agent Transport MCP server, Observer tools, TODO tools, campaign finalization | in the package, **experimental** |
 | Durable State and the Coordinatorium (`monolith durable`, `monolith mission`) | experimental |
-| Supported agent adapter | Claude Code; a Codex adapter is in the repository but not in the published package yet; the core is host-agnostic |
+| Supported agent adapters | Claude Code (mature) and OpenAI Codex (new in beta.6; tested with codex-cli 0.167.2, hooks need owner trust). The Core is host-agnostic. The two are **not** functionally equivalent: see [Supported Agents](./docs/reference/supported-agents.md) |
 
 **Limits to keep in mind:**
 
@@ -364,7 +367,7 @@ release; the API and CLI are experimental and may change without notice. Docs li
 - Not implemented: a write-enabled UI, authentication for Mission Control, `monolith context <topic>`, `monolith status`, `monolith dry-run`, a generic enforcement gate engine and integrity validators (type declarations only), and protocol drift detection. Managed Execution is a host-hook adapter, not that gate engine.
 
 See [Security & Limitations](./docs/reference/security-and-limitations.md) and the
-[Beta 5 known limitations](./docs/release/0.2.0-beta.5.md#known-limitations).
+[Beta 6 known limitations](./docs/release/0.2.0-beta.6.md#known-limitations).
 `AGENTS.md` is the authoritative status record.
 
 ## License

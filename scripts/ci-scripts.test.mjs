@@ -94,3 +94,14 @@ describe('Package Validation', () => {
     expect(out.join()).toContain('private key');
   });
 });
+
+import { compareVersions } from './check-release-version.mjs';
+
+describe('Release Version Gate (IDEA-011)', () => {
+  const ok = { source: '1.0.0-beta.6', tarball: '1.0.0-beta.6', cli: '1.0.0-beta.6', runtime: '1.0.0-beta.6' };
+  it('passes when everything agrees', () => expect(compareVersions({ ...ok, tag: 'v1.0.0-beta.6' })).toEqual([]));
+  it('flags a stale CLI version', () => expect(compareVersions({ ...ok, cli: '1.0.0-beta.4' })).toHaveLength(1));
+  it('flags a stale runtime constant and a wrong tag', () => {
+    expect(compareVersions({ ...ok, runtime: '0.0.1', tag: 'v1.0.0-beta.5' })).toHaveLength(2);
+  });
+});

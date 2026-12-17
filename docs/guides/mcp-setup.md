@@ -1,15 +1,16 @@
 # MCP Setup Guide (Agent Transport, Project Observer, TODO)
 
 `monolith transport serve` starts one MCP server (JSON-RPC over HTTP, `POST /mcp`) on **127.0.0.1 only**. It is
-**experimental**. Live connectivity from a hosted assistant (e.g. ChatGPT) has **not** been demonstrated; the
-verified path is a local client.
+**experimental**. Latysh Development's internal infrastructure has used it from ChatGPT (project-state reads, Agent Transport,
+review feedback, registering engineering TODOs). That is a demonstration, **not** a universal, officially supported hosted-assistant
+integration: there is no OAuth and exposing the loopback port over HTTPS is your own decision. The verified path in this guide is a local client.
 
 ## Start
 
 ```bash
 monolith transport init                                    # once per project: creates the durable store
 export MONOLITH_TRANSPORT_TOKEN="$(openssl rand -hex 24)"  # >= 24 characters; if unset a random token is printed once
-monolith transport serve --port 8787                       # add --read-only to disable TODO writes
+monolith transport serve --port 8787                       # --read-only removes the TODO tools only (see below)
 ```
 
 Authentication: a static bearer token on **every** request (`Authorization: Bearer <token>`); a request without it gets
@@ -41,7 +42,11 @@ A missing or wrong token returns HTTP 401. `--read-only` removes the three TODO 
 | TODO management | `create_todo`, `get_todo`, `list_todos` | `create_todo` writes a proposal record to the idea store; disabled by `--read-only` |
 | Agent Transport | `publish_task`, `get_task`, `list_tasks`, `get_report`, `get_report_history`, `get_review_state`, `submit_review_feedback`, `accept_report` | write to the durable store; approval/claim/report stay on the local CLI |
 
-`create_todo` requires `title`, `description`, `operationId` (idempotency key) and a `todoType` of
+**`--read-only` does not make the server read-only.** `publish_task`, `submit_review_feedback` and `accept_report` remain available and
+still write to the durable store; only the TODO tools are removed. Run without exposing the token if you need no writes at all.
+
+`create_todo` requires `title`, `description`, `operationId` (idempotency key), a `priority` of
+`critical | high | medium | low | deferred` and a `todoType` of
 `bug | feature | tech-debt | docs | test | security | chore`. A TODO is a **proposal**, never an instruction or an owner decision.
 
 ## Safe agent communication (Claude Code side)

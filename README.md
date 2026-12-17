@@ -186,6 +186,7 @@ All commands: [CLI reference](./docs/reference/cli.md).
 |---|---|
 | Claude Code | supported ([integration guide](./docs/guides/claude-code.md)) |
 | OpenAI Codex | supported since `0.2.0-beta.6`, **new and less mature than Claude Code**: `monolith hook install --host codex`; hooks work only after you trust them in Codex ([Codex guide](./docs/guides/codex.md); exercised with Codex 0.167.2 — reported, not re-run for this release) |
+| Qwen Code, Kiro CLI | **experimental**, in the package since `0.2.0-beta.6`, verified only with synthetic payloads — **not verified with a real agent** ([Qwen Code](./docs/guides/qwen-code.md), [Kiro](./docs/guides/kiro.md)) |
 | Others | **not supported**; see [Supported agents](./docs/reference/supported-agents.md) for a researched capability matrix |
 
 ### What needs extra setup

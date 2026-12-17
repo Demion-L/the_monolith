@@ -16,7 +16,7 @@ Read this file first on every session start. Do not start any task before comple
 
 **Package:** `@latysh-development/monolith`  
 **Version:** `0.2.0-beta.6` (pre-release, `beta` dist-tag; `0.2.0-beta.2`, `0.2.0-beta.4` and `0.2.0-beta.5` are the earlier published betas; `0.2.0-beta.3` was tagged but never published)  
-**Supported agent integrations:** Claude Code (more mature) and OpenAI Codex CLI (new in beta.6, less mature, not functionally equivalent; hooks need owner trust). No other agent is supported.  
+**Agent integrations:** Claude Code (more mature) and OpenAI Codex CLI (new in beta.6, less mature, not functionally equivalent; hooks need owner trust); Qwen Code and Kiro CLI (experimental, synthetic tests only, no real-agent verification; shipped in the package from beta.6). See `docs/reference/supported-agents.md`.  
 **Language:** TypeScript (strict, ESM)  
 **Runtime:** Node.js >= 20  
 **Package Manager:** pnpm  

@@ -8,7 +8,9 @@ MONOLITH Core is host-agnostic; a *host integration* is a thin boundary that fee
 |---|---|---|---|
 | Claude Code | **Supported** | real agent (since 0.2.0-beta) | [claude-code.md](../guides/claude-code.md) |
 | OpenAI Codex (CLI) | **Supported since `0.2.0-beta.6`** (newer and less mature than Claude Code; hooks need the owner's trust) | real `codex-cli 0.167.2` through `codex exec` in the previous campaign (REPORTED, not re-run for beta.6); beta.6 packaged adapter checked with synthetic Codex payloads | [codex.md](../guides/codex.md) |
-| Everything below | **Unsupported** (research only) | official documentation, **not run** | – |
+| Qwen Code | **Experimental** (in the package since `0.2.0-beta.6`) | synthetic payloads and the built CLI; **no real agent** (not installed) | [qwen-code.md](../guides/qwen-code.md) |
+| Kiro CLI | **Experimental** (in the package since `0.2.0-beta.6`) | synthetic payloads and the built CLI; **no real agent** (`kiro-cli 1.22.0` installed, not logged in) | [kiro.md](../guides/kiro.md) |
+| Everything else below | **Unsupported** (research only) | official documentation, **not run** | – |
 
 ## What each host gets
 
@@ -24,6 +26,26 @@ MONOLITH Core is host-agnostic; a *host integration* is a thin boundary that fee
 | Async rewake of an idle session | opt-in (`--wake`) | **unsupported** |
 | MCP | via the Transport server | via the same server (`[mcp_servers.monolith]`) |
 | Checkpoints, evidence, finish, handoff | agent protocol (CLI) | agent protocol (CLI) |
+
+## Qwen Code and Kiro CLI (experimental, 2026-12-17)
+
+| | Qwen Code | Kiro CLI |
+|---|---|---|
+| Integration status | Experimental | Experimental |
+| Verified version | none (not installed) | none (kiro-cli 1.22.0 present, unauthenticated; Kiro CLI V3 documented) |
+| Project context | `QWEN.md` (point it at `AGENTS.md`) + SessionStart hook | `AGENTS.md` auto-loaded + SessionStart stdout (plain text) |
+| Mission lifecycle / Checkpoints / Evidence | agent protocol via CLI (host-neutral Core) | same |
+| Context recovery | recovery packet at SessionStart | same |
+| MCP | supported by host; config shape not verified; existing `monolith transport serve` only | supported by host; `headers` shape not found; same server |
+| Managed Execution | hook file written (PreToolUse deny, fail-closed wrapper); **unverified** | hook file written (exit 2 deny); **unverified** |
+| Session lifecycle | SessionStart / Stop / SessionEnd configured | SessionStart / Stop / SessionEnd configured (V3) |
+| Cross-agent continuity | synthetic: owner not displaced, resume after SessionEnd keeps history, worktrees independent | same |
+| Agent communication | unsupported | unsupported |
+| Installation | `monolith hook install --host qwen-code [--managed]` | `monolith hook install --host kiro [--managed]` |
+| Known limitations | no real run; hook approval by owner; edit-tool id unconfirmed; no session env var in shell | no real run; PreToolUse payload for non-MCP tools undocumented; no session env var in shell |
+| Sources | Qwen Code `docs/users/features/hooks.md` | kiro.dev/docs/hooks, /hooks/types, /custom-agents/configuration-reference, /cli/headless |
+
+Mock/synthetic tests are not evidence that the real agent works. Promotion to Supported needs a real run (login or API key supplied by the owner).
 
 ## Capability matrix: other agents (research, 2026-12-16)
 
@@ -47,7 +69,7 @@ Compiled from official vendor documentation; **none of these agents was run**, s
 2. **GitHub Copilot CLI** (large user base; command hooks fail closed, which suits write denial; needs a flat-output variant);
 3. **Kiro** (similar contract, own hook-file schema; verify the PreToolUse payload on a live run first);
 4. Gemini CLI, 5. Devin CLI (may already work through its `.claude/` hook loading; test before relying on it), then Cursor/Grok Build and OpenCode.
-None was added in this campaign: each needs at least a tool-name map and a config writer, and none could be verified against the real agent
+Qwen Code and Kiro were added afterwards as Experimental (above). In the first campaign none was added: each needs at least a tool-name map and a config writer, and none could be verified against the real agent
 here, so they would not meet the "reproducible checks" bar.
 
 ### Sources (official documentation read for this matrix)

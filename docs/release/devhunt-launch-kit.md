@@ -60,7 +60,7 @@ register TODO proposals and exchange approved tasks; approval always stays with 
 | PreCompact context | Opt-in | Not installed |
 | MCP (Observer, TODO, Transport) | Yes (experimental) | Yes (experimental, read tools exercised) |
 | Platforms | Linux exercised | Linux exercised; Codex Cloud, Windows, macOS **not verified** |
-| Other agents | Not supported | Not supported |
+| Other agents | Qwen Code and Kiro CLI: **experimental**, synthetic-payload verification only, no real agent. Everything else: not supported | (same) |
 
 ## Install
 
@@ -94,7 +94,7 @@ Full list: [Known limitations](./0.2.0-beta.6.md#known-limitations).
 
 ## Do not claim
 
-Full functional equivalence of Claude Code and Codex; support for any other agent; Codex Cloud, Windows or macOS support; guaranteed
+Full functional equivalence of Claude Code and Codex; support for any agent other than Claude Code and Codex (Qwen Code and Kiro CLI are experimental and unverified with real agents); Codex Cloud, Windows or macOS support; guaranteed
 enforcement; a universal hosted ChatGPT integration; MONOLITH Enterprise features; a hosted service; tamper-proof audit; stable 1.0.
 
 ## Links

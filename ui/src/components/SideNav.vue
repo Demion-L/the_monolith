@@ -5,7 +5,7 @@ import type { SectionId } from '../sections';
 import SkinSwitcher from './SkinSwitcher.vue';
 
 // Section links exist only while a dashboard is rendered, so they follow `sections`.
-defineProps<{ sections: boolean; active?: SectionId }>();
+defineProps<{ sections: boolean; active?: SectionId; historyCount?: number | null }>();
 const emit = defineEmits<{ select: [id: SectionId] }>();
 
 // Plain left clicks switch the section in place; modified clicks keep the browser's
@@ -62,6 +62,9 @@ function onKeydown(event: KeyboardEvent): void {
           v-for="link in SECTIONS"
           :key="link.id"
           :href="`#${link.id}`"
+          :data-icon="link.icon"
+          :data-count="link.id === 'history' && historyCount != null ? historyCount : undefined"
+          :title="link.id === 'history' && historyCount != null ? `${historyCount} latest recorded events` : undefined"
           :aria-current="link.id === active ? 'location' : undefined"
           @click="choose($event, link.id)"
           >{{ link.label }}</a

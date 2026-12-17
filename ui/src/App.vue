@@ -101,7 +101,7 @@ const loading = computed(() => !demo && live.value.status === 'loading');
 
 <template>
   <div class="shell">
-    <SideNav :sections="data !== null" :active="section" @select="selectSection" />
+    <SideNav :sections="data !== null" :active="section" :history-count="data?.history?.data?.recent.length ?? null" @select="selectSection" />
     <div class="shell-main">
       <header class="topbar">
         <div class="project">{{ data?.overview.name ?? 'UNKNOWN' }}</div>

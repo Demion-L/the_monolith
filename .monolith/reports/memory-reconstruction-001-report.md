@@ -143,5 +143,7 @@ Concrete recommendation (UI code is not mine to change):
 
 ## 6. Rehearsal and verification
 
-See the final report of the Mission for the rehearsal result (throw-away worktree, active Story absent) and the Evidence ids; they are
-bound to a HEAD and are re-recorded at the approved commit.
+**Rehearsal (2026-12-20, throw-away branch, rolled back, nothing kept):** with `active.md` saying "No active story.", fresh OBSERVED tsc, build-integrity and governance
+Evidence at that HEAD, and a manifest citing them, `campaign plan` returned READY: 48 Stories, 0 FAIL, every Story simulated, no consistency finding. The real plan
+differs only by the BETA-020 blocker. Evidence is bound to a HEAD: before approving, re-run the Evidence commands at the commit to be approved and cite the new ids in the manifest
+(the manifest and the Evidence ids it cites must be committed in that order; the ids are the next free numbers, so check `monolith evidence list` first).

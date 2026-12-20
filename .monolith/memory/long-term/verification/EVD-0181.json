@@ -1,0 +1,15 @@
+{
+  "schema": 1,
+  "id": "EVD-0181",
+  "storyId": null,
+  "command": "npx tsc --noEmit",
+  "result": "pass",
+  "exitCode": 0,
+  "provenance": "OBSERVED",
+  "source": "monolith evidence run",
+  "recordedAt": "2026-12-20T21:15:52.036Z",
+  "gitHead": "807b0d4c5ab2156b92eeb8d3064fe922411bd34f",
+  "dirty": false,
+  "note": null,
+  "durationMs": 2899
+}

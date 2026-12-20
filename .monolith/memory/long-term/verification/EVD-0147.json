@@ -2,14 +2,14 @@
   "schema": 1,
   "id": "EVD-0147",
   "storyId": null,
-  "command": "npx vitest run --reporter=dot",
-  "result": "fail",
-  "exitCode": 1,
+  "command": "pnpm test:ui",
+  "result": "pass",
+  "exitCode": 0,
   "provenance": "OBSERVED",
   "source": "monolith evidence run",
-  "recordedAt": "2026-12-20T20:49:22.103Z",
-  "gitHead": "b46a67aaf96e15d2bb077ec8141e666faa53a5aa",
-  "dirty": false,
+  "recordedAt": "2026-12-20T20:46:19.120Z",
+  "gitHead": "bcb70f68c432459380cbbf8f9ce6bf6f41f33922",
+  "dirty": true,
   "note": null,
-  "durationMs": 244049
+  "durationMs": 65075
 }

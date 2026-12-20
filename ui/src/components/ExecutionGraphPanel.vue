@@ -1,6 +1,5 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue';
-import StrategicLayer from './StrategicLayer.vue';
 import { PHASE_R, boundsOf, layoutGraph, routeEdges } from '../graph/layout';
 import type { Box, Pt } from '../graph/layout';
 import {
@@ -10,8 +9,6 @@ import {
   projectExecutionGraph,
 } from '../graph/projection';
 import type { PhaseNode, StatusView, StoryNode } from '../graph/projection';
-import { FADE_HI, FADE_LO, FIT_MARGIN, READABLE_K, STRATEGIC_BELOW, strategicLayout, strategicMix } from '../graph/strategic';
-import type { Pt as SPt } from '../graph/strategic';
 import { leadingStatus, lifecycleTone, statesFinalized } from '../statusTone';
 import type { Section, StoryState, StructuredRoadmapView, StructuredStoryIndexView } from '../types/dashboard';
 
@@ -58,7 +55,23 @@ const sequenceEdges = computed(() => {
   }
   return out;
 });
-const seqEdges = computed(() => routeEdges(sequenceEdges.value, rects.value));
+/** The nebula of every phase follows the phase node; the Roadmap line runs from one nebula's edge to the next. */
+const nebulae = computed(() => {
+  const out: { key: string; x: number; y: number; r: number; tone: string; current: boolean }[] = [];
+  for (const p of graph.value.phases) {
+    const n = auto.value.nebulae.get(p.key);
+    const at = rects.value.get(p.key);
+    if (n === undefined || at === undefined) continue;
+    out.push({ key: p.key, x: at.x, y: at.y, r: n.r, tone: p.current ? 'current' : lifecycleTone(p.status.value) === 'ok' ? 'done' : 'idle', current: p.current });
+  }
+  return out;
+});
+const nebulaBoxes = computed(() => {
+  const m = new Map<string, Box>();
+  for (const n of nebulae.value) m.set(n.key, { x: n.x, y: n.y, w: 2 * n.r, h: 2 * n.r, round: true });
+  return m;
+});
+const seqEdges = computed(() => routeEdges(sequenceEdges.value, nebulaBoxes.value));
 /** Arrowhead size in canvas units: counter-scaled by the zoom so it stays visible when the whole graph is fitted. */
 const arrowPx = computed(() => Math.min(44, Math.max(14, 14 / k.value)));
 
@@ -90,6 +103,16 @@ function clear(): void {
 }
 
 /** Nodes and edges that belong to the selection (for highlighting). */
+/** The node under the pointer: its links light up too (view state only). */
+const hoverKey = ref<string | null>(null);
+const hoverEdges = computed(() => {
+  const set = new Set<string>();
+  const h = hoverKey.value;
+  if (h !== null) for (const e of graph.value.edges) if (e.from === h || e.to === h) set.add(e.key);
+  return set;
+});
+/** Story → Phase lines stay quiet until a node is selected or hovered; the Roadmap spine carries the overview. */
+const isHot = (key: string): boolean => related.value.edgeKeys.has(key) || hoverEdges.value.has(key);
 const related = computed(() => {
   const keys = new Set<string>();
   const edgeKeys = new Set<string>();
@@ -116,76 +139,6 @@ const k = ref(1);
 const viewport = ref<HTMLElement | null>(null);
 const panning = ref(false);
 const dragging = ref<string | null>(null);
-/** Viewport size in px (measured; 0 until rendered). Drives the number of phases per row of the Strategic View. */
-const vw = ref(0);
-const vh = ref(0);
-/**
- * The Strategic View has its own placement but shares pan and zoom with the Tactical View: its screen offset is
- * `tx + sdx`. The two layers are aligned on one phase whenever the zoom crosses the cross-fade band, so the user keeps
- * their place; nothing of the Tactical layout (node positions) is ever touched.
- */
-const sdx = ref(0);
-const sdy = ref(0);
-const mix = computed(() => strategicMix(k.value));
-const strategicActive = computed(() => k.value < STRATEGIC_BELOW);
-const unlinkedTotal = computed(() => graph.value.stories.filter((s) => s.phaseKey === null).length + graph.value.currentOutside.length);
-const strategic = computed(() => strategicLayout(graph.value.phases, unlinkedTotal.value > 0, vw.value));
-
-const tacticalScreen = (key: string): SPt | null => {
-  const r = rects.value.get(key);
-  return r === undefined ? null : { x: tx.value + r.x * k.value, y: ty.value + r.y * k.value };
-};
-const strategicScreen = (key: string): SPt | null => {
-  const w = strategic.value.pos.get(key);
-  return w === undefined ? null : { x: tx.value + sdx.value + w.x * k.value, y: ty.value + sdy.value + w.y * k.value };
-};
-/** The phase closest to the middle of the viewport in the given layer: the user's current place on the map. */
-function focusPhase(layer: 'tactical' | 'strategic', px?: number, py?: number): string | null {
-  const c = { x: px ?? vw.value / 2, y: py ?? vh.value / 2 };
-  let best: string | null = null;
-  let bestD = Infinity;
-  for (const p of graph.value.phases) {
-    const s = layer === 'tactical' ? tacticalScreen(p.key) : strategicScreen(p.key);
-    if (s === null) continue;
-    const d = Math.hypot(s.x - c.x, s.y - c.y);
-    if (d < bestD) {
-      bestD = d;
-      best = p.key;
-    }
-  }
-  return best;
-}
-/** Make `key` appear at the same screen point in the layer being faded in as in the layer being faded out. */
-function align(key: string | null, to: 'tactical' | 'strategic', at?: Pt): void {
-  if (key === null) {
-    // No phase at all (stories only): the not-linked marker is the only thing on the map; bring it to the middle.
-    const hub = strategic.value.hub;
-    if (to === 'strategic' && hub !== null) {
-      sdx.value = (at?.x ?? vw.value / 2) - tx.value - hub.x * k.value;
-      sdy.value = (at?.y ?? vh.value / 2) - ty.value - hub.y * k.value;
-    }
-    return;
-  }
-  const a = at ?? tacticalScreen(key);
-  const b = at ?? strategicScreen(key);
-  const ta = tacticalScreen(key);
-  const sb = strategicScreen(key);
-  if (a === null || b === null || ta === null || sb === null) return;
-  if (to === 'strategic') {
-    sdx.value += a.x - sb.x;
-    sdy.value += a.y - sb.y;
-  } else {
-    const dx = b.x - ta.x;
-    const dy = b.y - ta.y;
-    tx.value += dx;
-    ty.value += dy;
-    sdx.value -= dx;
-    sdy.value -= dy;
-  }
-}
-/** The phase the camera should keep: the current one, else the first. */
-const anchorPhase = (): string | null => (graph.value.phases.find((p) => p.current) ?? graph.value.phases[0])?.key ?? null;
-
 function clampK(v: number): number {
   return Math.min(MAX_K, Math.max(MIN_K, v));
 }
@@ -194,19 +147,9 @@ function zoomAt(cx: number, cy: number, factor: number): void {
   const was = k.value;
   const nk = clampK(was * factor);
   const f = nk / was;
-  // Keep the layer that is about to fade in aligned with the one fading out, on the phase the user is looking at.
-  const toStrategic = was >= FADE_HI && nk < FADE_HI;
-  const toTactical = was <= FADE_LO && nk > FADE_LO;
-  const leaving = toStrategic ? focusPhase('tactical', cx, cy) : toTactical ? focusPhase('strategic', cx, cy) : null;
-  // A jump across the whole band (100 % button, Fit) keeps the phase under the zoom point there; a gradual step keeps it where it was.
-  const jumped = (toStrategic && nk <= FADE_LO) || (toTactical && nk >= FADE_HI);
-  const keepAt = jumped ? { x: cx, y: cy } : undefined;
   tx.value = cx - (cx - tx.value) * f;
   ty.value = cy - (cy - ty.value) * f;
-  sdx.value *= f;
-  sdy.value *= f;
   k.value = nk;
-  if (leaving !== null) align(leaving, toStrategic ? 'strategic' : 'tactical', keepAt);
 }
 function center(): Pt {
   const el = viewport.value;
@@ -224,50 +167,19 @@ function resetZoom(): void {
   const c = center();
   zoomAt(c.x, c.y, 1 / k.value);
 }
-/**
- * Fit to view. A project that stays readable as a full tactical graph is fitted as before. A larger one gets the
- * Strategic map of the whole Roadmap instead of a shrunken copy of the detailed graph; if even that cannot be shown
- * readably on one screen, it is kept at a readable zoom (centred on the current phase) and the user navigates.
- */
+/** Fit to view: the whole graph, centred, never enlarged beyond 100 %. */
 function fit(): void {
   const el = viewport.value;
-  const b = boundsOf(rects.value.values());
+  const b = boundsOf([...rects.value.values(), ...nebulaBoxes.value.values()]);
   // No layout (not rendered yet) or nothing to show: keep the camera instead of guessing.
   if (el === null || b === null || el.clientWidth <= 0 || el.clientHeight <= 0) return;
-  measure();
   const pad = 40;
   const w = b.maxX - b.minX + 2 * pad;
   const h = b.maxY - b.minY + 2 * pad;
-  const kt = Math.min(el.clientWidth / w, el.clientHeight / h, 1);
-  if (kt >= FADE_HI) {
-    const nk = clampK(kt);
-    k.value = nk;
-    tx.value = (el.clientWidth - (b.maxX + b.minX) * nk) / 2;
-    ty.value = (el.clientHeight - (b.maxY + b.minY) * nk) / 2;
-    align(anchorPhase(), 'strategic');
-    return;
-  }
-  const sb = strategic.value.bounds;
-  if (sb === null) return;
-  const spanX = sb.maxX - sb.minX;
-  const spanY = sb.maxY - sb.minY;
-  const fitK = Math.min(spanX > 0 ? (el.clientWidth - 2 * FIT_MARGIN) / spanX : Infinity, spanY > 0 ? (el.clientHeight - 2 * FIT_MARGIN) / spanY : Infinity);
-  const nk = clampK(Math.min(Math.max(fitK, READABLE_K), FADE_LO - 0.01));
+  const nk = clampK(Math.min(el.clientWidth / w, el.clientHeight / h, 1));
   k.value = nk;
-  let sx: number;
-  let sy: number;
-  const anchor = anchorPhase();
-  const ap = anchor === null ? undefined : strategic.value.pos.get(anchor);
-  if (fitK >= READABLE_K || ap === undefined) {
-    sx = (el.clientWidth - (sb.maxX + sb.minX) * nk) / 2;
-    sy = (el.clientHeight - (sb.maxY + sb.minY) * nk) / 2;
-  } else {
-    sx = el.clientWidth / 2 - ap.x * nk;
-    sy = el.clientHeight / 2 - ap.y * nk;
-  }
-  sdx.value = sx - tx.value;
-  sdy.value = sy - ty.value;
-  align(anchor, 'tactical');
+  tx.value = (el.clientWidth - (b.maxX + b.minX) * nk) / 2;
+  ty.value = (el.clientHeight - (b.maxY + b.minY) * nk) / 2;
 }
 /**
  * Initial camera: 100% (nodes at their real, readable size), never shrunk to show everything.
@@ -276,9 +188,8 @@ function fit(): void {
  */
 function home(): void {
   const el = viewport.value;
-  const b = boundsOf(rects.value.values());
+  const b = boundsOf([...rects.value.values(), ...nebulaBoxes.value.values()]);
   if (el === null || b === null || el.clientWidth <= 0 || el.clientHeight <= 0) return;
-  measure();
   const pad = 40;
   const fits = b.maxX - b.minX + 2 * pad <= el.clientWidth && b.maxY - b.minY + 2 * pad <= el.clientHeight;
   const focus = fits
@@ -291,53 +202,23 @@ function home(): void {
   k.value = 1;
   tx.value = el.clientWidth / 2 - focus.x;
   ty.value = el.clientHeight / 2 - focus.y;
-  align(anchorPhase(), 'strategic');
 }
 function resetLayout(): void {
   overrides.value = new Map();
   home();
 }
-interface StrategicSnapshot { k: number; cols: number; sdx: number; sdy: number }
-let strategicBeforeFullscreen: StrategicSnapshot | null = null;
-let restoreAfterFullscreen: StrategicSnapshot | null = null;
-function measure(): void {
-  const el = viewport.value;
-  if (el === null) return;
-  vw.value = el.clientWidth;
-  vh.value = el.clientHeight;
-}
-/**
- * The viewport changed size (window, fullscreen): keep the middle of the view where it was, and keep the phase the user
- * is looking at in place when the number of phases per row changes. Zoom and node positions are never touched.
- */
+/** The viewport changed size (window, fullscreen): keep the middle of the view where it was. Zoom and node positions are never touched. */
+let lastW = 0;
+let lastH = 0;
 function onResize(): void {
   const el = viewport.value;
   if (el === null || el.clientWidth <= 0 || el.clientHeight <= 0) return;
-  if (vw.value <= 0 || vh.value <= 0) {
-    measure();
-    return;
+  if (lastW > 0 && lastH > 0) {
+    tx.value += (el.clientWidth - lastW) / 2;
+    ty.value += (el.clientHeight - lastH) / 2;
   }
-  const dw = el.clientWidth - vw.value;
-  const dh = el.clientHeight - vh.value;
-  if (dw === 0 && dh === 0) return;
-  const key = focusPhase('strategic');
-  const before = key === null ? null : strategicScreen(key);
-  vw.value = el.clientWidth;
-  vh.value = el.clientHeight;
-  tx.value += dw / 2;
-  ty.value += dh / 2;
-  const after = key === null ? null : strategicScreen(key);
-  if (before !== null && after !== null) {
-    sdx.value += before.x + dw / 2 - after.x;
-    sdy.value += before.y + dh / 2 - after.y;
-  }
-  // Back from fullscreen to the same layout and zoom: restore the exact strategic placement from before.
-  const snap = restoreAfterFullscreen;
-  restoreAfterFullscreen = null;
-  if (snap !== null && snap.cols === strategic.value.cols && Math.abs(snap.k - k.value) < 1e-9) {
-    sdx.value = snap.sdx;
-    sdy.value = snap.sdy;
-  }
+  lastW = el.clientWidth;
+  lastH = el.clientHeight;
 }
 let resizeObserver: ResizeObserver | null = null;
 onMounted(() => {
@@ -365,13 +246,7 @@ watch(viewport, (el, was) => {
 const panel = ref<HTMLElement | null>(null);
 const fullscreen = ref(false);
 let nativeFullscreen = false;
-function noteLeavingFullscreen(): void {
-  restoreAfterFullscreen = strategicBeforeFullscreen;
-  strategicBeforeFullscreen = null;
-  setTimeout(() => { restoreAfterFullscreen = null; }, 1000);
-}
 async function enterFullscreen(): Promise<void> {
-  strategicBeforeFullscreen = { k: k.value, cols: strategic.value.cols, sdx: sdx.value, sdy: sdy.value };
   fullscreen.value = true;
   const el = panel.value;
   if (el !== null && typeof el.requestFullscreen === 'function') {
@@ -386,7 +261,6 @@ async function enterFullscreen(): Promise<void> {
   }
 }
 async function exitFullscreen(): Promise<void> {
-  noteLeavingFullscreen();
   fullscreen.value = false;
   if (nativeFullscreen && document.fullscreenElement === panel.value) await document.exitFullscreen().catch(() => undefined);
   nativeFullscreen = false;
@@ -397,8 +271,7 @@ function toggleFullscreen(): void {
 function onFullscreenChange(): void {
   // Left through the browser (Escape, F11): follow it.
   if (nativeFullscreen && document.fullscreenElement !== panel.value) {
-    noteLeavingFullscreen();
-    nativeFullscreen = false;
+      nativeFullscreen = false;
     fullscreen.value = false;
   }
 }
@@ -475,7 +348,7 @@ interface Pan { sx: number; sy: number; tx0: number; ty0: number; moved: boolean
 let pan: Pan | null = null;
 function onViewportDown(e: PointerEvent): void {
   if (e.button !== undefined && e.button !== 0) return;
-  if ((e.target as HTMLElement | null)?.closest?.('.xg-node, .sg-hit') != null) return;
+  if ((e.target as HTMLElement | null)?.closest?.('.xg-node') != null) return;
   pan = { sx: e.clientX, sy: e.clientY, tx0: tx.value, ty0: ty.value, moved: false };
   capture(viewport.value, e.pointerId, true);
 }
@@ -642,7 +515,6 @@ function roadmapStateNote(): string | null {
       <div class="xg-toolbar" role="toolbar" aria-label="Graph navigation">
         <button type="button" class="btn" data-testid="graph-zoom-out" aria-label="Zoom out" :disabled="k <= MIN_K + 1e-6" @click="zoomOut">−</button>
         <span class="xg-zoom" data-testid="graph-zoom" aria-live="polite">{{ Math.round(k * 100) }}%</span>
-        <span class="xg-mode" :class="{ 'xg-mode-strategic': strategicActive }" data-testid="graph-mode" :data-mode="strategicActive ? 'strategic' : 'tactical'" title="Semantic zoom: zoom out below 40 % for the Strategic roadmap map, zoom in for the detailed Tactical graph">{{ strategicActive ? 'Strategic' : 'Tactical' }}</span>
         <button type="button" class="btn" data-testid="graph-zoom-in" aria-label="Zoom in" :disabled="k >= MAX_K - 1e-6" @click="zoomIn">+</button>
         <button type="button" class="btn" data-testid="graph-fit" @click="fit">Fit to view</button>
         <button type="button" class="btn" data-testid="graph-reset" :disabled="Math.abs(k - 1) < 1e-6" @click="resetZoom">100%</button>
@@ -650,30 +522,12 @@ function roadmapStateNote(): string | null {
         <button type="button" class="btn" data-testid="graph-fullscreen" :aria-pressed="fullscreen" @click="toggleFullscreen">{{ fullscreen ? 'Exit fullscreen' : 'Fullscreen' }}</button>
         <button v-if="selectedKey !== null" type="button" class="btn btn-primary" data-testid="graph-clear" @click="clear">Clear selection</button>
       </div>
-      <p class="muted xg-hint">Drag a node to move it · drag the background to pan · Ctrl + mouse wheel to zoom the graph (below 40 % it becomes the Strategic roadmap map). Moving nodes changes only this view.</p>
+      <p class="muted xg-hint">Drag a node to move it · drag the background to pan · Ctrl + mouse wheel to zoom the graph. Moving nodes changes only this view.</p>
       <ul class="xg-legend" aria-label="Legend" data-testid="graph-legend">
         <li v-if="sequenceEdges.length > 0" data-testid="legend-seq">
           <svg width="38" height="12" aria-hidden="true"><line x1="1" y1="6" x2="28" y2="6" class="xg-seq-edge" /><path d="M 26 1.5 L 36 6 L 26 10.5 Z" class="xg-arrow" /></svg>
           Phase → Phase: Roadmap sequence <span class="muted">(document order; not a dependency or a verified order)</span>
         </li>
-        <template v-if="strategicActive">
-          <li data-testid="legend-strategic-done">
-            <svg width="34" height="10" aria-hidden="true"><line x1="1" y1="5" x2="33" y2="5" class="sg-line sg-line-done" /></svg>
-            Completed stretch <span class="muted">(recorded statuses; Roadmap order, not a dependency)</span>
-          </li>
-          <li data-testid="legend-strategic-upcoming">
-            <svg width="34" height="10" aria-hidden="true"><line x1="1" y1="5" x2="33" y2="5" class="sg-line sg-line-upcoming" /></svg>
-            Upcoming stretch
-          </li>
-          <li data-testid="legend-strategic-current">
-            <svg width="16" height="16" aria-hidden="true"><circle cx="8" cy="8" r="5.5" class="sg-legend-current" /></svg>
-            Current phase
-          </li>
-          <li data-testid="legend-strategic-dot">
-            <svg width="40" height="10" aria-hidden="true"><circle cx="5" cy="5" r="3.6" class="sg-dot sg-t-ok" /><circle cx="15" cy="5" r="3.6" class="sg-dot sg-t-progress" /><circle cx="25" cy="5" r="3.6" class="sg-dot sg-t-planned" /><circle cx="35" cy="5" r="3.6" class="sg-dot sg-t-idle" /></svg>
-            One dot = one story: completed · in progress · planned · other <span class="muted">(REPORTED; amber = current story)</span>
-          </li>
-        </template>
         <li data-testid="legend-member">
           <svg width="34" height="10" aria-hidden="true"><line x1="1" y1="5" x2="33" y2="5" class="xg-legend-member" /></svg>
           Story → Phase: Confirmed membership
@@ -684,7 +538,7 @@ function roadmapStateNote(): string | null {
         <div
           ref="viewport"
           class="xg-viewport"
-          :class="{ 'xg-panning': panning, 'xg-dragging': dragging !== null, 'xg-mode-strategic': strategicActive }"
+          :class="{ 'xg-panning': panning, 'xg-dragging': dragging !== null }"
           tabindex="0"
           role="region"
           aria-label="Execution graph: drag to pan, Ctrl + wheel to zoom"
@@ -707,7 +561,17 @@ function roadmapStateNote(): string | null {
             <rect width="100%" height="100%" fill="url(#xg-hex)" />
           </svg>
 
-          <div class="xg-world" :style="[worldStyle, { opacity: String(1 - mix), visibility: mix >= 1 || strategicActive ? 'hidden' : 'visible' }]" :data-k="k" :data-tx="tx" :data-ty="ty" data-testid="graph-canvas">
+          <div class="xg-world" :style="worldStyle" :data-k="k" :data-tx="tx" :data-ty="ty" data-testid="graph-canvas">
+            <div
+              v-for="n in nebulae"
+              :key="`neb-${n.key}`"
+              class="xg-nebula"
+              :class="[`xg-nebula-${n.tone}`, { 'xg-dim': selectedKey !== null && !related.keys.has(n.key) }]"
+              :style="{ left: `${n.x - n.r}px`, top: `${n.y - n.r}px`, width: `${2 * n.r}px`, height: `${2 * n.r}px` }"
+              :data-phase="n.key"
+              aria-hidden="true"
+              data-testid="graph-nebula"
+            ></div>
             <svg class="xg-seq" width="1" height="1" aria-hidden="true" data-testid="graph-seq-layer">
               <defs>
                 <marker id="xg-arrow" viewBox="0 0 10 10" refX="9" refY="5" :markerWidth="arrowPx" :markerHeight="arrowPx" orient="auto-start-reverse" markerUnits="userSpaceOnUse">
@@ -727,8 +591,8 @@ function roadmapStateNote(): string | null {
                 <path
                   :d="e.d"
                   class="xg-edge"
-                  :class="{ 'xg-edge-hot': related.edgeKeys.has(e.key), 'xg-edge-dim': selectedKey !== null && !related.edgeKeys.has(e.key), 'xg-edge-blocked': e.blocked }"
-                  :style="related.edgeKeys.has(e.key) ? undefined : { stroke: `url(#xg-g-${i})` }"
+                  :class="{ 'xg-edge-hot': isHot(e.key), 'xg-edge-dim': selectedKey !== null && !related.edgeKeys.has(e.key), 'xg-edge-blocked': e.blocked }"
+                  :style="isHot(e.key) ? undefined : { stroke: `url(#xg-g-${i})` }"
                   :data-from="e.from"
                   :data-to="e.to"
                   data-testid="graph-edge"
@@ -737,6 +601,7 @@ function roadmapStateNote(): string | null {
                   v-if="showFlow && !(selectedKey !== null && !related.edgeKeys.has(e.key))"
                   :d="e.d"
                   class="xg-edge-flow"
+                  :class="{ 'xg-edge-flow-quiet': !isHot(e.key) }"
                   :style="{ '--e': String(i) }"
                   data-testid="graph-edge-flow"
                 />
@@ -745,8 +610,8 @@ function roadmapStateNote(): string | null {
             <!-- Where a line meets a node's border: a small glowing dot, above the tiles. -->
             <svg class="xg-edge-dots" width="1" height="1" aria-hidden="true">
               <template v-for="e in edges" :key="`d-${e.key}`">
-                <circle class="xg-edge-dot" :class="{ 'xg-edge-dot-dim': selectedKey !== null && !related.edgeKeys.has(e.key) }" :cx="e.p0.x" :cy="e.p0.y" r="3" data-testid="graph-edge-dot" />
-                <circle class="xg-edge-dot" :class="{ 'xg-edge-dot-dim': selectedKey !== null && !related.edgeKeys.has(e.key) }" :cx="e.p1.x" :cy="e.p1.y" r="3" data-testid="graph-edge-dot" />
+                <circle class="xg-edge-dot" :class="{ 'xg-edge-dot-dim': !isHot(e.key) }" :cx="e.p0.x" :cy="e.p0.y" r="3" data-testid="graph-edge-dot" />
+                <circle class="xg-edge-dot" :class="{ 'xg-edge-dot-dim': !isHot(e.key) }" :cx="e.p1.x" :cy="e.p1.y" r="3" data-testid="graph-edge-dot" />
               </template>
             </svg>
 
@@ -780,6 +645,8 @@ function roadmapStateNote(): string | null {
                 @pointerup="onNodeUp($event, p.key)"
                 @pointercancel="onNodeUp($event, p.key)"
                 @click="onNodeClick(p.key)"
+                @pointerenter="hoverKey = p.key"
+                @pointerleave="hoverKey = null"
               >
                 <!-- A transparent disc and three thin rings. Only the current phase's rings turn (slowly, in opposite directions). -->
                 <svg class="xg-rings" :viewBox="`0 0 ${2 * PHASE_R} ${2 * PHASE_R}`" aria-hidden="true" data-testid="graph-rings">
@@ -819,6 +686,8 @@ function roadmapStateNote(): string | null {
               @pointerup="onNodeUp($event, s.key)"
               @pointercancel="onNodeUp($event, s.key)"
               @click="onNodeClick(s.key)"
+              @pointerenter="hoverKey = s.key"
+              @pointerleave="hoverKey = null"
             >
               <span class="xg-bar" aria-hidden="true"></span>
               <span class="xg-kind">STORY<span v-if="s.current" class="tag" data-testid="graph-current-story">CURRENT</span></span>
@@ -853,22 +722,6 @@ function roadmapStateNote(): string | null {
               <span class="xg-meta"><span class="xg-status"><i class="xg-dot dot-current" aria-hidden="true"></i>NOT IN INDEX</span></span>
             </button>
           </div>
-          <StrategicLayer
-            class="xg-strategic"
-            :style="{ opacity: String(mix), visibility: mix <= 0 ? 'hidden' : 'visible' }"
-            :phases="graph.phases"
-            :stories="graph.stories"
-            :current-outside="graph.currentOutside"
-            :seq="sequenceEdges"
-            :layout="strategic"
-            :k="k"
-            :tx="tx + sdx"
-            :ty="ty + sdy"
-            :selected-key="selectedKey"
-            :related-keys="related.keys"
-            :active="strategicActive"
-            @select="toggle"
-          />
         </div>
 
         <aside class="xg-details" aria-live="polite" data-testid="graph-details">

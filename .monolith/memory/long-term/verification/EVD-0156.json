@@ -2,14 +2,14 @@
   "schema": 1,
   "id": "EVD-0156",
   "storyId": null,
-  "command": "node scripts/check-build-integrity.mjs",
+  "command": "pnpm test:ui",
   "result": "pass",
   "exitCode": 0,
   "provenance": "OBSERVED",
   "source": "monolith evidence run",
-  "recordedAt": "2026-12-20T21:02:39.927Z",
-  "gitHead": "4c1d213c33f7decb21fbbd18de6072ac1bf3d50c",
-  "dirty": false,
+  "recordedAt": "2026-12-20T21:14:32.621Z",
+  "gitHead": "2822d6e3f84470c38c2eb2bf537544082b28cb6c",
+  "dirty": true,
   "note": null,
-  "durationMs": 62
+  "durationMs": 61433
 }

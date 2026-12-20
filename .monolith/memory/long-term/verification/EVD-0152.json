@@ -2,14 +2,14 @@
   "schema": 1,
   "id": "EVD-0152",
   "storyId": null,
-  "command": "node dist/cli/index.js validate",
+  "command": "pnpm exec vue-tsc --noEmit -p ui",
   "result": "pass",
   "exitCode": 0,
   "provenance": "OBSERVED",
   "source": "monolith evidence run",
-  "recordedAt": "2026-12-20T21:01:04.296Z",
-  "gitHead": "69bbb3f72922689bb2c90fc89cb35daea0df063c",
+  "recordedAt": "2026-12-20T21:08:10.293Z",
+  "gitHead": "08ea14713ede0079f2d9261ac418118dc81744b2",
   "dirty": false,
   "note": null,
-  "durationMs": 102
+  "durationMs": 17583
 }

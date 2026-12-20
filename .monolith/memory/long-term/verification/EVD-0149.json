@@ -2,14 +2,14 @@
   "schema": 1,
   "id": "EVD-0149",
   "storyId": null,
-  "command": "node scripts/check-build-integrity.mjs",
+  "command": "pnpm exec vue-tsc --noEmit -p ui",
   "result": "pass",
   "exitCode": 0,
   "provenance": "OBSERVED",
   "source": "monolith evidence run",
-  "recordedAt": "2026-12-20T20:57:47.525Z",
-  "gitHead": "69bbb3f72922689bb2c90fc89cb35daea0df063c",
+  "recordedAt": "2026-12-20T20:52:52.024Z",
+  "gitHead": "c0614b00032314ee78d6318baf0feb17f3e971fb",
   "dirty": false,
   "note": null,
-  "durationMs": 125
+  "durationMs": 25252
 }

@@ -39,7 +39,7 @@ recorded before; where a fact is not recorded it says UNKNOWN.
 | MERGED | The commit is reachable from `main` (`git`). Says nothing about acceptance. |
 | VERIFIED | An `OBSERVED` Evidence record ran the check (`monolith evidence`). Freshness is stated separately: almost all older records are `STALE` for today's `HEAD`; "verified then" is not "verified now". |
 | OWNER-ACCEPTED | A document records an explicit owner acceptance or decision (cited). |
-| FINALIZED | `monolith finalize apply` ran: capsule + `story-index.md` entry exist. |
+| FINALIZED | `monolith finalize apply` ran: capsule + `story-index.md` entry exist. `story-index.md` and the Phase 1 table below write this state as `COMPLETED` (its historical word); the two are the same fact. |
 
 Dates are commit, merge or tag dates. `UNKNOWN` means the repository does not record it.
 
@@ -55,11 +55,11 @@ Dates are commit, merge or tag dates. `UNKNOWN` means the repository does not re
 
 | Story | Title | State | Date |
 | ----- | ----- | ----- | ---- |
-| 1.1 | Cognitive Core Foundation + Webway Dogfood v0 (ADR-002, ADR-003) | FINALIZED | 2026-06-26 |
-| 1.3 | Scriptorium, ERG, and Canonical Identity Resolution (ADR-007, later superseded by ADR-020) | FINALIZED | 2026-06-28 |
-| COORDINATORIUM-001 | Tactical Coordinatorium: Mission Lifecycle MVP (ADR-008) | FINALIZED | 2026-10-21 |
-| COORDINATORIUM-002 | Mission Checkpoints (incl. Schema v2 migration, Init Safety `.gitkeep` closure) | FINALIZED | 2026-10-21 |
-| CONTEXT-001A | MONOLITH Context Gateway: `monolith brief` | FINALIZED | 2026-10-22 |
+| 1.1 | Cognitive Core Foundation + Webway Dogfood v0 (ADR-002, ADR-003) | COMPLETED | 2026-06-26 |
+| 1.3 | Scriptorium, ERG, and Canonical Identity Resolution (ADR-007, later superseded by ADR-020) | COMPLETED | 2026-06-28 |
+| COORDINATORIUM-001 | Tactical Coordinatorium: Mission Lifecycle MVP (ADR-008) | COMPLETED | 2026-10-21 |
+| COORDINATORIUM-002 | Mission Checkpoints (incl. Schema v2 migration, Init Safety `.gitkeep` closure) | COMPLETED | 2026-10-21 |
+| CONTEXT-001A | MONOLITH Context Gateway: `monolith brief` | COMPLETED | 2026-10-22 |
 
 Git shows the project's first commit on 2026-06-21 (`validate` prototype, Webway foundation), Stories 1.1 and 1.3 on 2026-06-26 and
 2026-06-28, an audit and `init` instruction-file work on 2026-06-29, and the extraction of Webway into its own repository on
@@ -75,7 +75,7 @@ Git shows the project's first commit on 2026-06-21 (`validate` prototype, Webway
 
 | Item | What git / documents show | State | Date | Evidence |
 | ---- | ------------------------- | ----- | ---- | -------- |
-| Init Safety | `createEmptyDirs()` `.gitkeep` truncation closed; part of the COORDINATORIUM-002 capsule | FINALIZED (inside COORDINATORIUM-002) | 2026-10-21 | merge `bcb5a64` |
+| Init Safety | `createEmptyDirs()` `.gitkeep` truncation closed; part of the COORDINATORIUM-002 capsule | COMPLETED (inside COORDINATORIUM-002) | 2026-10-21 | merge `bcb5a64` |
 | SELF-AWARENESS-001 | `monolith brief` Freshness | MERGED · OWNER-ACCEPTED (functional; date not recorded) · not finalized | 2026-10-27 | `8ea1ad2`, merge `fe6661a` |
 | SELF-AWARENESS-002 | `monolith brief --reconcile` | MERGED · OWNER-ACCEPTED (functional; date not recorded) · not finalized | 2026-10-27 | merge `cc822cf` |
 | KNOWLEDGE-001, -002, -002B | Canonical knowledge routing; ownership alignment (Webway split); hypothesis migration | MERGED · not finalized · acceptance UNKNOWN | 2026-10-28 | merges `75f15ce`, `6aa5fdf` |

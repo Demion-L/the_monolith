@@ -26,8 +26,16 @@ write. Removing the worktree later is a separate, deliberate step (git worktree 
 
 export type WorktreeAddResult = { ok: true; path: string; branch: string; base: string } | { ok: false; reason: string };
 
+/** The process environment without any inherited GIT_* variable (GIT_DIR, GIT_WORK_TREE, GIT_CONFIG_*, ... could redirect git to another repository). */
+function gitEnv(): NodeJS.ProcessEnv {
+  const e: NodeJS.ProcessEnv = {};
+  for (const [k, v] of Object.entries(process.env)) if (!k.startsWith('GIT_')) e[k] = v;
+  e.GIT_TERMINAL_PROMPT = '0';
+  return e;
+}
+
 function git(cwd: string, args: string[]): string {
-  return execFileSync('git', args, { cwd, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], env: { ...process.env, GIT_TERMINAL_PROMPT: '0' } }).trim();
+  return execFileSync('git', args, { cwd, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], env: gitEnv() }).trim();
 }
 
 function tryGit(cwd: string, args: string[]): string | null {

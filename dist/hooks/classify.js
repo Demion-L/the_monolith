@@ -32,6 +32,13 @@ function isReadOnlySimple(tokens) {
         return false;
     if (rest.some((t) => t.startsWith('--output')))
         return false;
+    // Allowlisted programs that execute or write through their own flags (rg --pre/--hostname-bin run a command, tree -o and file -C write a file).
+    if (prog === 'rg' && rest.some((t) => t.startsWith('--pre') || t.startsWith('--hostname-bin')))
+        return false;
+    if (prog === 'tree' && rest.some((t) => t === '-o' || /^-[A-Za-z]*o/.test(t)))
+        return false;
+    if (prog === 'file' && rest.some((t) => t === '--compile' || (/^-[A-Za-z]+$/.test(t) && t.includes('C'))))
+        return false;
     if (prog === 'git' && rest[0] === 'worktree')
         return rest[1] === 'list' && rest.slice(2).every((t) => WORKTREE_LIST_FLAGS.has(t));
     if (prog === 'git')
@@ -105,7 +112,7 @@ function classifyPipeline(c) {
  * `2>&1` as a whole whitespace-delimited token only merges stderr into stdout: it names no file, so it is removed before
  * the metacharacter check. Any other redirection keeps failing that check.
  */
-const STDERR_MERGE = /(^|\s)2>&1(?=\s|$)/g;
+const STDERR_MERGE = /(^|[ \t])2>&1(?=[ \t]|$)/g;
 export function classifyBashCommand(command) {
     const c = command.trim();
     if (c === '')

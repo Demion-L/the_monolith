@@ -96,7 +96,7 @@ Git shows the project's first commit on 2026-06-21 (`validate` prototype, Webway
 
 | Item | What git / documents show | State | Date | Evidence |
 | ---- | ------------------------- | ----- | ---- | -------- |
-| SEC-001A | `monolithRoot` containment (ADR-009 `accepted`) | MERGED · not finalized | 2026-10-22 | merge `4a58dae` |
+| SEC-001A | `monolithRoot` containment (ADR-009 `accepted`) | MERGED · not finalized | 2026-10-22 | `fcd6481` (in the ancestry of merge `4a58dae`) |
 | SEC-002 | Static `validate`, no `import()` of project code (ADR-011 `accepted`) | MERGED · not finalized | 2026-10-22 | merge `4a58dae` |
 | SEC-001B.1 / SEC-001B.1-R | Bounded safe reads; unified read contract (ADR-014 `accepted`) | MERGED · not finalized | 2026-10-23 | merges `d006562`, `c3a428b` |
 | SEC-001B.2 | Safe writes, explicit write scope (ADR-012 `accepted`) | MERGED · not finalized | 2026-10-23 | merge `4bc7b9d` |
@@ -152,7 +152,7 @@ Git shows the project's first commit on 2026-06-21 (`validate` prototype, Webway
 | UI-002B…F, UI-003A/D | Skin infrastructure, sidebar shell, Cosmic Glass, visual audit, animated navigation, appearance and typography | MERGED · not finalized | 2026-10-27…11-04 | merges `56082ac`…`306edb6`, `174b41b`, `c468e56` |
 | `monolith ui` launcher | CLI launcher and README | MERGED | 2026-10-28 | merge `838e3ff` |
 | BETA-020 Mission Control phases 1–3 | Structured overview/roadmap, interactive diagnostics, Roadmap Navigator, hypotheses/ADR (UI-004, UI-006) | MERGED · umbrella Story BETA-020 still open | 2026-11-12…17 | `75bc380`, `214bc4a`, `c9d32b6`, merges `e3eb1e9`, `462f93e` |
-| Execution Graph | Constellation graph (`820598f`), status colours and phase sequence (`1577ec9`), Semantic Zoom with Strategic view (`7317855`), roadmap-link emphasis (`bcb70f6`) | MERGED · VERIFIED at `ce64bcd` (EVD-0138…0143) · not finalized | 2026-11-19…12-20 | Missions MIS-0024, MIS-0032 |
+| Execution Graph | Constellation graph (`820598f`), status colours and phase sequence (`1577ec9`), Semantic Zoom with Strategic view (`7317855`), roadmap-link emphasis (`bcb70f6`) | MERGED · VERIFIED then at `ce64bcd` (EVD-0138…0143; freshness is HEAD-bound) · not finalized | 2026-11-19…12-20 | Missions MIS-0024, MIS-0032 |
 | Development History, Knowledge Lab, Handover section | Read models and panels | MERGED · not finalized | 2026-11-20 | `eb6748c`, `8596be9`, `f5ab0ca` |
 | Project Overview redesign | Mission Control overview | MERGED | 2026-12-17 | `a992c7b` |
 
@@ -188,7 +188,7 @@ Git shows the project's first commit on 2026-06-21 (`validate` prototype, Webway
 | DOGFOOD-002/003/005, PSC-002/004/004A | Parser and core hardening, update verdict | MERGED · not finalized | 2026-11-04 | merges `c46b8d0`, `b4cba9d`, `d243d86`, `35f48af`, `e80835a` |
 | FIN-001, FIN-002, FIN-003 | Formatter-stable capsules, state consistency report, frontmatter comparison | MERGED · not finalized | 2026-11-11…21 | `cfebeb3`, `1e1c5e5`, `d6f5024` |
 | ACCOUNT-001 / Evidence store | Evidence store with freshness, handover check | MERGED · completed Mission MIS-0002 (linked story ACCOUNT-001) · EVD-0001…0006 `OBSERVED` but `STALE` · not finalized | 2026-11-20 | `63e3b42`, `cfeee2d` |
-| Campaign finalization | `monolith finalize campaign plan` / `apply` | MERGED · completed Mission MIS-0016 · EVD-0088…0093 (`STALE`) · not finalized | 2026-12-15 | merge `d97e01a` |
+| Campaign finalization | `monolith finalize campaign plan` / `apply` | MERGED · completed Mission MIS-0016 · EVD-0088…0093 (`STALE`; EVD-0090 is a FAILED full-suite run kept as history) · not finalized | 2026-12-15 | merge `d97e01a` |
 | ADR-027 | Research Mission outcome | `proposed` | 2026-12-15 | merge `b8841a6` |
 
 ---
@@ -246,7 +246,7 @@ Git shows the project's first commit on 2026-06-21 (`validate` prototype, Webway
 ## Open umbrella Story
 
 **BETA-020** (registered 2026-11-16, `38caee5`) is an **open umbrella Story**, not a finalized one. Its registered title still says
-"MONOLITH v0.2.0-beta.1 / Interactive Mission Control & Project Universe", while Missions MIS-0004…MIS-0033 link to it and the work spans
+"MONOLITH v0.2.0-beta.1 / Interactive Mission Control & Project Universe", while many Missions in MIS-0004…MIS-0033 link to it (not all: e.g. MIS-0002 and MIS-0007 link other story ids, several link none) and the work spans
 Beta 1 through Beta 6 (Phases 6–11). It is not in `story-index.md`. Whether to close, split or retitle it is an owner decision
 (see the reconstruction report).
 

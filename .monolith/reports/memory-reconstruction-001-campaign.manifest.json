@@ -27,7 +27,7 @@
             "src/brief/render.ts",
             "src/brief/freshness.test.ts"
           ],
-          "tests": "Original verification: freshness.test.ts added with the commit (371 lines); no run results from 2026-10-27 are recorded in the repository. Re-run at the campaign HEAD (project-wide, not a Story-specific acceptance test): EVD-0144 tsc, EVD-0145 full vitest, EVD-0146 build integrity; governance check EVD-0147.",
+          "tests": "Original verification: freshness.test.ts added with the commit (371 lines); no run results from 2026-10-27 are recorded in the repository. Current verification is the project-wide integrity and governance Evidence cited in the `evidence` section of this campaign manifest (OBSERVED, recorded by `monolith evidence run` at the approved HEAD); it is not a Story-specific acceptance test.",
           "keyDecisions": "Freshness reports STALE/FRESH with evidence and never edits a document; mitigation of STATE-DRIFT-001, not a fix.",
           "adrs": [],
           "lessons": "None recorded at the time; reconstructed retroactively (MEMORY-RECONSTRUCTION-001), no lessons are invented."
@@ -39,7 +39,7 @@
         ],
         "history": {
           "phaseName": "2 — Mission Lifecycle & Engineering Memory",
-          "decision": "Retroactive finalization; owner functional acceptance previously recorded; formal acceptance by approving this campaign digest.",
+          "decision": "Retroactive finalization, pending owner approval of the campaign digest. Functional acceptance by the owner is quoted in tech-debt.md (date not recorded).",
           "build": "PASS"
         }
       },
@@ -60,13 +60,13 @@
         "expectedCurrentStory": "none",
         "work": {
           "objective": "Explain the Freshness verdict: list untracked work items and suspected mismatches with suggested human actions, read-only.",
-          "implementationSummary": "Retroactive finalization (MEMORY-RECONSTRUCTION-001): the work was merged earlier; the date of this record is the finalization date, not the merge date. Implemented 2026-10-27 (commit e21905d) and merged by cc822cf (MONOLITH-INTEGRATION-002). Owner functional acceptance is recorded in roadmap-index.md and HANDOFF.md (date not recorded).",
+          "implementationSummary": "Retroactive finalization (MEMORY-RECONSTRUCTION-001): the work was merged earlier; the date of this record is the finalization date, not the merge date. Implemented 2026-10-27 (commit e21905d) and merged by cc822cf (tech-debt.md calls the integration MONOLITH-INTEGRATION-002). Owner functional acceptance is recorded in roadmap-index.md and HANDOFF.md (date not recorded).",
           "filesChanged": [
             "src/brief/reconcile.ts",
             "src/brief/index.ts",
             "src/cli/index.ts"
           ],
-          "tests": "Original run results are not recorded in the repository. Re-run at the campaign HEAD (project-wide, not a Story-specific acceptance test): EVD-0144 tsc, EVD-0145 full vitest, EVD-0146 build integrity; governance check EVD-0147. `monolith brief --reconcile` was also run on 2026-12-20 and lists the work items that remain unregistered.",
+          "tests": "Original run results are not recorded in the repository. Current verification is the project-wide integrity and governance Evidence cited in the `evidence` section of this campaign manifest (OBSERVED, recorded by `monolith evidence run` at the approved HEAD); it is not a Story-specific acceptance test. `monolith brief --reconcile` was also run on 2026-12-20 and lists the work items that remain unregistered.",
           "keyDecisions": "The report suggests actions for a person; it applies nothing.",
           "adrs": [],
           "lessons": "None recorded at the time; reconstructed retroactively (MEMORY-RECONSTRUCTION-001), no lessons are invented."
@@ -77,7 +77,7 @@
         ],
         "history": {
           "phaseName": "2 — Mission Lifecycle & Engineering Memory",
-          "decision": "Retroactive finalization; owner functional acceptance previously recorded.",
+          "decision": "Retroactive finalization, pending owner approval of the campaign digest. Functional acceptance by the owner is quoted in tech-debt.md (date not recorded).",
           "build": "PASS"
         }
       },
@@ -107,7 +107,7 @@
             "src/hooks/index.ts",
             "src/governance/check.ts"
           ],
-          "tests": "Original: EVD-0001…0006 are OBSERVED pass records for ACCOUNT-001 (typecheck, typecheck:ui, build integrity, package check, test:ui) and are STALE for today's HEAD. Re-run at the campaign HEAD (project-wide, not a Story-specific acceptance test): EVD-0144 tsc, EVD-0145 full vitest, EVD-0146 build integrity; governance check EVD-0147.",
+          "tests": "Original: EVD-0001…0006 are OBSERVED pass records for ACCOUNT-001 (typecheck, typecheck:ui, build integrity, package check, test:ui) and are STALE for today's HEAD. Current verification is the project-wide integrity and governance Evidence cited in the `evidence` section of this campaign manifest (OBSERVED, recorded by `monolith evidence run` at the approved HEAD); it is not a Story-specific acceptance test.",
           "keyDecisions": "The evidence store is not tamper-evident (documented in docs/reference).",
           "adrs": [],
           "lessons": "None recorded at the time; reconstructed retroactively (MEMORY-RECONSTRUCTION-001), no lessons are invented."
@@ -118,7 +118,7 @@
         ],
         "history": {
           "phaseName": "8 — Evidence & Deterministic Finalization",
-          "decision": "Retroactive finalization; no owner acceptance record before this campaign.",
+          "decision": "Retroactive finalization, pending owner approval of the campaign digest; no earlier owner acceptance record exists.",
           "build": "PASS"
         }
       },
@@ -149,7 +149,7 @@
             "src/transport/review.test.ts",
             "src/durable/runtime.ts"
           ],
-          "tests": "Original: EVD-0027…0029 (tsc, build, full vitest at 6331827) are OBSERVED pass and STALE now. Re-run at the campaign HEAD (project-wide, not a Story-specific acceptance test): EVD-0144 tsc, EVD-0145 full vitest, EVD-0146 build integrity; governance check EVD-0147.",
+          "tests": "Original: EVD-0027…0029 (tsc, build, full vitest at 6331827) are OBSERVED pass and STALE now. Current verification is the project-wide integrity and governance Evidence cited in the `evidence` section of this campaign manifest (OBSERVED, recorded by `monolith evidence run` at the approved HEAD); it is not a Story-specific acceptance test.",
           "keyDecisions": "Owner Approval observation is informational only; no owner acceptance record exists besides merge.",
           "adrs": [],
           "lessons": "None recorded at the time; reconstructed retroactively (MEMORY-RECONSTRUCTION-001), no lessons are invented."
@@ -160,7 +160,7 @@
         ],
         "history": {
           "phaseName": "9 — MCP, Agent Communication & Project Observer",
-          "decision": "Retroactive finalization; no owner acceptance record before this campaign.",
+          "decision": "Retroactive finalization, pending owner approval of the campaign digest; no earlier owner acceptance record exists.",
           "build": "PASS"
         }
       },
@@ -187,7 +187,7 @@
             "src/transport/wake.test.ts",
             "src/hooks/index.ts"
           ],
-          "tests": "Original: EVD-0083…0087 (EVD-0087 is a FAILED full-suite run kept as history; Mission MIS-0015 notes two load-dependent flaky multi-process tests). Re-run at the campaign HEAD (project-wide, not a Story-specific acceptance test): EVD-0144 tsc, EVD-0145 full vitest, EVD-0146 build integrity; governance check EVD-0147.",
+          "tests": "Original: EVD-0083…0087 (EVD-0087 is a FAILED full-suite run kept as history; Mission MIS-0015 notes two load-dependent flaky multi-process tests). Current verification is the project-wide integrity and governance Evidence cited in the `evidence` section of this campaign manifest (OBSERVED, recorded by `monolith evidence run` at the approved HEAD); it is not a Story-specific acceptance test.",
           "keyDecisions": "Waiter lock survives a holder released between create and read (eca8252).",
           "adrs": [],
           "lessons": "None recorded at the time; reconstructed retroactively (MEMORY-RECONSTRUCTION-001), no lessons are invented."
@@ -198,7 +198,7 @@
         ],
         "history": {
           "phaseName": "9 — MCP, Agent Communication & Project Observer",
-          "decision": "Retroactive finalization; no owner acceptance record before this campaign.",
+          "decision": "Retroactive finalization, pending owner approval of the campaign digest; no earlier owner acceptance record exists.",
           "build": "PASS"
         }
       },
@@ -226,7 +226,7 @@
             "src/transport/service.ts",
             "src/transport/review.test.ts"
           ],
-          "tests": "Original: EVD-0033, 0034, 0036…0039 OBSERVED pass; EVD-0035 is a failed full-suite run at the same commit (one unidentified test, not reproduced). Re-run at the campaign HEAD (project-wide, not a Story-specific acceptance test): EVD-0144 tsc, EVD-0145 full vitest, EVD-0146 build integrity; governance check EVD-0147.",
+          "tests": "Original: EVD-0033, 0034, 0036…0039 OBSERVED pass; EVD-0035 is a failed full-suite run at the same commit (one unidentified test, not reproduced). Current verification is the project-wide integrity and governance Evidence cited in the `evidence` section of this campaign manifest (OBSERVED, recorded by `monolith evidence run` at the approved HEAD); it is not a Story-specific acceptance test.",
           "keyDecisions": "Owner chose Option B (no Durable State change). Residual: a crash between recorded acceptance and completion leaves the task open until an identical accept retry.",
           "adrs": [],
           "lessons": "None recorded at the time; reconstructed retroactively (MEMORY-RECONSTRUCTION-001), no lessons are invented."

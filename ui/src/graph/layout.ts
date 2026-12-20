@@ -95,21 +95,24 @@ const SPIRAL_LIMIT = 150;
 function packSpiralArm(cs: Cluster[]): void {
   const n = cs.length;
   if (n === 0) return;
-  const maxD = Math.max(...cs.map((c) => 2 * c.R));
-  const b = ((maxD + CLUSTER_GAP) * 0.8) / (2 * Math.PI); // radial growth per radian: one arm gap ≈ one cluster
-  let theta = 0;
   cs[0]!.at = { x: 0, y: 0 };
+  if (n === 1) return;
+  const avgD = cs.reduce((a, c) => a + 2 * c.R, 0) / n;
+  // Arms are one average cluster apart; the first cluster keeps its own clearance at the centre.
+  const r0 = cs[0]!.R + cs[1]!.R + CLUSTER_GAP;
+  const b = (avgD + CLUSTER_GAP) / (2 * Math.PI);
+  let theta = 0;
   for (let i = 1; i < n; i++) {
     const c = cs[i]!;
     const prev = cs[i - 1]!;
-    // Start where the previous one is and walk outward until the spot is free.
-    for (let guard = 0; guard < 200000; guard++) {
-      theta += 0.04;
-      const r = b * theta;
+    for (let guard = 0; guard < 400000; guard++) {
+      theta += 0.01;
+      const r = r0 + b * theta;
       const p = { x: r * Math.cos(theta), y: r * Math.sin(theta) };
-      if (Math.hypot(p.x - prev.at.x, p.y - prev.at.y) < 1) continue;
+      // Next to its predecessor along the arm (not just "somewhere free"), and clear of every earlier cluster.
+      if (Math.hypot(p.x - prev.at.x, p.y - prev.at.y) < prev.R + c.R + CLUSTER_GAP) continue;
       let free = true;
-      for (let j = 0; j < i; j++) {
+      for (let j = 0; j < i - 1; j++) {
         const o = cs[j]!;
         if (Math.hypot(p.x - o.at.x, p.y - o.at.y) < o.R + c.R + CLUSTER_GAP) { free = false; break; }
       }

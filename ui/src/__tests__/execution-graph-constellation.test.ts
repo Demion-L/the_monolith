@@ -453,10 +453,10 @@ describe('Zoom', () => {
 });
 
 describe('Fit and Reset layout', () => {
-  it('Fit to view brings every node into the viewport, centred (a graph that stays readable in full detail)', async () => {
-    const w = mountPanel([1], { unmatched: 0, outside: 1 });
-    await sizeViewport(w, 1500, 1000);
-    await drag(w, 'graph-story', 0, 120, 120); // scatter one node away
+  it('Fit to view brings every node into the viewport, centred', async () => {
+    const w = mountPanel([6, 3, 9], { unmatched: 4, outside: 2 });
+    await sizeViewport(w, 900, 600);
+    await drag(w, 'graph-story', 0, 700, 700); // scatter one node far away
     await w.get('[data-testid="graph-fit"]').trigger('click');
     const { k, tx, ty } = cam(w);
     expect(k).toBeLessThan(1);
@@ -466,8 +466,8 @@ describe('Fit and Reset layout', () => {
       const t = px(st.top) * k + ty;
       expect(l).toBeGreaterThanOrEqual(-0.5);
       expect(t).toBeGreaterThanOrEqual(-0.5);
-      expect(l + px(st.width) * k).toBeLessThanOrEqual(1500.5);
-      expect(t + px(st.height) * k).toBeLessThanOrEqual(1000.5);
+      expect(l + px(st.width) * k).toBeLessThanOrEqual(900.5);
+      expect(t + px(st.height) * k).toBeLessThanOrEqual(600.5);
     }
   });
 

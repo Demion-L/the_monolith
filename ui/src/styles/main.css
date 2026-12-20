@@ -364,18 +364,18 @@ button:disabled { opacity: 0.5; cursor: default; }
 .xg-viewport.xg-panning, .xg-viewport.xg-dragging { cursor: grabbing; }
 .xg-viewport:focus-visible { outline: 2px solid #5ee6ff; outline-offset: 2px; }
 .xg-bg { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 0; }
-.xg-hex-line { fill: none; stroke: #8cc8ff; stroke-width: 1; opacity: 0.03; stroke-linecap: round; }
+.xg-hex-line { fill: none; stroke: #8cc8ff; stroke-width: 1; opacity: 0.1; stroke-linecap: round; }
 .xg-world { position: absolute; left: 0; top: 0; width: 0; height: 0; transform-origin: 0 0; z-index: 1; }
 
 /* Edges: a dim gradient line (fading towards the story) with a small bright "data packet" running along it. */
 .xg-edges { position: absolute; left: 0; top: 0; overflow: visible; pointer-events: none; z-index: 0; }
-.xg-edge { fill: none; stroke: rgba(94, 230, 255, 0.18); stroke-width: 1.1; stroke-linejoin: round; stroke-linecap: round; }
+.xg-edge { fill: none; stroke: rgba(94, 230, 255, 0.14); stroke-width: 0.9; stroke-linejoin: round; stroke-linecap: round; }
 .xg-seq { position: absolute; left: 0; top: 0; overflow: visible; pointer-events: none; z-index: 0; }
-.xg-seq-edge { vector-effect: non-scaling-stroke; fill: none; stroke: rgba(94, 230, 255, 0.42); stroke-width: 1.3; stroke-linecap: round; stroke-linejoin: round; filter: drop-shadow(0 0 3px rgba(94, 230, 255, 0.35)); }
-.xg-arrow { fill: rgba(94, 230, 255, 0.6); }
+.xg-seq-edge { vector-effect: non-scaling-stroke; fill: none; stroke: #7df2ff; stroke-width: 3.4; stroke-linecap: round; stroke-linejoin: round; filter: drop-shadow(0 0 3px rgba(125, 242, 255, 0.9)) drop-shadow(0 0 9px rgba(94, 230, 255, 0.6)); }
+.xg-arrow { fill: #9ff6ff; filter: drop-shadow(0 0 4px rgba(125, 242, 255, 0.9)); }
 .xg-legend { list-style: none; display: flex; flex-wrap: wrap; gap: 6px 22px; margin: 4px 0 10px; padding: 0; font-size: 12px; }
 .xg-legend li { display: inline-flex; align-items: center; gap: 8px; }
-.xg-legend-member { stroke: rgba(94, 230, 255, 0.6); stroke-width: 1.4; }
+.xg-legend-member { stroke: rgba(94, 230, 255, 0.4); stroke-width: 1; }
 .xg-edge-hot { stroke: #5ee6ff; stroke-width: 1.8; }
 .xg-edge-dim { opacity: 0.55; }
 .xg-edge-blocked { stroke-dasharray: 5 4; }
@@ -383,6 +383,7 @@ button:disabled { opacity: 0.5; cursor: default; }
 @keyframes xg-flow { to { stroke-dashoffset: -124; } }
 .xg-edge-dots { position: absolute; left: 0; top: 0; overflow: visible; pointer-events: none; z-index: 2; }
 .xg-edge-dot { fill: #5ee6ff; filter: drop-shadow(0 0 4px #5ee6ff); }
+.xg-edge-dots { opacity: 0.65; }
 .xg-edge-dot-dim { opacity: 0.55; }
 .xg-hub {
   position: absolute; z-index: 0; display: flex; align-items: center; justify-content: center; text-align: center;

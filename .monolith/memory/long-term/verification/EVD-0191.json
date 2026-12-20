@@ -1,0 +1,15 @@
+{
+  "schema": 1,
+  "id": "EVD-0191",
+  "storyId": null,
+  "command": "pnpm exec vue-tsc --noEmit -p ui",
+  "result": "pass",
+  "exitCode": 0,
+  "provenance": "OBSERVED",
+  "source": "monolith evidence run",
+  "recordedAt": "2026-12-20T21:34:36.446Z",
+  "gitHead": "d43e2ee7046f042d57e4a56734d8c97c4769cfbe",
+  "dirty": false,
+  "note": null,
+  "durationMs": 9831
+}

@@ -1,0 +1,15 @@
+{
+  "schema": 1,
+  "id": "EVD-0180",
+  "storyId": null,
+  "command": "node dist/cli/index.js governance check",
+  "result": "pass",
+  "exitCode": 0,
+  "provenance": "OBSERVED",
+  "source": "monolith evidence run",
+  "recordedAt": "2026-12-20T21:02:40.438Z",
+  "gitHead": "4c1d213c33f7decb21fbbd18de6072ac1bf3d50c",
+  "dirty": false,
+  "note": null,
+  "durationMs": 235
+}

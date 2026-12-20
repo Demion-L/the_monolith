@@ -1,0 +1,282 @@
+{
+  "schemaVersion": 1,
+  "campaign": {
+    "id": "MEMORY-RECONSTRUCTION-001",
+    "title": "Retroactive finalization of reconstructed, merged work"
+  },
+  "stories": [
+    {
+      "proposal": {
+        "schemaVersion": 1,
+        "story": {
+          "id": "SELF-AWARENESS-001",
+          "title": "Project State Freshness in `monolith brief`",
+          "phase": "phase-2",
+          "phaseHeading": "Phase 2 — Mission Lifecycle & Engineering Memory",
+          "slug": "story-self-awareness-001-state-freshness",
+          "date": "2026-12-20"
+        },
+        "expectedCurrentStory": "none",
+        "work": {
+          "objective": "Let `monolith brief` say whether the recorded project state is stale relative to git, instead of reporting \"COMPLETE, no active story\" over a drifted project (STATE-DRIFT-001).",
+          "implementationSummary": "Retroactive finalization (MEMORY-RECONSTRUCTION-001): the work was merged earlier; the date of this record is the finalization date, not the merge date. Implemented 2026-10-27 in commit 8ea1ad2 and merged by fe6661a: a deterministic Freshness verdict in `brief` computed from git signals against the last state-document update. Owner functional acceptance is recorded in roadmap-index.md and HANDOFF.md (acceptance date not recorded).",
+          "filesChanged": [
+            "src/brief/freshness.ts",
+            "src/brief/git-signals.ts",
+            "src/brief/collect.ts",
+            "src/brief/render.ts",
+            "src/brief/freshness.test.ts"
+          ],
+          "tests": "Original verification: freshness.test.ts added with the commit (371 lines); no run results from 2026-10-27 are recorded in the repository. Current verification is the project-wide integrity and governance Evidence cited in the `evidence` section of this campaign manifest (OBSERVED, recorded by `monolith evidence run` at the approved HEAD); it is not a Story-specific acceptance test.",
+          "keyDecisions": "Freshness reports STALE/FRESH with evidence and never edits a document; mitigation of STATE-DRIFT-001, not a fix.",
+          "adrs": [],
+          "lessons": "None recorded at the time; reconstructed retroactively (MEMORY-RECONSTRUCTION-001), no lessons are invented."
+        },
+        "summary": "Added Freshness verdict to `monolith brief` (SELF-AWARENESS-001, merged fe6661a 2026-10-27).",
+        "keyOutputs": [
+          "src/brief/freshness.ts",
+          "src/brief/git-signals.ts"
+        ],
+        "history": {
+          "phaseName": "2 — Mission Lifecycle & Engineering Memory",
+          "decision": "Retroactive finalization, pending owner approval of the campaign digest. Functional acceptance by the owner is quoted in tech-debt.md (date not recorded).",
+          "build": "PASS"
+        }
+      },
+      "dependsOn": [],
+      "missions": []
+    },
+    {
+      "proposal": {
+        "schemaVersion": 1,
+        "story": {
+          "id": "SELF-AWARENESS-002",
+          "title": "State Reconciliation Report: `monolith brief --reconcile`",
+          "phase": "phase-2",
+          "phaseHeading": "Phase 2 — Mission Lifecycle & Engineering Memory",
+          "slug": "story-self-awareness-002-state-reconciliation",
+          "date": "2026-12-20"
+        },
+        "expectedCurrentStory": "none",
+        "work": {
+          "objective": "Explain the Freshness verdict: list untracked work items and suspected mismatches with suggested human actions, read-only.",
+          "implementationSummary": "Retroactive finalization (MEMORY-RECONSTRUCTION-001): the work was merged earlier; the date of this record is the finalization date, not the merge date. Implemented 2026-10-27 (commit e21905d) and merged by cc822cf (tech-debt.md calls the integration MONOLITH-INTEGRATION-002). Owner functional acceptance is recorded in roadmap-index.md and HANDOFF.md (date not recorded).",
+          "filesChanged": [
+            "src/brief/reconcile.ts",
+            "src/brief/index.ts",
+            "src/cli/index.ts"
+          ],
+          "tests": "Original run results are not recorded in the repository. Current verification is the project-wide integrity and governance Evidence cited in the `evidence` section of this campaign manifest (OBSERVED, recorded by `monolith evidence run` at the approved HEAD); it is not a Story-specific acceptance test. `monolith brief --reconcile` was also run on 2026-12-20 and lists the work items that remain unregistered.",
+          "keyDecisions": "The report suggests actions for a person; it applies nothing.",
+          "adrs": [],
+          "lessons": "None recorded at the time; reconstructed retroactively (MEMORY-RECONSTRUCTION-001), no lessons are invented."
+        },
+        "summary": "Added `monolith brief --reconcile` (SELF-AWARENESS-002, merged cc822cf 2026-10-27).",
+        "keyOutputs": [
+          "src/brief/reconcile.ts"
+        ],
+        "history": {
+          "phaseName": "2 — Mission Lifecycle & Engineering Memory",
+          "decision": "Retroactive finalization, pending owner approval of the campaign digest. Functional acceptance by the owner is quoted in tech-debt.md (date not recorded).",
+          "build": "PASS"
+        }
+      },
+      "dependsOn": [],
+      "missions": []
+    },
+    {
+      "proposal": {
+        "schemaVersion": 1,
+        "story": {
+          "id": "ACCOUNT-001",
+          "title": "Autonomous accountability: evidence store, handover check, recovery packet",
+          "phase": "phase-8",
+          "phaseHeading": "Phase 8 — Evidence & Deterministic Finalization",
+          "slug": "story-account-001-autonomous-accountability",
+          "date": "2026-12-20"
+        },
+        "expectedCurrentStory": "none",
+        "work": {
+          "objective": "Make an autonomous agent's report checkable: observed Evidence with freshness, a handover check, a recovery packet and a PreCompact hook.",
+          "implementationSummary": "Retroactive finalization (MEMORY-RECONSTRUCTION-001): the work was merged earlier; the date of this record is the finalization date, not the merge date. Implemented in commit 63e3b42 (2026-11-20) under completed Mission MIS-0002 (story link ACCOUNT-001): evidence store with freshness classification, `monolith handover check`, recovery packet, PreCompact hook, mission-story diagnostics. Mission MIS-0002 reports it implemented and verified on its own date (see its summary).",
+          "filesChanged": [
+            "src/handover/evidence.ts",
+            "src/handover/check.ts",
+            "src/handover/recovery.ts",
+            "src/handover/cli.ts",
+            "src/hooks/index.ts",
+            "src/governance/check.ts"
+          ],
+          "tests": "Original: EVD-0001…0006 are OBSERVED pass records for ACCOUNT-001 (typecheck, typecheck:ui, build integrity, package check, test:ui) and are STALE for today's HEAD. Current verification is the project-wide integrity and governance Evidence cited in the `evidence` section of this campaign manifest (OBSERVED, recorded by `monolith evidence run` at the approved HEAD); it is not a Story-specific acceptance test.",
+          "keyDecisions": "The evidence store is not tamper-evident (documented in docs/reference).",
+          "adrs": [],
+          "lessons": "None recorded at the time; reconstructed retroactively (MEMORY-RECONSTRUCTION-001), no lessons are invented."
+        },
+        "summary": "Added evidence store, handover check and recovery packet (ACCOUNT-001, Mission MIS-0002).",
+        "keyOutputs": [
+          "src/handover/"
+        ],
+        "history": {
+          "phaseName": "8 — Evidence & Deterministic Finalization",
+          "decision": "Retroactive finalization, pending owner approval of the campaign digest; no earlier owner acceptance record exists.",
+          "build": "PASS"
+        }
+      },
+      "dependsOn": [],
+      "missions": [
+        "MIS-0002"
+      ]
+    },
+    {
+      "proposal": {
+        "schemaVersion": 1,
+        "story": {
+          "id": "AGENT-COMM-001A",
+          "title": "Agent Transport: versioned reports and review feedback",
+          "phase": "phase-9",
+          "phaseHeading": "Phase 9 — MCP, Agent Communication & Project Observer",
+          "slug": "story-agent-comm-001a-reports-and-review",
+          "date": "2026-12-20"
+        },
+        "expectedCurrentStory": "none",
+        "work": {
+          "objective": "Let the local executor submit versioned reports and a planning agent return review feedback through the Shared Agent Transport.",
+          "implementationSummary": "Retroactive finalization (MEMORY-RECONSTRUCTION-001): the work was merged earlier; the date of this record is the finalization date, not the merge date. Implemented 2026-12-09 (commit 6331827), merged by 87e98c2. Follow-up debt TRANSPORT-ACCEPT-001 was registered at the time and later resolved.",
+          "filesChanged": [
+            "src/transport/service.ts",
+            "src/transport/mcp.ts",
+            "src/transport/cli.ts",
+            "src/transport/review.test.ts",
+            "src/durable/runtime.ts"
+          ],
+          "tests": "Original: EVD-0027…0029 (tsc, build, full vitest at 6331827) are OBSERVED pass and STALE now. Current verification is the project-wide integrity and governance Evidence cited in the `evidence` section of this campaign manifest (OBSERVED, recorded by `monolith evidence run` at the approved HEAD); it is not a Story-specific acceptance test.",
+          "keyDecisions": "Owner Approval observation is informational only; no owner acceptance record exists besides merge.",
+          "adrs": [],
+          "lessons": "None recorded at the time; reconstructed retroactively (MEMORY-RECONSTRUCTION-001), no lessons are invented."
+        },
+        "summary": "Added versioned reports and review feedback (AGENT-COMM-001A, merge 87e98c2).",
+        "keyOutputs": [
+          "src/transport/"
+        ],
+        "history": {
+          "phaseName": "9 — MCP, Agent Communication & Project Observer",
+          "decision": "Retroactive finalization, pending owner approval of the campaign digest; no earlier owner acceptance record exists.",
+          "build": "PASS"
+        }
+      },
+      "dependsOn": [],
+      "missions": []
+    },
+    {
+      "proposal": {
+        "schemaVersion": 1,
+        "story": {
+          "id": "AGENT-COMM-001B",
+          "title": "Agent Transport: opt-in asyncRewake waiter",
+          "phase": "phase-9",
+          "phaseHeading": "Phase 9 — MCP, Agent Communication & Project Observer",
+          "slug": "story-agent-comm-001b-async-rewake",
+          "date": "2026-12-20"
+        },
+        "expectedCurrentStory": "none",
+        "work": {
+          "objective": "Wake an idle session when an approved task or review feedback arrives, opt-in.",
+          "implementationSummary": "Retroactive finalization (MEMORY-RECONSTRUCTION-001): the work was merged earlier; the date of this record is the finalization date, not the merge date. Implemented 2026-12-09…15 (commits 36cf4f0, 920564c, eca8252), merged by cf87831; completed Mission MIS-0015.",
+          "filesChanged": [
+            "src/transport/wake.ts",
+            "src/transport/wake.test.ts",
+            "src/hooks/index.ts"
+          ],
+          "tests": "Original: EVD-0083…0087 (EVD-0087 is a FAILED full-suite run kept as history; Mission MIS-0015 notes two load-dependent flaky multi-process tests). Current verification is the project-wide integrity and governance Evidence cited in the `evidence` section of this campaign manifest (OBSERVED, recorded by `monolith evidence run` at the approved HEAD); it is not a Story-specific acceptance test.",
+          "keyDecisions": "Waiter lock survives a holder released between create and read (eca8252).",
+          "adrs": [],
+          "lessons": "None recorded at the time; reconstructed retroactively (MEMORY-RECONSTRUCTION-001), no lessons are invented."
+        },
+        "summary": "Added opt-in asyncRewake waiter (AGENT-COMM-001B, merge cf87831).",
+        "keyOutputs": [
+          "src/transport/wake.ts"
+        ],
+        "history": {
+          "phaseName": "9 — MCP, Agent Communication & Project Observer",
+          "decision": "Retroactive finalization, pending owner approval of the campaign digest; no earlier owner acceptance record exists.",
+          "build": "PASS"
+        }
+      },
+      "dependsOn": [],
+      "missions": [
+        "MIS-0015"
+      ]
+    },
+    {
+      "proposal": {
+        "schemaVersion": 1,
+        "story": {
+          "id": "TRANSPORT-ACCEPT-001",
+          "title": "Close the Durable Task when a report is accepted",
+          "phase": "phase-9",
+          "phaseHeading": "Phase 9 — MCP, Agent Communication & Project Observer",
+          "slug": "story-transport-accept-001-close-on-accept",
+          "date": "2026-12-20"
+        },
+        "expectedCurrentStory": "none",
+        "work": {
+          "objective": "After `accept_report` the Durable Task stayed active; close it without a fence-free Durable State change.",
+          "implementationSummary": "Retroactive finalization (MEMORY-RECONSTRUCTION-001): the work was merged earlier; the date of this record is the finalization date, not the merge date. Implemented 2026-12-14 (commits a358024, f3a8ad1), merged by cf0f087. The owner chose Option B (recorded in tech-debt.md): the transport claims the task as reserved owner `transport-accept` and calls the fenced `complete`.",
+          "filesChanged": [
+            "src/transport/service.ts",
+            "src/transport/review.test.ts"
+          ],
+          "tests": "Original: EVD-0033, 0034, 0036…0039 OBSERVED pass; EVD-0035 is a failed full-suite run at the same commit (one unidentified test, not reproduced). Current verification is the project-wide integrity and governance Evidence cited in the `evidence` section of this campaign manifest (OBSERVED, recorded by `monolith evidence run` at the approved HEAD); it is not a Story-specific acceptance test.",
+          "keyDecisions": "Owner chose Option B (no Durable State change). Residual: a crash between recorded acceptance and completion leaves the task open until an identical accept retry.",
+          "adrs": [],
+          "lessons": "None recorded at the time; reconstructed retroactively (MEMORY-RECONSTRUCTION-001), no lessons are invented."
+        },
+        "summary": "Closed the Durable Task on accepted review (TRANSPORT-ACCEPT-001, merge cf0f087).",
+        "keyOutputs": [
+          "src/transport/service.ts"
+        ],
+        "history": {
+          "phaseName": "9 — MCP, Agent Communication & Project Observer",
+          "decision": "Retroactive finalization; the design decision was the owner's (tech-debt.md).",
+          "build": "PASS"
+        }
+      },
+      "dependsOn": [],
+      "missions": []
+    }
+  ],
+  "evidence": [
+    {
+      "kind": "integrity",
+      "ids": [
+        "EVD-0181",
+        "EVD-0182",
+        "EVD-0184",
+        "EVD-0186",
+        "EVD-0187"
+      ],
+      "covers": [
+        "SELF-AWARENESS-001",
+        "SELF-AWARENESS-002",
+        "ACCOUNT-001",
+        "AGENT-COMM-001A",
+        "AGENT-COMM-001B",
+        "TRANSPORT-ACCEPT-001"
+      ]
+    },
+    {
+      "kind": "governance",
+      "ids": [
+        "EVD-0183"
+      ],
+      "covers": [
+        "SELF-AWARENESS-001",
+        "SELF-AWARENESS-002",
+        "ACCOUNT-001",
+        "AGENT-COMM-001A",
+        "AGENT-COMM-001B",
+        "TRANSPORT-ACCEPT-001"
+      ]
+    }
+  ]
+}

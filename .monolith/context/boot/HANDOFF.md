@@ -16,33 +16,25 @@ Update this file at the end of each work session before closing.
 
 ## Active Story
 
-None recorded. CONTEXT-001A (`monolith brief`) was the last story finalized (2026-10-22).
-
-This is **not** a statement that nothing happened since: `main` gained 92 commits (`git rev-list --count b8c4f1c..main`)
-(SEC-001A/B, SEC-002, UI-000…UI-002D, Durable State, SELF-AWARENESS-001) that were never
-registered as stories. See `roadmap-index.md` ("Work merged to `main` after
-CONTEXT-001A") for the git-derived list, and `STATE-DRIFT-001` in `tech-debt.md`.
+**BETA-020** — open umbrella Story (registered 2026-11-16, not finalized). See `active.md` and the "Open umbrella Story" section of
+`roadmap-index.md`. Last finalized Story: CONTEXT-001A (2026-10-22). Registered, finalized Stories: 5.
 
 ---
 
-## Objective
+## Objective (2026-12-20 — MEMORY-RECONSTRUCTION-001, Mission MIS-0033, STATE-DRIFT-001 / backlog IDEA-008)
 
-COORDINATORIUM-001, COORDINATORIUM-002, Init Safety and CONTEXT-001A are
-closed as stories. SELF-AWARENESS-001 (`monolith brief` `Freshness`) is merged (`fe6661a`).
-SELF-AWARENESS-002 (`monolith brief --reconcile`, a read-only report of what the
-Freshness verdict rests on) is implemented and merged (MONOLITH-INTEGRATION-002).
-Both self-awareness items have owner functional acceptance; neither went through
-`finalize-story` (no capsule, no story-index entry) because that would require
-inventing a finalization date and event — whether to run it retroactively is an
-owner decision.
-The state documents were brought in line with `git log` through `main` at
-`5010d42` on 2026-10-27. Durable State is **merged but not accepted**: the
-security review outcome is not recorded here (UNKNOWN) and acceptance item 23
-(A2-R) is OPEN. Whether the post-2026-10-22 work was formally finalized is UNKNOWN.
+The project memory was rebuilt from documented facts. `roadmap-index.md` now defines 11 phases (Phase 11, Public Beta & Product Maturity, is
+active) and lists every merged item with its own state: MERGED, VERIFIED (then, mostly `STALE` now), OWNER-ACCEPTED (only where a
+document records it) and FINALIZED are kept apart. **A merge is not an acceptance.** `story-index.md` is unchanged on purpose: only
+`monolith finalize` writes it, and nothing was finalized by hand.
+
+A campaign package (manifest + per-Story proposals) for `monolith finalize campaign` is prepared in
+`.monolith/reports/memory-reconstruction-001-campaign.manifest.json`. **It has not been applied.** Applying it needs the owner to read the
+`campaign plan` output and approve its digest (see "Next Step").
 
 ---
 
-## Completed in the CONTEXT-001A session (2026-10-22)
+## Historical: the CONTEXT-001A session (2026-10-22) — kept for lineage, superseded by the sections above
 
 - Integrated CONTEXT-001A into `main` by local fast-forward merge of
   `feat/context-001a-brief` (commits `3a68109` implementation, `ac85bf5`
@@ -68,36 +60,32 @@ security review outcome is not recorded here (UNKNOWN) and acceptance item 23
 
 ## Constraints
 
-- **SEC-001 (OPEN):** `monolithRoot` in `monolith.config.json` is not
-  contained within the project root. `monolith brief` reads, and
-  `monolith mission start` writes, `state.json` outside the project when it
-  contains `..`. Do not change `monolithRoot` semantics piecemeal — three
-  subsystems read it; fix it once via a shared resolver (see tech-debt.md).
-- **TD-009 (OPEN):** `src/brief/` imports across modules directly, not via
-  `src/index.ts` (Architecture Principle 4); needs an architectural decision.
-- `DEC-CONTEXT-*` decisions exist only in `src/brief/` source comments — no
-  ADR yet. Write one before CONTEXT-001B builds on them.
-- `brief` supplements the Boot Sequence; whether it should replace any step
-  is undecided.
-- Strategic Coordinatorium remains schema-reserved only; mission and
-  checkpoint use is not runtime-enforced. `TD-006` and `TD-007b` still open.
-- Not implemented — do not represent as done: `monolith context <topic>`
-  (CONTEXT-001B), JSON output for `brief`, graph/ERG-derived relevance.
+- **Do not publish Beta 6.** `v0.2.0-beta.6` is tagged; publication is held by the owner (Mission MIS-0020, another worktree).
+- Missions MIS-0020 and MIS-0031 belong to other worktrees; do not checkpoint or finish them.
+- The Execution Graph UI code belongs to another executor; this reconstruction changed no UI code.
+- SEC-001 (root containment) was resolved by SEC-001A (ADR-009, 2026-10-22) and the SEC-001B series; the old "SEC-001 OPEN" constraint here is obsolete. SEC-001B.3/TOCTOU (ADR-013) is documented only.
+- `proposed` ADRs awaiting owner decision: ADR-013, 015, 016, 017, 025, 026, 027 (ADR-017-followups.md lacks frontmatter — governance warning).
+- Missions link to the umbrella BETA-020, not to per-item Stories, so Mission → Story → Evidence cannot be read from `state` alone;
+  the roadmap tables carry the mapping descriptively. Do not invent per-Story acceptance criteria or owner decisions retroactively.
+- `monolith evidence` freshness is tied to `HEAD`: re-run checks at the commit being approved before `campaign plan`.
 
 ---
 
 ## Next Step
 
-Ask the user. First decide whether to register the unrecorded post-2026-10-22 work
-as stories (or accept the git-derived list in `roadmap-index.md` as its record) and
-whether SELF-AWARENESS-001/-002 get story entries via `finalize-story`. Candidates (none started, none decided): CONTEXT-001B
-(`monolith context <topic>`), SEC-001, an ADR for the Context Gateway
-decisions, corpus relationship density, Engineering Gate runtime.
+Owner decisions (nothing below was done on the owner's behalf):
+
+1. Review `roadmap-index.md` (phase structure and per-item states). Accept, or ask for a different split.
+2. Run `monolith finalize campaign plan --manifest .monolith/reports/memory-reconstruction-001-campaign.manifest.json` at the commit you approve,
+   after re-running the cited Evidence (`monolith evidence run`), then decide whether to `campaign apply --approve <digest>`.
+   Note: applying clears the active Story (`**Story:** BETA-020` must be handled first — see the report).
+3. Decide the fate of the umbrella Story BETA-020 (close, split per phase, or retitle).
+4. Decide whether the remaining merged-but-unfinalized items are finalized retroactively, or accepted as git-recorded only.
+5. Decide the `proposed` ADRs (list above).
 
 ---
 
 ## Files in Flight
 
-None registered. `feat/monolith-self-awareness-002` is merged (MONOLITH-INTEGRATION-002).
-Other worktrees (Durable security fix/review, UI) are independent and untouched.
-Open security findings F-1/F-2 (Durable State) remain open until a separate fix.
+Branch `worktree/memory-reconstruction` (worktree `/home/demion/projects/AI/MONOLITH/worktrees/memory-reconstruction`), Mission MIS-0033, in progress
+until the owner has reviewed the result.

@@ -783,8 +783,8 @@ describe('Live edges, glass tiles, HUD corners and the calm background', () => {
     expect(Number(scan![1])).toBeGreaterThanOrEqual(0.02);
     expect(Number(scan![1])).toBeLessThanOrEqual(0.03);
     const hex = Number(/\.xg-hex-line \{[^}]*opacity: ([\d.]+)/.exec(css)![1]);
-    expect(hex).toBeGreaterThanOrEqual(0.03);
-    expect(hex).toBeLessThanOrEqual(0.05);
+    expect(hex).toBeGreaterThanOrEqual(0.08); // clearly visible, still calm
+    expect(hex).toBeLessThanOrEqual(0.14);
   });
 
   it('nodes appear one after another, 50–80 ms apart', () => {
@@ -858,10 +858,10 @@ describe('Tile depth: lit surface, top bar, joint dots', () => {
     expect(dim).toHaveLength(2); // the other story's edge: both its dots
   });
 
-  it('the canvas edges fall into darkness (#03060a) and the grid is fainter', () => {
+  it('the canvas edges fall into darkness (#03060a) and the grid stays visible', () => {
     expect(css).toMatch(/\.xg-viewport::before \{[^}]*transparent 50%, #03060a 100%/s);
     const hex = Number(/\.xg-hex-line \{[^}]*opacity: ([\d.]+)/.exec(css)![1]);
-    expect(hex).toBeLessThanOrEqual(0.03);
+    expect(hex).toBeGreaterThanOrEqual(0.08);
   });
 });
 

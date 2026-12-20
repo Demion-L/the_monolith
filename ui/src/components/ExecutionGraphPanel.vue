@@ -60,7 +60,7 @@ const sequenceEdges = computed(() => {
 });
 const seqEdges = computed(() => routeEdges(sequenceEdges.value, rects.value));
 /** Arrowhead size in canvas units: counter-scaled by the zoom so it stays visible when the whole graph is fitted. */
-const arrowPx = computed(() => Math.min(40, Math.max(7, 9 / k.value)));
+const arrowPx = computed(() => Math.min(44, Math.max(14, 14 / k.value)));
 
 const linkedCount = computed(() => graph.value.edges.length);
 const unlinkedCount = computed(() => graph.value.stories.length - linkedCount.value);
@@ -653,7 +653,7 @@ function roadmapStateNote(): string | null {
       <p class="muted xg-hint">Drag a node to move it · drag the background to pan · Ctrl + mouse wheel to zoom the graph (below 40 % it becomes the Strategic roadmap map). Moving nodes changes only this view.</p>
       <ul class="xg-legend" aria-label="Legend" data-testid="graph-legend">
         <li v-if="sequenceEdges.length > 0" data-testid="legend-seq">
-          <svg width="34" height="10" aria-hidden="true"><line x1="1" y1="5" x2="26" y2="5" class="xg-seq-edge" /><path d="M 24 1.5 L 32 5 L 24 8.5 Z" class="xg-arrow" /></svg>
+          <svg width="38" height="12" aria-hidden="true"><line x1="1" y1="6" x2="28" y2="6" class="xg-seq-edge" /><path d="M 26 1.5 L 36 6 L 26 10.5 Z" class="xg-arrow" /></svg>
           Phase → Phase: Roadmap sequence <span class="muted">(document order; not a dependency or a verified order)</span>
         </li>
         <template v-if="strategicActive">
@@ -719,8 +719,8 @@ function roadmapStateNote(): string | null {
             <svg class="xg-edges" width="1" height="1" aria-hidden="true">
               <defs>
                 <linearGradient v-for="(e, i) in edges" :id="`xg-g-${i}`" :key="`g-${e.key}`" gradientUnits="userSpaceOnUse" :x1="e.p0.x" :y1="e.p0.y" :x2="e.p1.x" :y2="e.p1.y">
-                  <stop offset="0" stop-color="#5ee6ff" stop-opacity="0.6" />
-                  <stop offset="1" stop-color="#5ee6ff" stop-opacity="0.22" />
+                  <stop offset="0" stop-color="#5ee6ff" stop-opacity="0.34" />
+                  <stop offset="1" stop-color="#5ee6ff" stop-opacity="0.1" />
                 </linearGradient>
               </defs>
               <template v-for="(e, i) in edges" :key="e.key">

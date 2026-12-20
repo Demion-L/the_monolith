@@ -152,7 +152,7 @@ Git shows the project's first commit on 2026-06-21 (`validate` prototype, Webway
 | UI-002B…F, UI-003A/D | Skin infrastructure, sidebar shell, Cosmic Glass, visual audit, animated navigation, appearance and typography | MERGED · not finalized | 2026-10-27…11-04 | merges `56082ac`…`306edb6`, `174b41b`, `c468e56` |
 | `monolith ui` launcher | CLI launcher and README | MERGED | 2026-10-28 | merge `838e3ff` |
 | BETA-020 Mission Control phases 1–3 | Structured overview/roadmap, interactive diagnostics, Roadmap Navigator, hypotheses/ADR (UI-004, UI-006) | MERGED · umbrella Story BETA-020 still open | 2026-11-12…17 | `75bc380`, `214bc4a`, `c9d32b6`, merges `e3eb1e9`, `462f93e` |
-| Execution Graph | Constellation graph (`820598f`), status colours and phase sequence (`1577ec9`), Semantic Zoom with Strategic view (`7317855`), roadmap-link emphasis (`bcb70f6`) | MERGED · VERIFIED then at `ce64bcd` (EVD-0138…0143; freshness is HEAD-bound) · not finalized | 2026-11-19…12-20 | Missions MIS-0024, MIS-0032 |
+| Execution Graph | Constellation graph (`820598f`), status colours and phase sequence (`1577ec9`), Semantic Zoom with Strategic view (`7317855`; the Strategic view was removed again by `c0614b0`, galaxy-spiral layout and nebulae follow), roadmap-link emphasis (`bcb70f6`) | MERGED · VERIFIED then at `ce64bcd` (EVD-0138…0143; freshness is HEAD-bound) · not finalized | 2026-11-19…12-20 | Missions MIS-0024, MIS-0032 |
 | Development History, Knowledge Lab, Handover section | Read models and panels | MERGED · not finalized | 2026-11-20 | `eb6748c`, `8596be9`, `f5ab0ca` |
 | Project Overview redesign | Mission Control overview | MERGED | 2026-12-17 | `a992c7b` |
 

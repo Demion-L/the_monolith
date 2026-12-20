@@ -23,9 +23,13 @@ recorded before; where a fact is not recorded it says UNKNOWN.
   reference, checked against dates. The arrows Mission Control draws between phases are document order, **not dependencies**.
 - **Only `memory/working/story-index.md` records finalized Stories** (5 at the time of writing). A Story is linked to a Phase by its
   position there. The tables below describe other work **descriptively**; a row in a table is not a registered Story.
-- **A phase `Status` here is a statement about its Goal, not about every row.** `COMPLETE` is used only when every row is finalized or
-  explicitly out of scope. `IN PROGRESS` on a phase whose work is merged means *formal closure is pending*, not that someone is working
-  on it now: the active phase is named only in `## Current Focus`.
+- **Phase `Status` uses the existing four values and means one thing: delivery of the phase's own Goal.** `COMPLETE` = every
+  deliverable named in the Goal is merged to `main`. `IN PROGRESS` = development in the phase is active, or a deliverable named in the
+  Goal is not built or not verified (the `Basis` line of each phase says which). Neither is an acceptance and neither is a formal
+  closure: formal closure is only a finalized Story in `story-index.md`, and acceptance is only what the State column cites. A phase is
+  never marked active merely because its work still awaits finalization; that is shown per row ("merged · not finalized") and the
+  active phase is named only in `## Current Focus`. (Revised 2026-12-20: in the first reconstruction `IN PROGRESS` also covered phases
+  whose work was merged and only awaited formal closure; that overload is removed.)
 - Finalized Stories of the first period (COORDINATORIUM-001/002, CONTEXT-001A) are filed under **Phase 1** in `story-index.md` and in
   their capsule paths. They are not re-filed (historical identifiers are preserved); thematically they belong to Phases 2 and 5, and
   those phases say so.
@@ -53,6 +57,8 @@ Dates are commit, merge or tag dates. `UNKNOWN` means the repository does not re
 
 **Goal:** Establish the core cognitive architecture (conceptual layers, governance, protocols), validate the knowledge-ingestion pipeline on MONOLITH's own corpus, and ship the first Mission lifecycle and Context Gateway slices. Period: 2026-06-21 … 2026-10-22.
 
+**Basis:** All deliverables are finalized Stories.
+
 | Story | Title | State | Date |
 | ----- | ----- | ----- | ---- |
 | 1.1 | Cognitive Core Foundation + Webway Dogfood v0 (ADR-002, ADR-003) | COMPLETED | 2026-06-26 |
@@ -73,6 +79,8 @@ Git shows the project's first commit on 2026-06-21 (`validate` prototype, Webway
 
 **Goal:** Durable, deterministic engineering memory: Missions, Checkpoints, brief freshness and reconciliation, canonical knowledge routing, the Idea Store. Period: 2026-10-21 … ongoing. Finalized foundation (COORDINATORIUM-001/002, CONTEXT-001A) is filed under Phase 1.
 
+**Basis:** Memory lifecycle work named in the Goal is not built (STATE-001, MEM-001); STATE-DRIFT-001 is mitigated, not solved; this reconstruction is active.
+
 | Item | What git / documents show | State | Date | Evidence |
 | ---- | ------------------------- | ----- | ---- | -------- |
 | Init Safety | `createEmptyDirs()` `.gitkeep` truncation closed; part of the COORDINATORIUM-002 capsule | COMPLETED (inside COORDINATORIUM-002) | 2026-10-21 | merge `bcb5a64` |
@@ -90,9 +98,11 @@ Git shows the project's first commit on 2026-06-21 (`validate` prototype, Webway
 
 ### Phase 3 — Security & Trust Boundaries
 
-**Status:** IN PROGRESS
+**Status:** COMPLETE
 
 **Goal:** Contain `monolithRoot`, make reads and writes bounded and explicit, harden locks. Period: 2026-10-22 … 2026-11-15. Open: ADR-013, ADR-015, ADR-016 are still `proposed` (owner decisions).
+
+**Basis:** All deliverables named in the Goal are merged. SEC-001B.3 / TOCTOU (ADR-013, `proposed`) is explicitly outside the delivered Goal and remains an open owner decision.
 
 | Item | What git / documents show | State | Date | Evidence |
 | ---- | ------------------------- | ----- | ---- | -------- |
@@ -109,9 +119,11 @@ Git shows the project's first commit on 2026-06-21 (`validate` prototype, Webway
 
 ### Phase 4 — Durable Execution State
 
-**Status:** IN PROGRESS
+**Status:** COMPLETE
 
 **Goal:** A crash-safe, event-log based execution state for long-running tasks (`src/durable/`). Period: 2026-10-24 … 2026-10-31. **Overall security acceptance is NOT recorded**; only Criterion 23 is closed by owner decision.
+
+**Basis:** The durable layer and its stabilization series are merged and in use. Delivery only: overall security acceptance is NOT recorded (only Criterion 23 was closed by the owner), and ADR-017 is `proposed`.
 
 | Item | What git / documents show | State | Date | Evidence |
 | ---- | ------------------------- | ----- | ---- | -------- |
@@ -127,6 +139,8 @@ Git shows the project's first commit on 2026-06-21 (`validate` prototype, Webway
 **Status:** IN PROGRESS
 
 **Goal:** Give a session and an owner an accurate picture of a project and a way back after a crash or compaction: discovery, project map, brief, recovery packet. Period: 2026-10-22 … 2026-12-09. The finalized CONTEXT-001A (Phase 1 in the index) is this phase's first slice.
+
+**Basis:** Not built: CONTEXT-001B (`monolith context <topic>`) and the Interactive Specification Gateway beyond slice SPEC-001A.
 
 | Item | What git / documents show | State | Date | Evidence |
 | ---- | ------------------------- | ----- | ---- | -------- |
@@ -144,6 +158,8 @@ Git shows the project's first commit on 2026-06-21 (`validate` prototype, Webway
 **Status:** IN PROGRESS
 
 **Goal:** A local, read-only Mission Control UI (ADR-010 `accepted`): dashboard, roadmap, execution graph, history, handover. Period: 2026-10-22 … ongoing. Another executor works on the Execution Graph right now.
+
+**Basis:** Development is active (Execution Graph, another executor).
 
 | Item | What git / documents show | State | Date | Evidence |
 | ---- | ------------------------- | ----- | ---- | -------- |
@@ -164,6 +180,8 @@ Git shows the project's first commit on 2026-06-21 (`validate` prototype, Webway
 
 **Goal:** Make autonomous work traceable: governance checks, format contracts, Mission enrollment, ownership and handoff, host hooks. Period: 2026-11-18 … ongoing.
 
+**Basis:** Development continued through 2026-12-20 (IDEA-006); governance and hook work is not closed.
+
 | Item | What git / documents show | State | Date | Evidence |
 | ---- | ------------------------- | ----- | ---- | -------- |
 | Roadmap is the sole active-phase authority | `monolith governance` rule | MERGED | 2026-11-18 | `8736d10` |
@@ -178,9 +196,11 @@ Git shows the project's first commit on 2026-06-21 (`validate` prototype, Webway
 
 ### Phase 8 — Evidence & Deterministic Finalization
 
-**Status:** IN PROGRESS
+**Status:** COMPLETE
 
 **Goal:** Close Stories through checked, owner-approved transitions backed by observed Evidence. Period: 2026-11-02 … 2026-12-15.
+
+**Basis:** All deliverables named in the Goal (finalize, evidence store, handover, campaign finalization) are merged. ADR-027 (`proposed`) concerns Mission outcome semantics and is outside this Goal.
 
 | Item | What git / documents show | State | Date | Evidence |
 | ---- | ------------------------- | ----- | ---- | -------- |
@@ -198,6 +218,8 @@ Git shows the project's first commit on 2026-06-21 (`validate` prototype, Webway
 **Status:** IN PROGRESS
 
 **Goal:** Let a planning agent and the local executor exchange owner-approved tasks, reports and review feedback, and let an agent observe project state read-only. Period: 2026-12-08 … 2026-12-15. ADR-025 and ADR-026 are `proposed`.
+
+**Basis:** Not built or not accepted: Review Gate v1 (ADR-026 `proposed`), Terminal Bridge (AGENT-COMM-001D, PoC with REPORTED evidence only).
 
 | Item | What git / documents show | State | Date | Evidence |
 | ---- | ------------------------- | ----- | ---- | -------- |
@@ -218,6 +240,8 @@ Git shows the project's first commit on 2026-06-21 (`validate` prototype, Webway
 
 **Goal:** Govern more than one coding agent in the same project. Period: 2026-12-15 … 2026-12-17. Codex is "new, less mature"; Qwen Code and Kiro are experimental (synthetic tests only); see `docs/reference/supported-agents.md`.
 
+**Basis:** Qwen Code and Kiro hosts have no real-agent verification; Codex verification is REPORTED, not OBSERVED.
+
 | Item | What git / documents show | State | Date | Evidence |
 | ---- | ------------------------- | ----- | ---- | -------- |
 | PARALLEL-001 | Story concurrency research | RESEARCH preserved (completed Mission MIS-0007, "not a Story completion"); no implementation | 2026-12-15 | merge `39fbae4` |
@@ -231,6 +255,8 @@ Git shows the project's first commit on 2026-06-21 (`validate` prototype, Webway
 **Status:** IN PROGRESS
 
 **Goal:** Package, document and publish MONOLITH as a usable pre-release toolkit. Period: 2026-10-29 … ongoing. **Beta 6 is not published** (owner constraint of 2026-12-20).
+
+**Basis:** Active: Beta 6 is tagged but not published (held by the owner).
 
 | Item | What git / documents show | State | Date | Evidence |
 | ---- | ------------------------- | ----- | ---- | -------- |
@@ -269,4 +295,7 @@ Active Story: BETA-020 — open umbrella Story (see `active.md`)
 | ----- | ----------------- | ------ |
 | 1 | 5 (1.1, 1.3, COORDINATORIUM-001/002, CONTEXT-001A) | COMPLETE |
 | 2 | 0 own (3 finalized Stories of Phase 1 belong here thematically) | IN PROGRESS |
-| 3–11 | 0 | IN PROGRESS (merged work, formal closure pending) |
+| 3 | 0 | COMPLETE (delivered; not finalized) |
+| 4 | 0 | COMPLETE (delivered; not finalized; overall security acceptance not recorded) |
+| 5–7, 9–11 | 0 | IN PROGRESS (see Basis) |
+| 8 | 0 | COMPLETE (delivered; not finalized) |

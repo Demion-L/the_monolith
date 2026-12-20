@@ -2117,11 +2117,11 @@
     {
       "kind": "integrity",
       "ids": [
-        "EVD-0188",
-        "EVD-0189",
-        "EVD-0191",
-        "EVD-0193",
-        "EVD-0194"
+        "EVD-0194",
+        "EVD-0195",
+        "EVD-0197",
+        "EVD-0199",
+        "EVD-0200"
       ],
       "covers": [
         "SELF-AWARENESS-001",
@@ -2177,7 +2177,7 @@
     {
       "kind": "governance",
       "ids": [
-        "EVD-0190"
+        "EVD-0196"
       ],
       "covers": [
         "SELF-AWARENESS-001",

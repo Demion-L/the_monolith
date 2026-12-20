@@ -118,7 +118,7 @@ describe('Semantic zoom thresholds', () => {
     }
   });
   it('keeps glyphs at a readable size across the zoom range', () => {
-    for (const k of [0.1, 0.15, 0.2, 0.4]) {
+    for (const k of [0.1, 0.15, 0.2, 0.5]) {
       const g = glyphScale(k);
       expect(g).toBeGreaterThanOrEqual(0.9);
       expect(g).toBeLessThanOrEqual(1.4);
@@ -173,13 +173,50 @@ async function sizeViewport(w: VueWrapper, width: number, height: number) {
 }
 const nodePos = (w: VueWrapper) => w.findAll('.xg-node').map((n) => `${(n.element as HTMLElement).style.left},${(n.element as HTMLElement).style.top}`).join('|');
 
+describe('Tactical layout: a galaxy spiral in Roadmap order, quiet story lines', () => {
+  const centres = (w: ReturnType<typeof mountSpec>): { x: number; y: number }[] =>
+    w.findAll('[data-testid="graph-phase"]').map((n) => {
+      const st = (n.element as HTMLElement).style;
+      return { x: parseFloat(st.left) + parseFloat(st.width) / 2, y: parseFloat(st.top) + parseFloat(st.height) / 2 };
+    });
+
+  it('winds the phases outward from the centre in Roadmap order, without overlapping, deterministically', () => {
+    const a = centres(mountSpec(bigSpec().phases, 7));
+    const b = centres(mountSpec(bigSpec().phases, 7));
+    expect(a).toEqual(b);
+    expect(a).toHaveLength(15);
+    const r = a.map((p) => Math.hypot(p.x - a[0]!.x, p.y - a[0]!.y));
+    expect(r[0]).toBe(0);
+    expect(r[14]!).toBeGreaterThan(r[3]!);
+    for (let i = 0; i < a.length; i++) for (let j = i + 1; j < a.length; j++) expect(Math.hypot(a[i]!.x - a[j]!.x, a[i]!.y - a[j]!.y)).toBeGreaterThan(270);
+  });
+
+  it('keeps story → phase lines quiet until a node is hovered, and lights only its own lines', async () => {
+    const w = mountSpec(bigSpec().phases, 7);
+    expect(w.findAll('[data-testid="graph-edge"].xg-edge-hot')).toHaveLength(0);
+    await w.findAll('[data-testid="graph-phase"]')[2]!.trigger('pointerenter');
+    const hot = w.findAll('[data-testid="graph-edge"].xg-edge-hot');
+    expect(hot.length).toBeGreaterThan(0);
+    expect(hot.length).toBeLessThan(w.findAll('[data-testid="graph-edge"]').length);
+    await w.findAll('[data-testid="graph-phase"]')[2]!.trigger('pointerleave');
+    expect(w.findAll('[data-testid="graph-edge"].xg-edge-hot')).toHaveLength(0);
+  });
+
+  it('draws the Roadmap spine thinner than the old 3.4 px and without a double glow', () => {
+    const css = readFileSync(resolve(__dirname, '../styles/main.css'), 'utf8');
+    const rule = css.split('\n').find((l) => l.startsWith('.xg-seq-edge {'))!;
+    expect(parseFloat(/stroke-width:\s*([\d.]+)/.exec(rule)![1]!)).toBeLessThanOrEqual(2);
+    expect((rule.match(/drop-shadow/g) ?? []).length).toBe(1);
+  });
+});
+
 describe('Panel: Tactical ↔ Strategic', () => {
-  it('opens Tactical, switches to Strategic below 40 % and back, with the cross-fade opacities', async () => {
+  it('opens Tactical, switches to Strategic below 55 % and back, with the cross-fade opacities', async () => {
     const w = mountSpec(bigSpec().phases, 7);
     expect(mode(w)).toBe('tactical');
-    await wheelTo(w, 0.5);
+    await wheelTo(w, 0.7);
     expect(mode(w)).toBe('tactical');
-    await wheelTo(w, 0.38);
+    await wheelTo(w, 0.52);
     expect(mode(w)).toBe('strategic');
     await wheelTo(w, 0.15);
     expect(mode(w)).toBe('strategic');
@@ -293,7 +330,7 @@ describe('Panel: Fit to view', () => {
     expect(mode(w)).toBe('strategic');
     const { k } = cam(w);
     expect(k).toBeGreaterThanOrEqual(0.12);
-    expect(k).toBeLessThan(0.36);
+    expect(k).toBeLessThan(0.5);
     expect(w.findAll('[data-testid="strategic-phase"]')).toHaveLength(15);
   });
 

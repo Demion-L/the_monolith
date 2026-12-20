@@ -7,7 +7,7 @@ import {
 import type { DotTone, StrategicLayout } from '../graph/strategic';
 
 /**
- * Strategic View of the Execution Graph (semantic zoom, below ~40 %). Drawn in SCREEN pixels: only the distance between
+ * Strategic View of the Execution Graph (semantic zoom, below ~55 %). Drawn in SCREEN pixels: only the distance between
  * phases follows the zoom, while strokes, labels and dots keep a readable size. Read-only: it selects, it never edits,
  * and it never moves a node of the Tactical View. A Phase → Phase line is the Roadmap order (document order), not a
  * dependency; statuses are as the documents state them (REPORTED).

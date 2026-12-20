@@ -17,9 +17,9 @@ import type { PhaseNode, StoryNode } from './projection';
 export const SP_X = 800;
 export const SP_Y = 1100;
 /** Zoom below which the Strategic View takes over (the cross-fade band is `FADE_LO`…`FADE_HI`). */
-export const STRATEGIC_BELOW = 0.4;
-export const FADE_LO = 0.36;
-export const FADE_HI = 0.44;
+export const STRATEGIC_BELOW = 0.55;
+export const FADE_LO = 0.5;
+export const FADE_HI = 0.6;
 /** Smallest zoom at which the strategic map still reads well; Fit never goes below it (it keeps the map navigable instead). */
 export const READABLE_K = 0.12;
 /** Screen margin around the map that Fit keeps free for labels and story dots (px). */

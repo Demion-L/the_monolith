@@ -90,6 +90,16 @@ function clear(): void {
 }
 
 /** Nodes and edges that belong to the selection (for highlighting). */
+/** The node under the pointer: its links light up too (view state only). */
+const hoverKey = ref<string | null>(null);
+const hoverEdges = computed(() => {
+  const set = new Set<string>();
+  const h = hoverKey.value;
+  if (h !== null) for (const e of graph.value.edges) if (e.from === h || e.to === h) set.add(e.key);
+  return set;
+});
+/** Story → Phase lines stay quiet until a node is selected or hovered; the Roadmap spine carries the overview. */
+const isHot = (key: string): boolean => related.value.edgeKeys.has(key) || hoverEdges.value.has(key);
 const related = computed(() => {
   const keys = new Set<string>();
   const edgeKeys = new Set<string>();
@@ -642,7 +652,7 @@ function roadmapStateNote(): string | null {
       <div class="xg-toolbar" role="toolbar" aria-label="Graph navigation">
         <button type="button" class="btn" data-testid="graph-zoom-out" aria-label="Zoom out" :disabled="k <= MIN_K + 1e-6" @click="zoomOut">−</button>
         <span class="xg-zoom" data-testid="graph-zoom" aria-live="polite">{{ Math.round(k * 100) }}%</span>
-        <span class="xg-mode" :class="{ 'xg-mode-strategic': strategicActive }" data-testid="graph-mode" :data-mode="strategicActive ? 'strategic' : 'tactical'" title="Semantic zoom: zoom out below 40 % for the Strategic roadmap map, zoom in for the detailed Tactical graph">{{ strategicActive ? 'Strategic' : 'Tactical' }}</span>
+        <span class="xg-mode" :class="{ 'xg-mode-strategic': strategicActive }" data-testid="graph-mode" :data-mode="strategicActive ? 'strategic' : 'tactical'" title="Semantic zoom: zoom out below 55 % for the Strategic roadmap map, zoom in for the detailed Tactical graph">{{ strategicActive ? 'Strategic' : 'Tactical' }}</span>
         <button type="button" class="btn" data-testid="graph-zoom-in" aria-label="Zoom in" :disabled="k >= MAX_K - 1e-6" @click="zoomIn">+</button>
         <button type="button" class="btn" data-testid="graph-fit" @click="fit">Fit to view</button>
         <button type="button" class="btn" data-testid="graph-reset" :disabled="Math.abs(k - 1) < 1e-6" @click="resetZoom">100%</button>
@@ -650,7 +660,7 @@ function roadmapStateNote(): string | null {
         <button type="button" class="btn" data-testid="graph-fullscreen" :aria-pressed="fullscreen" @click="toggleFullscreen">{{ fullscreen ? 'Exit fullscreen' : 'Fullscreen' }}</button>
         <button v-if="selectedKey !== null" type="button" class="btn btn-primary" data-testid="graph-clear" @click="clear">Clear selection</button>
       </div>
-      <p class="muted xg-hint">Drag a node to move it · drag the background to pan · Ctrl + mouse wheel to zoom the graph (below 40 % it becomes the Strategic roadmap map). Moving nodes changes only this view.</p>
+      <p class="muted xg-hint">Drag a node to move it · drag the background to pan · Ctrl + mouse wheel to zoom the graph (below 55 % it becomes the Strategic roadmap map). Moving nodes changes only this view.</p>
       <ul class="xg-legend" aria-label="Legend" data-testid="graph-legend">
         <li v-if="sequenceEdges.length > 0" data-testid="legend-seq">
           <svg width="38" height="12" aria-hidden="true"><line x1="1" y1="6" x2="28" y2="6" class="xg-seq-edge" /><path d="M 26 1.5 L 36 6 L 26 10.5 Z" class="xg-arrow" /></svg>
@@ -727,8 +737,8 @@ function roadmapStateNote(): string | null {
                 <path
                   :d="e.d"
                   class="xg-edge"
-                  :class="{ 'xg-edge-hot': related.edgeKeys.has(e.key), 'xg-edge-dim': selectedKey !== null && !related.edgeKeys.has(e.key), 'xg-edge-blocked': e.blocked }"
-                  :style="related.edgeKeys.has(e.key) ? undefined : { stroke: `url(#xg-g-${i})` }"
+                  :class="{ 'xg-edge-hot': isHot(e.key), 'xg-edge-dim': selectedKey !== null && !related.edgeKeys.has(e.key), 'xg-edge-blocked': e.blocked }"
+                  :style="isHot(e.key) ? undefined : { stroke: `url(#xg-g-${i})` }"
                   :data-from="e.from"
                   :data-to="e.to"
                   data-testid="graph-edge"
@@ -737,6 +747,7 @@ function roadmapStateNote(): string | null {
                   v-if="showFlow && !(selectedKey !== null && !related.edgeKeys.has(e.key))"
                   :d="e.d"
                   class="xg-edge-flow"
+                  :class="{ 'xg-edge-flow-quiet': !isHot(e.key) }"
                   :style="{ '--e': String(i) }"
                   data-testid="graph-edge-flow"
                 />
@@ -745,8 +756,8 @@ function roadmapStateNote(): string | null {
             <!-- Where a line meets a node's border: a small glowing dot, above the tiles. -->
             <svg class="xg-edge-dots" width="1" height="1" aria-hidden="true">
               <template v-for="e in edges" :key="`d-${e.key}`">
-                <circle class="xg-edge-dot" :class="{ 'xg-edge-dot-dim': selectedKey !== null && !related.edgeKeys.has(e.key) }" :cx="e.p0.x" :cy="e.p0.y" r="3" data-testid="graph-edge-dot" />
-                <circle class="xg-edge-dot" :class="{ 'xg-edge-dot-dim': selectedKey !== null && !related.edgeKeys.has(e.key) }" :cx="e.p1.x" :cy="e.p1.y" r="3" data-testid="graph-edge-dot" />
+                <circle class="xg-edge-dot" :class="{ 'xg-edge-dot-dim': !isHot(e.key) }" :cx="e.p0.x" :cy="e.p0.y" r="3" data-testid="graph-edge-dot" />
+                <circle class="xg-edge-dot" :class="{ 'xg-edge-dot-dim': !isHot(e.key) }" :cx="e.p1.x" :cy="e.p1.y" r="3" data-testid="graph-edge-dot" />
               </template>
             </svg>
 
@@ -780,6 +791,8 @@ function roadmapStateNote(): string | null {
                 @pointerup="onNodeUp($event, p.key)"
                 @pointercancel="onNodeUp($event, p.key)"
                 @click="onNodeClick(p.key)"
+                @pointerenter="hoverKey = p.key"
+                @pointerleave="hoverKey = null"
               >
                 <!-- A transparent disc and three thin rings. Only the current phase's rings turn (slowly, in opposite directions). -->
                 <svg class="xg-rings" :viewBox="`0 0 ${2 * PHASE_R} ${2 * PHASE_R}`" aria-hidden="true" data-testid="graph-rings">
@@ -819,6 +832,8 @@ function roadmapStateNote(): string | null {
               @pointerup="onNodeUp($event, s.key)"
               @pointercancel="onNodeUp($event, s.key)"
               @click="onNodeClick(s.key)"
+              @pointerenter="hoverKey = s.key"
+              @pointerleave="hoverKey = null"
             >
               <span class="xg-bar" aria-hidden="true"></span>
               <span class="xg-kind">STORY<span v-if="s.current" class="tag" data-testid="graph-current-story">CURRENT</span></span>

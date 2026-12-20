@@ -24,8 +24,8 @@ recorded before; where a fact is not recorded it says UNKNOWN.
 - **Only `memory/working/story-index.md` records finalized Stories** (5 at the time of writing). A Story is linked to a Phase by its
   position there. The tables below describe other work **descriptively**; a row in a table is not a registered Story.
 - **Phase `Status` uses the existing four values and means one thing: delivery of the phase's own Goal.** `COMPLETE` = every
-  deliverable named in the Goal is merged to `main`. `IN PROGRESS` = development in the phase is active, or a deliverable named in the
-  Goal is not built or not verified (the `Basis` line of each phase says which). Neither is an acceptance and neither is a formal
+  deliverable named in the Goal is merged to `main`. `IN PROGRESS` = a deliverable named in the
+  Goal is not built or not verified, or development in the phase is active (the `Basis` line of each phase says which). Neither is an acceptance and neither is a formal
   closure: formal closure is only a finalized Story in `story-index.md`, and acceptance is only what the State column cites. A phase is
   never marked active merely because its work still awaits finalization; that is shown per row ("merged · not finalized") and the
   active phase is named only in `## Current Focus`. (Revised 2026-12-20: in the first reconstruction `IN PROGRESS` also covered phases
@@ -33,6 +33,8 @@ recorded before; where a fact is not recorded it says UNKNOWN.
 - Finalized Stories of the first period (COORDINATORIUM-001/002, CONTEXT-001A) are filed under **Phase 1** in `story-index.md` and in
   their capsule paths. They are not re-filed (historical identifiers are preserved); thematically they belong to Phases 2 and 5, and
   those phases say so.
+
+**Parser note:** a State cell that is a single bare uppercase word (`PLANNED`, `COMPLETED`) in a phase table is read by Mission Control as a phase-scoped planned row (`parseRoadmapRows`). State cells in this file are composite on purpose; keep them that way.
 
 **State words** (never merged into one another; a merge is not an acceptance):
 
@@ -84,8 +86,8 @@ Git shows the project's first commit on 2026-06-21 (`validate` prototype, Webway
 | Item | What git / documents show | State | Date | Evidence |
 | ---- | ------------------------- | ----- | ---- | -------- |
 | Init Safety | `createEmptyDirs()` `.gitkeep` truncation closed; part of the COORDINATORIUM-002 capsule | COMPLETED (inside COORDINATORIUM-002) | 2026-10-21 | merge `bcb5a64` |
-| SELF-AWARENESS-001 | `monolith brief` Freshness | MERGED · OWNER-ACCEPTED (functional; date not recorded) · not finalized | 2026-10-27 | `8ea1ad2`, merge `fe6661a` |
-| SELF-AWARENESS-002 | `monolith brief --reconcile` | MERGED · OWNER-ACCEPTED (functional; date not recorded) · not finalized | 2026-10-27 | merge `cc822cf` |
+| SELF-AWARENESS-001 | `monolith brief` Freshness | MERGED · OWNER-ACCEPTED (functional; date not recorded; source: roadmap-index.md and HANDOFF.md at commit `49ac866`) · not finalized | 2026-10-27 | `8ea1ad2`, merge `fe6661a` |
+| SELF-AWARENESS-002 | `monolith brief --reconcile` | MERGED · OWNER-ACCEPTED (functional; date not recorded; source: roadmap-index.md and HANDOFF.md at commit `49ac866`) · not finalized | 2026-10-27 | merge `cc822cf` |
 | KNOWLEDGE-001, -002, -002B | Canonical knowledge routing; ownership alignment (Webway split); hypothesis migration | MERGED · not finalized · acceptance UNKNOWN | 2026-10-28 | merges `75f15ce`, `6aa5fdf` |
 | ERG-001A | Canonical identity and deterministic resolution (supersedes ADR-007) | MERGED · not finalized · acceptance UNKNOWN | 2026-10-28 | merge `08a2f98` |
 | KNOWLEDGE-003 | ADR-020 canonical knowledge identity (`accepted`) | MERGED · not finalized | 2026-10-29 | merge `98e8ca7` |
@@ -98,11 +100,11 @@ Git shows the project's first commit on 2026-06-21 (`validate` prototype, Webway
 
 ### Phase 3 — Security & Trust Boundaries
 
-**Status:** COMPLETE
+**Status:** IN PROGRESS
 
 **Goal:** Contain `monolithRoot`, make reads and writes bounded and explicit, harden locks. Period: 2026-10-22 … 2026-11-15. Open: ADR-013, ADR-015, ADR-016 are still `proposed` (owner decisions).
 
-**Basis:** All deliverables named in the Goal are merged. SEC-001B.3 / TOCTOU (ADR-013, `proposed`) is explicitly outside the delivered Goal and remains an open owner decision.
+**Basis:** A deliverable of the Goal is not built: SEC-001B.3 / TOCTOU hardening (ADR-013 `proposed`); ADR-015 and ADR-016 are also `proposed`. The rest of the Goal is merged. No development is active in this phase.
 
 | Item | What git / documents show | State | Date | Evidence |
 | ---- | ------------------------- | ----- | ---- | -------- |
@@ -119,11 +121,11 @@ Git shows the project's first commit on 2026-06-21 (`validate` prototype, Webway
 
 ### Phase 4 — Durable Execution State
 
-**Status:** COMPLETE
+**Status:** IN PROGRESS
 
 **Goal:** A crash-safe, event-log based execution state for long-running tasks (`src/durable/`). Period: 2026-10-24 … 2026-10-31. **Overall security acceptance is NOT recorded**; only Criterion 23 is closed by owner decision.
 
-**Basis:** The durable layer and its stabilization series are merged and in use. Delivery only: overall security acceptance is NOT recorded (only Criterion 23 was closed by the owner), and ADR-017 is `proposed`.
+**Basis:** The durable layer and its stabilization series are merged and in use, but its design ADR-017 is `proposed` and overall security acceptance is NOT recorded (only Criterion 23 was closed by the owner), so the Goal is not verified. No development is active in this phase.
 
 | Item | What git / documents show | State | Date | Evidence |
 | ---- | ------------------------- | ----- | ---- | -------- |
@@ -159,7 +161,7 @@ Git shows the project's first commit on 2026-06-21 (`validate` prototype, Webway
 
 **Goal:** A local, read-only Mission Control UI (ADR-010 `accepted`): dashboard, roadmap, execution graph, history, handover. Period: 2026-10-22 … ongoing. Another executor works on the Execution Graph right now.
 
-**Basis:** Development is active (Execution Graph, another executor).
+**Basis:** Most recent development (Execution Graph, another executor).
 
 | Item | What git / documents show | State | Date | Evidence |
 | ---- | ------------------------- | ----- | ---- | -------- |
@@ -256,7 +258,7 @@ Git shows the project's first commit on 2026-06-21 (`validate` prototype, Webway
 
 **Goal:** Package, document and publish MONOLITH as a usable pre-release toolkit. Period: 2026-10-29 … ongoing. **Beta 6 is not published** (owner constraint of 2026-12-20).
 
-**Basis:** Active: Beta 6 is tagged but not published (held by the owner).
+**Basis:** Beta 6 is tagged but not published (held by the owner); most recent release work.
 
 | Item | What git / documents show | State | Date | Evidence |
 | ---- | ------------------------- | ----- | ---- | -------- |
@@ -295,7 +297,5 @@ Active Story: BETA-020 — open umbrella Story (see `active.md`)
 | ----- | ----------------- | ------ |
 | 1 | 5 (1.1, 1.3, COORDINATORIUM-001/002, CONTEXT-001A) | COMPLETE |
 | 2 | 0 own (3 finalized Stories of Phase 1 belong here thematically) | IN PROGRESS |
-| 3 | 0 | COMPLETE (delivered; not finalized) |
-| 4 | 0 | COMPLETE (delivered; not finalized; overall security acceptance not recorded) |
-| 5–7, 9–11 | 0 | IN PROGRESS (see Basis) |
-| 8 | 0 | COMPLETE (delivered; not finalized) |
+| 3–7, 9–11 | 0 | IN PROGRESS (see each Basis; none implies active development except as the Basis says) |
+| 8 | 0 | COMPLETE (Goal delivered; not finalized; not an acceptance) |

@@ -59,5 +59,5 @@ Still open (not started, not decisions): CONTEXT-001B (`monolith context <topic>
 
 ## Phase Closure
 
-Phase status means delivery of the phase Goal (see `roadmap-index.md`, "How to read"): Phases 1, 3, 4, 8 — COMPLETE (only Phase 1 has finalized Stories); Phases 2, 5, 6, 7, 9, 10, 11 — IN PROGRESS (each phase's `Basis` line says why). The active phase is defined only there (`Current Focus`).
+Phase status means delivery of the phase Goal (see `roadmap-index.md`, "How to read"): Phases 1 and 8 — COMPLETE (only Phase 1 has finalized Stories); Phases 2–7 and 9–11 — IN PROGRESS (each phase's `Basis` line says why). The active phase is defined only there (`Current Focus`).
 

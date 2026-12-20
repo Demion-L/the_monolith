@@ -19,7 +19,7 @@
         "expectedCurrentStory": "none",
         "work": {
           "objective": "Let `monolith brief` say whether the recorded project state is stale relative to git, instead of reporting \"COMPLETE, no active story\" over a drifted project (STATE-DRIFT-001).",
-          "implementationSummary": "Retroactive finalization (MEMORY-RECONSTRUCTION-001): the work was merged earlier; the date of this record is the finalization date, not the merge date. Implemented 2026-10-27 in commit 8ea1ad2 and merged by fe6661a: a deterministic Freshness verdict in `brief` computed from git signals against the last state-document update. Owner functional acceptance is recorded in roadmap-index.md and HANDOFF.md (acceptance date not recorded).",
+          "implementationSummary": "Retroactive finalization (MEMORY-RECONSTRUCTION-001): the work was merged earlier; the date of this record is the finalization date, not the merge date. Implemented 2026-10-27 in commit 8ea1ad2 and merged by fe6661a: a deterministic Freshness verdict in `brief` computed from git signals against the last state-document update. Owner functional acceptance is recorded in roadmap-index.md and HANDOFF.md at commit 49ac866 (2026-10-27): \"owner functional acceptance confirmed (date not recorded)\".",
           "filesChanged": [
             "src/brief/freshness.ts",
             "src/brief/git-signals.ts",
@@ -39,8 +39,8 @@
         ],
         "history": {
           "phaseName": "2 — Mission Lifecycle & Engineering Memory",
-          "decision": "Retroactive finalization, pending owner approval of the campaign digest. Functional acceptance by the owner is quoted in tech-debt.md (date not recorded).",
-          "build": "PASS"
+          "decision": "Retroactive finalization, pending owner approval of the campaign digest. Functional acceptance by the owner is quoted in roadmap-index.md and HANDOFF.md at commit 49ac866 (2026-10-27): \"owner functional acceptance confirmed (date not recorded)\".",
+          "build": "No per-Story build run; project-wide Evidence is cited in the manifest"
         }
       },
       "dependsOn": [],
@@ -60,7 +60,7 @@
         "expectedCurrentStory": "none",
         "work": {
           "objective": "Explain the Freshness verdict: list untracked work items and suspected mismatches with suggested human actions, read-only.",
-          "implementationSummary": "Retroactive finalization (MEMORY-RECONSTRUCTION-001): the work was merged earlier; the date of this record is the finalization date, not the merge date. Implemented 2026-10-27 (commit e21905d) and merged by cc822cf (tech-debt.md calls the integration MONOLITH-INTEGRATION-002). Owner functional acceptance is recorded in roadmap-index.md and HANDOFF.md (date not recorded).",
+          "implementationSummary": "Retroactive finalization (MEMORY-RECONSTRUCTION-001): the work was merged earlier; the date of this record is the finalization date, not the merge date. Implemented 2026-10-27 (commit e21905d) and merged by cc822cf (tech-debt.md calls the integration MONOLITH-INTEGRATION-002). Owner functional acceptance is recorded in roadmap-index.md and HANDOFF.md at commit 49ac866 (2026-10-27): \"owner functional acceptance confirmed (date not recorded)\".",
           "filesChanged": [
             "src/brief/reconcile.ts",
             "src/brief/index.ts",
@@ -77,8 +77,8 @@
         ],
         "history": {
           "phaseName": "2 — Mission Lifecycle & Engineering Memory",
-          "decision": "Retroactive finalization, pending owner approval of the campaign digest. Functional acceptance by the owner is quoted in tech-debt.md (date not recorded).",
-          "build": "PASS"
+          "decision": "Retroactive finalization, pending owner approval of the campaign digest. Functional acceptance by the owner is quoted in roadmap-index.md and HANDOFF.md at commit 49ac866 (2026-10-27): \"owner functional acceptance confirmed (date not recorded)\".",
+          "build": "No per-Story build run; project-wide Evidence is cited in the manifest"
         }
       },
       "dependsOn": [],
@@ -119,7 +119,7 @@
         "history": {
           "phaseName": "8 — Evidence & Deterministic Finalization",
           "decision": "Retroactive finalization, pending owner approval of the campaign digest; no earlier owner acceptance record exists.",
-          "build": "PASS"
+          "build": "No per-Story build run; project-wide Evidence is cited in the manifest"
         }
       },
       "dependsOn": [],
@@ -161,7 +161,7 @@
         "history": {
           "phaseName": "9 — MCP, Agent Communication & Project Observer",
           "decision": "Retroactive finalization, pending owner approval of the campaign digest; no earlier owner acceptance record exists.",
-          "build": "PASS"
+          "build": "No per-Story build run; project-wide Evidence is cited in the manifest"
         }
       },
       "dependsOn": [],
@@ -199,7 +199,7 @@
         "history": {
           "phaseName": "9 — MCP, Agent Communication & Project Observer",
           "decision": "Retroactive finalization, pending owner approval of the campaign digest; no earlier owner acceptance record exists.",
-          "build": "PASS"
+          "build": "No per-Story build run; project-wide Evidence is cited in the manifest"
         }
       },
       "dependsOn": [],
@@ -238,7 +238,7 @@
         "history": {
           "phaseName": "9 — MCP, Agent Communication & Project Observer",
           "decision": "Retroactive finalization; the design decision was the owner's (tech-debt.md).",
-          "build": "PASS"
+          "build": "No per-Story build run; project-wide Evidence is cited in the manifest"
         }
       },
       "dependsOn": [],
@@ -276,7 +276,7 @@
         "history": {
           "phaseName": "2 — Mission Lifecycle & Engineering Memory",
           "decision": "Retroactive finalization, pending owner approval of the campaign digest. No owner acceptance of this implementation is documented before this campaign.",
-          "build": "PASS"
+          "build": "No per-Story build run; project-wide Evidence is cited in the manifest"
         }
       },
       "dependsOn": [],
@@ -324,7 +324,7 @@
         "history": {
           "phaseName": "2 — Mission Lifecycle & Engineering Memory",
           "decision": "Retroactive finalization, pending owner approval of the campaign digest. No owner acceptance of this implementation is documented before this campaign.",
-          "build": "PASS"
+          "build": "No per-Story build run; project-wide Evidence is cited in the manifest"
         }
       },
       "dependsOn": [],
@@ -372,7 +372,7 @@
         "history": {
           "phaseName": "2 — Mission Lifecycle & Engineering Memory",
           "decision": "Retroactive finalization, pending owner approval of the campaign digest. No owner acceptance of this implementation is documented before this campaign.",
-          "build": "PASS"
+          "build": "No per-Story build run; project-wide Evidence is cited in the manifest"
         }
       },
       "dependsOn": [],
@@ -422,7 +422,7 @@
         "history": {
           "phaseName": "2 — Mission Lifecycle & Engineering Memory",
           "decision": "Retroactive finalization, pending owner approval of the campaign digest. No owner acceptance of this implementation is documented before this campaign.",
-          "build": "PASS"
+          "build": "No per-Story build run; project-wide Evidence is cited in the manifest"
         }
       },
       "dependsOn": [],
@@ -472,7 +472,7 @@
         "history": {
           "phaseName": "2 — Mission Lifecycle & Engineering Memory",
           "decision": "Retroactive finalization, pending owner approval of the campaign digest. No owner acceptance of this implementation is documented before this campaign.",
-          "build": "PASS"
+          "build": "No per-Story build run; project-wide Evidence is cited in the manifest"
         }
       },
       "dependsOn": [],
@@ -522,7 +522,7 @@
         "history": {
           "phaseName": "3 — Security & Trust Boundaries",
           "decision": "Retroactive finalization, pending owner approval of the campaign digest. No owner acceptance of this implementation is documented before this campaign.",
-          "build": "PASS"
+          "build": "No per-Story build run; project-wide Evidence is cited in the manifest"
         }
       },
       "dependsOn": [],
@@ -572,7 +572,7 @@
         "history": {
           "phaseName": "3 — Security & Trust Boundaries",
           "decision": "Retroactive finalization, pending owner approval of the campaign digest. No owner acceptance of this implementation is documented before this campaign.",
-          "build": "PASS"
+          "build": "No per-Story build run; project-wide Evidence is cited in the manifest"
         }
       },
       "dependsOn": [],
@@ -620,7 +620,7 @@
         "history": {
           "phaseName": "3 — Security & Trust Boundaries",
           "decision": "Retroactive finalization, pending owner approval of the campaign digest. No owner acceptance of this implementation is documented before this campaign.",
-          "build": "PASS"
+          "build": "No per-Story build run; project-wide Evidence is cited in the manifest"
         }
       },
       "dependsOn": [],
@@ -670,7 +670,7 @@
         "history": {
           "phaseName": "3 — Security & Trust Boundaries",
           "decision": "Retroactive finalization, pending owner approval of the campaign digest. No owner acceptance of this implementation is documented before this campaign.",
-          "build": "PASS"
+          "build": "No per-Story build run; project-wide Evidence is cited in the manifest"
         }
       },
       "dependsOn": [],
@@ -720,7 +720,7 @@
         "history": {
           "phaseName": "3 — Security & Trust Boundaries",
           "decision": "Retroactive finalization, pending owner approval of the campaign digest. No owner acceptance of this implementation is documented before this campaign.",
-          "build": "PASS"
+          "build": "No per-Story build run; project-wide Evidence is cited in the manifest"
         }
       },
       "dependsOn": [],
@@ -765,7 +765,7 @@
         "history": {
           "phaseName": "3 — Security & Trust Boundaries",
           "decision": "Retroactive finalization, pending owner approval of the campaign digest. No owner acceptance of this implementation is documented before this campaign.",
-          "build": "PASS"
+          "build": "No per-Story build run; project-wide Evidence is cited in the manifest"
         }
       },
       "dependsOn": [],
@@ -805,7 +805,7 @@
         "history": {
           "phaseName": "5 — Context Awareness & Project Recovery",
           "decision": "Retroactive finalization, pending owner approval of the campaign digest. No owner acceptance of this implementation is documented before this campaign.",
-          "build": "PASS"
+          "build": "No per-Story build run; project-wide Evidence is cited in the manifest"
         }
       },
       "dependsOn": [],
@@ -846,7 +846,7 @@
         "history": {
           "phaseName": "5 — Context Awareness & Project Recovery",
           "decision": "Retroactive finalization, pending owner approval of the campaign digest. No owner acceptance of this implementation is documented before this campaign.",
-          "build": "PASS"
+          "build": "No per-Story build run; project-wide Evidence is cited in the manifest"
         }
       },
       "dependsOn": [],
@@ -886,7 +886,7 @@
         "history": {
           "phaseName": "5 — Context Awareness & Project Recovery",
           "decision": "Retroactive finalization, pending owner approval of the campaign digest. No owner acceptance of this implementation is documented before this campaign.",
-          "build": "PASS"
+          "build": "No per-Story build run; project-wide Evidence is cited in the manifest"
         }
       },
       "dependsOn": [],
@@ -926,7 +926,7 @@
         "history": {
           "phaseName": "5 — Context Awareness & Project Recovery",
           "decision": "Retroactive finalization, pending owner approval of the campaign digest. No owner acceptance of this implementation is documented before this campaign.",
-          "build": "PASS"
+          "build": "No per-Story build run; project-wide Evidence is cited in the manifest"
         }
       },
       "dependsOn": [],
@@ -967,7 +967,7 @@
         "history": {
           "phaseName": "5 — Context Awareness & Project Recovery",
           "decision": "Retroactive finalization, pending owner approval of the campaign digest. No owner acceptance of this implementation is documented before this campaign.",
-          "build": "PASS"
+          "build": "No per-Story build run; project-wide Evidence is cited in the manifest"
         }
       },
       "dependsOn": [],
@@ -1007,7 +1007,7 @@
         "history": {
           "phaseName": "5 — Context Awareness & Project Recovery",
           "decision": "Retroactive finalization, pending owner approval of the campaign digest. No owner acceptance of this implementation is documented before this campaign.",
-          "build": "PASS"
+          "build": "No per-Story build run; project-wide Evidence is cited in the manifest"
         }
       },
       "dependsOn": [],
@@ -1055,7 +1055,7 @@
         "history": {
           "phaseName": "5 — Context Awareness & Project Recovery",
           "decision": "Retroactive finalization, pending owner approval of the campaign digest. No owner acceptance of this implementation is documented before this campaign.",
-          "build": "PASS"
+          "build": "No per-Story build run; project-wide Evidence is cited in the manifest"
         }
       },
       "dependsOn": [],
@@ -1105,7 +1105,7 @@
         "history": {
           "phaseName": "6 — Mission Control & Visualization",
           "decision": "Retroactive finalization, pending owner approval of the campaign digest. No owner acceptance of this implementation is documented before this campaign.",
-          "build": "PASS"
+          "build": "No per-Story build run; project-wide Evidence is cited in the manifest"
         }
       },
       "dependsOn": [],
@@ -1146,7 +1146,7 @@
         "history": {
           "phaseName": "6 — Mission Control & Visualization",
           "decision": "Retroactive finalization, pending owner approval of the campaign digest. No owner acceptance of this implementation is documented before this campaign.",
-          "build": "PASS"
+          "build": "No per-Story build run; project-wide Evidence is cited in the manifest"
         }
       },
       "dependsOn": [],
@@ -1186,7 +1186,7 @@
         "history": {
           "phaseName": "6 — Mission Control & Visualization",
           "decision": "Retroactive finalization, pending owner approval of the campaign digest. No owner acceptance of this implementation is documented before this campaign.",
-          "build": "PASS"
+          "build": "No per-Story build run; project-wide Evidence is cited in the manifest"
         }
       },
       "dependsOn": [],
@@ -1236,7 +1236,7 @@
         "history": {
           "phaseName": "6 — Mission Control & Visualization",
           "decision": "Retroactive finalization, pending owner approval of the campaign digest. No owner acceptance of this implementation is documented before this campaign.",
-          "build": "PASS"
+          "build": "No per-Story build run; project-wide Evidence is cited in the manifest"
         }
       },
       "dependsOn": [],
@@ -1277,7 +1277,7 @@
         "history": {
           "phaseName": "6 — Mission Control & Visualization",
           "decision": "Retroactive finalization, pending owner approval of the campaign digest. No owner acceptance of this implementation is documented before this campaign.",
-          "build": "PASS"
+          "build": "No per-Story build run; project-wide Evidence is cited in the manifest"
         }
       },
       "dependsOn": [],
@@ -1316,7 +1316,7 @@
         "history": {
           "phaseName": "6 — Mission Control & Visualization",
           "decision": "Retroactive finalization, pending owner approval of the campaign digest. No owner acceptance of this implementation is documented before this campaign.",
-          "build": "PASS"
+          "build": "No per-Story build run; project-wide Evidence is cited in the manifest"
         }
       },
       "dependsOn": [],
@@ -1354,7 +1354,7 @@
         "history": {
           "phaseName": "6 — Mission Control & Visualization",
           "decision": "Retroactive finalization, pending owner approval of the campaign digest. No owner acceptance of this implementation is documented before this campaign.",
-          "build": "PASS"
+          "build": "No per-Story build run; project-wide Evidence is cited in the manifest"
         }
       },
       "dependsOn": [],
@@ -1395,7 +1395,7 @@
         "history": {
           "phaseName": "6 — Mission Control & Visualization",
           "decision": "Retroactive finalization, pending owner approval of the campaign digest. No owner acceptance of this implementation is documented before this campaign.",
-          "build": "PASS"
+          "build": "No per-Story build run; project-wide Evidence is cited in the manifest"
         }
       },
       "dependsOn": [],
@@ -1441,7 +1441,7 @@
         "history": {
           "phaseName": "6 — Mission Control & Visualization",
           "decision": "Retroactive finalization, pending owner approval of the campaign digest. No owner acceptance of this implementation is documented before this campaign.",
-          "build": "PASS"
+          "build": "No per-Story build run; project-wide Evidence is cited in the manifest"
         }
       },
       "dependsOn": [],
@@ -1483,7 +1483,7 @@
         "history": {
           "phaseName": "6 — Mission Control & Visualization",
           "decision": "Retroactive finalization, pending owner approval of the campaign digest. No owner acceptance of this implementation is documented before this campaign.",
-          "build": "PASS"
+          "build": "No per-Story build run; project-wide Evidence is cited in the manifest"
         }
       },
       "dependsOn": [],
@@ -1531,7 +1531,7 @@
         "history": {
           "phaseName": "6 — Mission Control & Visualization",
           "decision": "Retroactive finalization, pending owner approval of the campaign digest. No owner acceptance of this implementation is documented before this campaign.",
-          "build": "PASS"
+          "build": "No per-Story build run; project-wide Evidence is cited in the manifest"
         }
       },
       "dependsOn": [],
@@ -1579,7 +1579,7 @@
         "history": {
           "phaseName": "7 — Managed Execution & Governance",
           "decision": "Retroactive finalization, pending owner approval of the campaign digest. No owner acceptance of this implementation is documented before this campaign.",
-          "build": "PASS"
+          "build": "No per-Story build run; project-wide Evidence is cited in the manifest"
         }
       },
       "dependsOn": [],
@@ -1631,7 +1631,7 @@
         "history": {
           "phaseName": "8 — Evidence & Deterministic Finalization",
           "decision": "Retroactive finalization, pending owner approval of the campaign digest. No owner acceptance of this implementation is documented before this campaign.",
-          "build": "PASS"
+          "build": "No per-Story build run; project-wide Evidence is cited in the manifest"
         }
       },
       "dependsOn": [],
@@ -1671,7 +1671,7 @@
         "history": {
           "phaseName": "8 — Evidence & Deterministic Finalization",
           "decision": "Retroactive finalization, pending owner approval of the campaign digest. No owner acceptance of this implementation is documented before this campaign.",
-          "build": "PASS"
+          "build": "No per-Story build run; project-wide Evidence is cited in the manifest"
         }
       },
       "dependsOn": [],
@@ -1714,7 +1714,7 @@
         "history": {
           "phaseName": "8 — Evidence & Deterministic Finalization",
           "decision": "Retroactive finalization, pending owner approval of the campaign digest. No owner acceptance of this implementation is documented before this campaign.",
-          "build": "PASS"
+          "build": "No per-Story build run; project-wide Evidence is cited in the manifest"
         }
       },
       "dependsOn": [],
@@ -1754,7 +1754,7 @@
         "history": {
           "phaseName": "8 — Evidence & Deterministic Finalization",
           "decision": "Retroactive finalization, pending owner approval of the campaign digest. No owner acceptance of this implementation is documented before this campaign.",
-          "build": "PASS"
+          "build": "No per-Story build run; project-wide Evidence is cited in the manifest"
         }
       },
       "dependsOn": [],
@@ -1793,7 +1793,7 @@
         "history": {
           "phaseName": "8 — Evidence & Deterministic Finalization",
           "decision": "Retroactive finalization, pending owner approval of the campaign digest. No owner acceptance of this implementation is documented before this campaign.",
-          "build": "PASS"
+          "build": "No per-Story build run; project-wide Evidence is cited in the manifest"
         }
       },
       "dependsOn": [],
@@ -1834,7 +1834,7 @@
         "history": {
           "phaseName": "9 — MCP, Agent Communication & Project Observer",
           "decision": "Retroactive finalization, pending owner approval of the campaign digest. No owner acceptance of this implementation is documented before this campaign.",
-          "build": "PASS"
+          "build": "No per-Story build run; project-wide Evidence is cited in the manifest"
         }
       },
       "dependsOn": [],
@@ -1882,7 +1882,7 @@
         "history": {
           "phaseName": "11 — Public Beta & Product Maturity",
           "decision": "Retroactive finalization, pending owner approval of the campaign digest. No owner acceptance of this implementation is documented before this campaign.",
-          "build": "PASS"
+          "build": "No per-Story build run; project-wide Evidence is cited in the manifest"
         }
       },
       "dependsOn": [],
@@ -1924,7 +1924,7 @@
         "history": {
           "phaseName": "11 — Public Beta & Product Maturity",
           "decision": "Retroactive finalization, pending owner approval of the campaign digest. No owner acceptance of this implementation is documented before this campaign.",
-          "build": "PASS"
+          "build": "No per-Story build run; project-wide Evidence is cited in the manifest"
         }
       },
       "dependsOn": [],
@@ -1968,7 +1968,7 @@
         "history": {
           "phaseName": "11 — Public Beta & Product Maturity",
           "decision": "Retroactive finalization, pending owner approval of the campaign digest. No owner acceptance of this implementation is documented before this campaign.",
-          "build": "PASS"
+          "build": "No per-Story build run; project-wide Evidence is cited in the manifest"
         }
       },
       "dependsOn": [],
@@ -2016,7 +2016,7 @@
         "history": {
           "phaseName": "11 — Public Beta & Product Maturity",
           "decision": "Retroactive finalization, pending owner approval of the campaign digest. No owner acceptance of this implementation is documented before this campaign.",
-          "build": "PASS"
+          "build": "No per-Story build run; project-wide Evidence is cited in the manifest"
         }
       },
       "dependsOn": [],
@@ -2060,7 +2060,7 @@
         "history": {
           "phaseName": "11 — Public Beta & Product Maturity",
           "decision": "Retroactive finalization, pending owner approval of the campaign digest. No owner acceptance of this implementation is documented before this campaign.",
-          "build": "PASS"
+          "build": "No per-Story build run; project-wide Evidence is cited in the manifest"
         }
       },
       "dependsOn": [],
@@ -2106,7 +2106,7 @@
         "history": {
           "phaseName": "11 — Public Beta & Product Maturity",
           "decision": "Retroactive finalization, pending owner approval of the campaign digest. No owner acceptance of this implementation is documented before this campaign.",
-          "build": "PASS"
+          "build": "No per-Story build run; project-wide Evidence is cited in the manifest"
         }
       },
       "dependsOn": [],

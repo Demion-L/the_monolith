@@ -26,8 +26,8 @@ verification is the project-wide Evidence cited in the manifest.
 
 | Id | Phase | Implementation status | Git refs | Missions | ADR | Evidence | Owner acceptance documented | Readiness |
 | -- | ----- | --------------------- | -------- | -------- | --- | -------- | --------------------------- | --------- |
-| SELF-AWARENESS-001 | 2 | MERGED 2026-10-27 | `8ea1ad2`, `fe6661a` | — | — | none Story-specific | **Documented (functional)**: tech-debt.md / earlier roadmap; date not recorded | READY |
-| SELF-AWARENESS-002 | 2 | MERGED 2026-10-27 | `e21905d`, `cc822cf` | — | — | none Story-specific | **Documented (functional)**; date not recorded | READY |
+| SELF-AWARENESS-001 | 2 | MERGED 2026-10-27 | `8ea1ad2`, `fe6661a` | — | — | none Story-specific | **Documented (functional)**: roadmap-index.md and HANDOFF.md at `49ac866` (2026-10-27); date not recorded | READY |
+| SELF-AWARENESS-002 | 2 | MERGED 2026-10-27 | `e21905d`, `cc822cf` | — | — | none Story-specific | **Documented (functional)**: same source, `49ac866`; date not recorded | READY |
 | ACCOUNT-001 | 8 | MERGED 2026-11-20 | `63e3b42`, `cfeee2d` | MIS-0002 (completed, linked) | — | EVD-0001…0006 OBSERVED, STALE | none documented | READY |
 | AGENT-COMM-001A | 9 | MERGED 2026-12-09 | `6331827`, `87e98c2` | — | — | EVD-0027…0029 OBSERVED, STALE | none documented | READY |
 | AGENT-COMM-001B | 9 | MERGED 2026-12-15 | `36cf4f0`, `920564c`, `eca8252`, `cf87831` | MIS-0015 (completed; story link none) | — | EVD-0083…0087 (0087 FAILED, kept), STALE | none documented | READY |
@@ -86,9 +86,9 @@ verification is the project-wide Evidence cited in the manifest.
 | STATE-001, MEM-001, DOCINT-001, SPEC-001, CONTEXT-001B | 2, 5 | Planned/backlog, not built. |
 | UI-000 | 6 | Documentation-only (ADR-010 `accepted`); owner may finalize as a docs Story. |
 | UI-004, UI-006, Roadmap Navigator, Execution Graph, Project Overview redesign, Semantic Zoom | 6 | Under the open umbrella BETA-020; Mission Control development is continuing (owner decision of 2026-12-20). |
-| Managed Execution (MIS-0003), Mission continuity (MIS-0010/0014), IDEA-006 (MIS-0026) | 7 | No Story id exists (IDEA-006 is an Idea Store id); Missions link BETA-020. |
+| Managed Execution (MIS-0003), Mission continuity (MIS-0010/0014), IDEA-006 (MIS-0026) | 7 | No Story id exists (IDEA-006 is an Idea Store id); MIS-0003 has no story link, the others link BETA-020. |
 | Campaign finalization (MIS-0016) | 8 | No Story id; Mission has no story link. |
-| Shared Agent Transport PoC (MIS-0005), Safe Agent Bridge (MIS-0008/0011), Project Observer MCP + TODO (MIS-0009) | 9 | No Story ids; Missions link BETA-020 or none; experimental. |
+| Shared Agent Transport PoC (MIS-0005), Safe Agent Bridge (MIS-0008/0011), Project Observer MCP + TODO (MIS-0009) | 9 | No Story ids; MIS-0008 has no story link, the others link BETA-020; experimental. |
 | AGENT-COMM-001D | 9 | PoC; Evidence REPORTED only (EVD-0044…0048); verdict PARTIALLY_FEASIBLE; not merged. |
 | ADR-025 / ADR-026 Review Gate | 9 | ADRs `proposed`. |
 | PARALLEL-001 | 10 | Research Mission, "not a Story completion"; ADR-027 `proposed`. |
@@ -116,15 +116,17 @@ Question: can Mission Control show current and planned Stories without breaking 
 Authoritative sources today (read-only):
 1. `story-index.md` — **finalized Stories only**; links Story → Phase by position. The graph already draws exactly these.
 2. `active.md` — the one current Story (`**Story:**` line); the graph already shows it as an unlinked "current" node (BETA-020, "not in index").
-3. `roadmap-index.md` — phases and, in prose tables, descriptive rows. The parser deliberately does **not** treat phase tables as Stories
-   (commit `0e9f978`: "phase tables are not story tables"). Do not change that.
+3. `roadmap-index.md` — phases and, in prose tables, descriptive rows. The parser does not treat *phase tables* (header starting with "Phase") as Stories
+   (commit `0e9f978`). **Constraint:** `parseRoadmapRows` (`src/readmodel/story-state.ts`) still reads a row inside a phase section as a phase-scoped
+   planned row when column 3 is a bare uppercase word (`PLANNED`, `COMPLETED`…). The State cells of this roadmap are composite on purpose (e.g. `MERGED · not
+   finalized`) so that none of them is read as a Story; keep it that way.
 4. Missions (`state.json`) and Evidence — carry `storyId` links; `GET /api/handover` already lists "development progress" with ids such as
    ACCOUNT-001 and PARALLEL-001 classified *not classified*.
 5. Ideas — `monolith idea` store.
 
 Findings:
 - Mission Control **can** surface unfinalized work without touching the Story Index contract, using source 4: story ids referenced by Missions
-  or Evidence but absent from the index. Today that is 2 ids (ACCOUNT-001, PARALLEL-001); after the campaign the list changes by itself.
+  or Evidence but absent from the index. Today that is ACCOUNT-001 and PARALLEL-001 (reported as unmatched / "not classified" by the handover CLI), plus the active BETA-020 which the graph already shows; after the campaign the list changes by itself.
 - It **cannot** (and must not) obtain phase membership for planned or merged-but-unfinalized work: no authoritative structured source exists,
   and the Story→Phase link is by definition position in the index. Any such link would be invented.
 - Planned Stories exist nowhere structured (the roadmap has prose rows only). That is correct: PLANNED work is not a Story until finalized.

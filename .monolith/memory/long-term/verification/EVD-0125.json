@@ -2,14 +2,14 @@
   "schema": 1,
   "id": "EVD-0125",
   "storyId": null,
-  "command": "pnpm test:ui",
+  "command": "npx tsc --noEmit",
   "result": "pass",
   "exitCode": 0,
   "provenance": "OBSERVED",
   "source": "monolith evidence run",
-  "recordedAt": "2026-12-17T20:44:48.110Z",
-  "gitHead": "cc6a93bf80cc9e25d96fbf7a71511a501faba911",
-  "dirty": true,
+  "recordedAt": "2026-12-20T18:45:33.437Z",
+  "gitHead": "7de6d2652bf7dcee81ae752052bb427a7d81c5af",
+  "dirty": false,
   "note": null,
-  "durationMs": 31626
+  "durationMs": 2238
 }

@@ -147,6 +147,8 @@ monolith hook status                   # honest status: mode + whether the proje
 | `Write`/`Edit`/`MultiEdit`/`NotebookEdit` **outside** the worktree | nothing (not a project modification) |
 | `Bash` that is a single allowlisted read-only command or a plain `\|` pipeline of them (`git status`, `ls`, `grep …`) | nothing |
 | `monolith …` (single command) | nothing (governed by its own contracts: evidence, finalize approvals) |
+| `Bash` chain (`;`, `&&`) or pipeline whose every element is, on its own, allowlisted read-only or governed (`monolith mission current 2>&1 | head`, `git worktree list`, `monolith transport --help`) | nothing |
+| `monolith worktree add <name> [--base <ref>]` (exact shape only) | nothing (see *Occupied worktree*) |
 | file write inside the worktree, or any other `Bash` | **Core enrollment**; the agent is told the Mission ID on `CREATED` |
 | tools the layer does not understand (e.g. MCP tools) | nothing — *not controlled*, not claimed to be covered |
 
@@ -162,6 +164,28 @@ Other hooks in a managed project: `SessionStart` reports the mode, your Mission,
 creates nothing); `PreCompact` lists the Missions owned by this worktree and reminds the agent to checkpoint real facts;
 `Stop` stays non-blocking — stopping is not finishing, nothing is closed — and notes "untracked implementation" when the
 tree is dirty with no owned Mission.
+
+### Occupied worktree: diagnostics and your own worktree
+
+A session that starts in a worktree whose Mission belongs to another live session is refused every write (`CONFLICT`), but it is
+not blind: read-only diagnostics pass (`git status`, `git worktree list [--porcelain]`, `monolith mission current`,
+`monolith <command> --help`, `type`), alone, in a `|` pipeline, with a bare `2>&1`, or in a `;` / `&&` chain **only if every
+element passes on its own**. Any other redirection, substitution, quoting, `||`, background `&` or unknown program in the
+chain makes the whole call an implementation action again; a `monolith` command may only start a pipeline, never be fed by one.
+
+To work in parallel without touching the existing Mission, the session creates its own worktree:
+
+```bash
+monolith worktree add <name> [--base <ref>]   # -> <repo-parent>/worktrees/<name>, new branch worktree/<name>
+```
+
+then starts its session with that directory as working directory. That session is its own execution context and enrols its
+own Mission at its first controlled write. The command runs `git worktree add -b` through an argv array (no shell), validates
+the name (one plain path segment) and base (plain ref, no revision operators), refuses an existing path or branch and a
+symlinked `worktrees/` directory, never forces, and never hands off, finishes or enrols any Mission. `git worktree
+add/remove/move/prune/lock` typed directly stay implementation actions: only the exact `monolith worktree add` shape passes,
+and removing a worktree is not offered (Git's own list is the only record; MONOLITH keeps no registry). Git's own repository
+hooks (`post-checkout`) run as for any `git worktree add`.
 
 ### What it guarantees
 

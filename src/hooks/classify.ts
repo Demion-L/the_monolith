@@ -2,7 +2,7 @@
  * Conservative classification of a host tool call (Claude Code PreToolUse) for Managed Execution.
  *
  * This is NOT a shell parser. File tools are classified by name; a Bash command is "read-only" only when it is a
- * single simple command (or a plain `|` pipeline of them) made of tokens that can be checked by exact comparison
+ * single simple command (or a plain `|` pipeline, or a `;` / `&&` chain, of them, each element checked on its own) made of tokens that can be checked by exact comparison
  * against a short allowlist. Anything else — redirections, substitutions, `&&`, `;`, quoting, environment prefixes,
  * unknown programs — is UNCLASSIFIED and, in managed mode, treated as a potential write. False positives merely
  * enrol a Mission earlier; a false negative is never produced for the shapes handled here.
@@ -13,6 +13,7 @@
 
 import { existsSync, realpathSync } from 'fs';
 import { dirname, isAbsolute, relative, resolve } from 'path';
+import { parseWorktreeAddArgs } from '../worktree/validate.js';
 
 export type ActionClass =
   /** Modifies (or may modify) the project: requires enrolment in managed mode. */
@@ -38,8 +39,10 @@ const READ_TOOLS = new Set([
 ]);
 
 /** Programs that cannot modify files when used as `prog args...` without any shell metacharacter. */
-const READ_ONLY_PROGRAMS = new Set(['ls', 'cat', 'head', 'tail', 'wc', 'pwd', 'echo', 'grep', 'rg', 'which', 'whoami', 'stat', 'file', 'tree', 'diff', 'basename', 'dirname', 'realpath', 'uname', 'id', 'true', 'false', 'printf', 'test']);
+const READ_ONLY_PROGRAMS = new Set(['ls', 'cat', 'head', 'tail', 'wc', 'pwd', 'echo', 'grep', 'rg', 'which', 'whoami', 'stat', 'file', 'tree', 'diff', 'basename', 'dirname', 'realpath', 'uname', 'id', 'true', 'false', 'printf', 'test', 'type']);
 const READ_ONLY_GIT = new Set(['status', 'log', 'diff', 'show', 'rev-parse', 'ls-files', 'blame', 'describe', 'shortlog', 'rev-list', 'cat-file', 'ls-tree', 'merge-base', 'name-rev']);
+/** `git worktree list` only: the one worktree subcommand that cannot change Git metadata. add/remove/move/prune/lock/repair are NOT read-only. */
+const WORKTREE_LIST_FLAGS = new Set(['--porcelain', '-v', '--verbose', '-z']);
 const FIND_WRITE_FLAGS = new Set(['-delete', '-exec', '-execdir', '-ok', '-okdir', '-fprint', '-fprint0', '-fprintf', '-fls']);
 /** Any of these makes a command un-analysable here. Quotes are included on purpose: no quoting rules are re-implemented. */
 const META = /[;&<>$`\\\n\r(){}*?~"'!#=]/;
@@ -48,6 +51,11 @@ function isReadOnlySimple(tokens: string[]): boolean {
   const [prog, ...rest] = tokens;
   if (prog === undefined) return false;
   if (rest.some((t) => t.startsWith('--output'))) return false;
+  // Allowlisted programs that execute or write through their own flags (rg --pre/--hostname-bin run a command, tree -o and file -C write a file).
+  if (prog === 'rg' && rest.some((t) => t.startsWith('--pre') || t.startsWith('--hostname-bin'))) return false;
+  if (prog === 'tree' && rest.some((t) => t === '-o' || /^-[A-Za-z]*o/.test(t))) return false;
+  if (prog === 'file' && rest.some((t) => t === '--compile' || (/^-[A-Za-z]+$/.test(t) && t.includes('C')))) return false;
+  if (prog === 'git' && rest[0] === 'worktree') return rest[1] === 'list' && rest.slice(2).every((t) => WORKTREE_LIST_FLAGS.has(t));
   if (prog === 'git') return rest[0] !== undefined && READ_ONLY_GIT.has(rest[0]);
   if (prog === 'find') return !rest.some((t) => FIND_WRITE_FLAGS.has(t));
   return READ_ONLY_PROGRAMS.has(prog);
@@ -75,6 +83,8 @@ const GOVERNED_MONOLITH: Record<string, ReadonlySet<string> | true> = {
   transport: new Set(['info', 'publish', 'get', 'list', 'claim', 'heartbeat', 'report', 'reports', 'review']),
   state: new Set(['status']),
   ui: true, // Mission Control is read-only
+  // Bootstrap of an independent worktree (IDEA-006): ONLY the exact shape `worktree add <name> [--base <ref>]`, see isGovernedMonolith.
+  worktree: new Set(['add']),
 };
 
 function isGovernedMonolith(args: string[]): boolean {
@@ -82,24 +92,48 @@ function isGovernedMonolith(args: string[]): boolean {
   if (sub === undefined || sub === '--version' || sub === '-v' || sub === '--help' || sub === '-h' || sub === 'help') return true;
   const rule = GOVERNED_MONOLITH[sub];
   if (rule === undefined) return false;
+  if (sub === 'worktree') return parseWorktreeAddArgs(args.slice(1)) !== null || ((op === '--help' || op === '-h') && args.length === 2);
   if (rule === true) return true;
+  // Help only prints usage (it is handled before any state is touched), so it is available for every governed subcommand.
+  if ((op === '--help' || op === '-h') && args.length === 2) return true;
   return op !== undefined && rule.has(op);
 }
 
-export function classifyBashCommand(command: string): Classification {
-  const c = command.trim();
-  if (c === '') return { action: 'read', reason: 'empty command' };
+/** One pipeline of simple commands (no `;` / `&&` left in it). A governed `monolith` command may only START the pipeline; the filters after it must be allowlisted read-only. */
+function classifyPipeline(c: string): Classification {
   if (META.test(c)) return { action: 'implementation', reason: 'shell syntax this layer does not analyse (conservative)' };
   const segments = c.split('|').map((s) => s.trim());
   if (segments.some((s) => s === '')) return { action: 'implementation', reason: 'unparsable pipeline (conservative)' };
   const programs = segments.map((s) => s.split(/\s+/));
-  if (programs.length === 1 && programs[0][0] === 'monolith') {
-    return isGovernedMonolith(programs[0].slice(1))
+  if (programs[0][0] === 'monolith') {
+    if (!isGovernedMonolith(programs[0].slice(1))) {
+      return { action: 'implementation', reason: 'MONOLITH subcommand that can modify project files or run arbitrary commands (e.g. init, update, evidence run, state adopt): not governed' };
+    }
+    return programs.slice(1).every(isReadOnlySimple)
       ? { action: 'governed', reason: 'MONOLITH CLI: governed by its own contracts' }
-      : { action: 'implementation', reason: 'MONOLITH subcommand that can modify project files or run arbitrary commands (e.g. init, update, evidence run, state adopt): not governed' };
+      : { action: 'implementation', reason: 'a MONOLITH command may only be followed by allowlisted read-only filters (conservative)' };
   }
   if (programs.every(isReadOnlySimple)) return { action: 'read', reason: 'allowlisted read-only command' };
   return { action: 'implementation', reason: `command not on the read-only allowlist (${programs[0][0]?.slice(0, 40) ?? '?'})` };
+}
+
+/**
+ * `2>&1` as a whole whitespace-delimited token only merges stderr into stdout: it names no file, so it is removed before
+ * the metacharacter check. Any other redirection keeps failing that check.
+ */
+const STDERR_MERGE = /(^|[ \t])2>&1(?=[ \t]|$)/g;
+
+export function classifyBashCommand(command: string): Classification {
+  const c = command.trim();
+  if (c === '') return { action: 'read', reason: 'empty command' };
+  // A chain (`;`, `&&`) is allowed only when EVERY element is, on its own, read-only or governed. There is no quoting here
+  // (quotes are metacharacters), so splitting on these separators is exact; a lone `&`, `||` or an empty element stays unclassified.
+  const parts = c.replace(STDERR_MERGE, '$1').split(/;|&&/).map((p) => p.trim());
+  if (parts.some((p) => p === '')) return { action: 'implementation', reason: 'unparsable command chain (conservative)' };
+  const results = parts.map(classifyPipeline);
+  const bad = results.find((r) => r.action === 'implementation');
+  if (bad !== undefined) return bad;
+  return results.some((r) => r.action === 'governed') ? { action: 'governed', reason: 'MONOLITH CLI: governed by its own contracts' } : { action: 'read', reason: 'allowlisted read-only command' };
 }
 
 function realpathOfNearestAncestor(p: string): string {

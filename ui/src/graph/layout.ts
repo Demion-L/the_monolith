@@ -16,17 +16,18 @@ export const PHASE_W = 270;
 export const PHASE_H = 270;
 /** The phase is a disc with rings; its outermost ring touches this radius (edges end there). */
 export const PHASE_R = PHASE_W / 2;
-export const STORY_W = 230;
-export const STORY_H = 105;
+/** Stories are round "planets": a disc of this diameter. */
+export const STORY_W = 156;
+export const STORY_H = 156;
 export const HUB_R = 85;
 
-const DIAG = Math.hypot(STORY_W, STORY_H); // ~253: any two satellites at least this far apart cannot overlap
-const SPACING = DIAG + 84; // gaps wide enough for an edge to pass between neighbours
-const RING_GAP = DIAG + 104; // free band between rings, so edges can travel around a ring
-const PHASE_CLEAR = PHASE_R + DIAG / 2 + 26;
+const DIAG = STORY_W; // two discs at least this far apart cannot overlap
+const SPACING = DIAG + 96; // gaps wide enough for an edge to pass between neighbours
+const RING_GAP = DIAG + 96; // free band between rings, so edges can travel around a ring
+const PHASE_CLEAR = PHASE_R + DIAG / 2 + 64; // a visible stretch of line between the Sun and its planets
 const HUB_CLEAR = HUB_R + DIAG / 2 + 30;
-const CLUSTER_PAD = 30;
-const CLUSTER_GAP = 40;
+const CLUSTER_PAD = 46;
+const CLUSTER_GAP = 170; // free space between two nebulae: room for the Roadmap line and its arrow
 
 export interface Pt { x: number; y: number }
 /** Centre-based box. */
@@ -45,6 +46,8 @@ export interface GraphLayout {
   pos: Map<string, Pt>;
   size: Map<string, { w: number; h: number; round?: boolean }>;
   hubs: Hub[];
+  /** The "nebula" around every phase: its stories lie inside this disc. Centre = the phase's automatic position. */
+  nebulae: Map<string, { x: number; y: number; r: number }>;
 }
 
 interface Cluster {
@@ -172,8 +175,10 @@ export function layoutGraph(g: GraphProjection, labelFor: (r: UnlinkedReason) =>
   const pos = new Map<string, Pt>();
   const size = new Map<string, { w: number; h: number; round?: boolean }>();
   const hubs: Hub[] = [];
+  const nebulae = new Map<string, { x: number; y: number; r: number }>();
   for (const c of clusters) {
     if (c.centerKey !== null) {
+      nebulae.set(c.centerKey, { x: c.at.x, y: c.at.y, r: c.R });
       pos.set(c.centerKey, { ...c.at });
       size.set(c.centerKey, { w: PHASE_W, h: PHASE_H, round: true });
     } else if (c.hub !== null) {
@@ -181,10 +186,10 @@ export function layoutGraph(g: GraphProjection, labelFor: (r: UnlinkedReason) =>
     }
     c.sats.forEach((k, i) => {
       pos.set(k, { x: c.at.x + c.local[i]!.x, y: c.at.y + c.local[i]!.y });
-      size.set(k, { w: STORY_W, h: STORY_H });
+      size.set(k, { w: STORY_W, h: STORY_H, round: true });
     });
   }
-  return { pos, size, hubs };
+  return { pos, size, hubs, nebulae };
 }
 
 // ---------------------------------------------------------------------------------------------------------
@@ -220,7 +225,7 @@ function clip(box: Box, toward: Pt): Pt {
   // A disc meets the line at its radius; a rectangle at the first side it reaches.
   const t =
     box.round === true
-      ? Math.min(box.w / 2 / Math.hypot(dx, dy), 1)
+      ? box.w / 2 / Math.hypot(dx, dy)
       : Math.min((dx === 0 ? Infinity : box.w / 2 / Math.abs(dx)), (dy === 0 ? Infinity : box.h / 2 / Math.abs(dy)), 1);
   return { x: box.x + dx * t, y: box.y + dy * t };
 }
@@ -255,6 +260,7 @@ export function edgePoint(e: Pick<LaidEdge, 'p0' | 'c' | 'p1' | 'pts'>, t: numbe
 }
 
 function inside(p: Pt, b: Box, pad: number): boolean {
+  if (b.round === true) return Math.hypot(p.x - b.x, p.y - b.y) < b.w / 2 + pad;
   return Math.abs(p.x - b.x) < b.w / 2 + pad && Math.abs(p.y - b.y) < b.h / 2 + pad;
 }
 

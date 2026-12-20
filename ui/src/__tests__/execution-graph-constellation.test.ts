@@ -548,12 +548,12 @@ describe('Node size (readability)', () => {
     return [px(st.width), px(st.height)];
   };
 
-  it('uses the dimensions: Phase disc 270×270, Story 230×105, Current story like a Story', () => {
-    expect([PHASE_W, PHASE_H, STORY_W, STORY_H, PHASE_R]).toEqual([270, 270, 230, 105, 135]);
+  it('uses the dimensions: Phase disc 270×270, Story disc 156×156, Current story like a Story', () => {
+    expect([PHASE_W, PHASE_H, STORY_W, STORY_H, PHASE_R]).toEqual([270, 270, 156, 156, 135]);
     const w = mountPanel([2], undefined, { ids: ['CUR-1'] });
     expect(size(w.get('[data-testid="graph-phase"]').element)).toEqual([270, 270]);
-    expect(size(w.get('[data-testid="graph-story"]').element)).toEqual([230, 105]);
-    expect(size(w.get('[data-testid="graph-current-outside"]').element)).toEqual([230, 105]);
+    expect(size(w.get('[data-testid="graph-story"]').element)).toEqual([156, 156]);
+    expect(size(w.get('[data-testid="graph-current-outside"]').element)).toEqual([156, 156]);
     expect(PHASE_W * PHASE_H).toBeGreaterThan(STORY_W * STORY_H * 2); // the star dominates
   });
 

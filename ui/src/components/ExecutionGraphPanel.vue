@@ -55,7 +55,23 @@ const sequenceEdges = computed(() => {
   }
   return out;
 });
-const seqEdges = computed(() => routeEdges(sequenceEdges.value, rects.value));
+/** The nebula of every phase follows the phase node; the Roadmap line runs from one nebula's edge to the next. */
+const nebulae = computed(() => {
+  const out: { key: string; x: number; y: number; r: number; tone: string; current: boolean }[] = [];
+  for (const p of graph.value.phases) {
+    const n = auto.value.nebulae.get(p.key);
+    const at = rects.value.get(p.key);
+    if (n === undefined || at === undefined) continue;
+    out.push({ key: p.key, x: at.x, y: at.y, r: n.r, tone: p.current ? 'current' : lifecycleTone(p.status.value) === 'ok' ? 'done' : 'idle', current: p.current });
+  }
+  return out;
+});
+const nebulaBoxes = computed(() => {
+  const m = new Map<string, Box>();
+  for (const n of nebulae.value) m.set(n.key, { x: n.x, y: n.y, w: 2 * n.r, h: 2 * n.r, round: true });
+  return m;
+});
+const seqEdges = computed(() => routeEdges(sequenceEdges.value, nebulaBoxes.value));
 /** Arrowhead size in canvas units: counter-scaled by the zoom so it stays visible when the whole graph is fitted. */
 const arrowPx = computed(() => Math.min(44, Math.max(14, 14 / k.value)));
 
@@ -154,7 +170,7 @@ function resetZoom(): void {
 /** Fit to view: the whole graph, centred, never enlarged beyond 100 %. */
 function fit(): void {
   const el = viewport.value;
-  const b = boundsOf(rects.value.values());
+  const b = boundsOf([...rects.value.values(), ...nebulaBoxes.value.values()]);
   // No layout (not rendered yet) or nothing to show: keep the camera instead of guessing.
   if (el === null || b === null || el.clientWidth <= 0 || el.clientHeight <= 0) return;
   const pad = 40;
@@ -172,7 +188,7 @@ function fit(): void {
  */
 function home(): void {
   const el = viewport.value;
-  const b = boundsOf(rects.value.values());
+  const b = boundsOf([...rects.value.values(), ...nebulaBoxes.value.values()]);
   if (el === null || b === null || el.clientWidth <= 0 || el.clientHeight <= 0) return;
   const pad = 40;
   const fits = b.maxX - b.minX + 2 * pad <= el.clientWidth && b.maxY - b.minY + 2 * pad <= el.clientHeight;
@@ -546,6 +562,16 @@ function roadmapStateNote(): string | null {
           </svg>
 
           <div class="xg-world" :style="worldStyle" :data-k="k" :data-tx="tx" :data-ty="ty" data-testid="graph-canvas">
+            <div
+              v-for="n in nebulae"
+              :key="`neb-${n.key}`"
+              class="xg-nebula"
+              :class="[`xg-nebula-${n.tone}`, { 'xg-dim': selectedKey !== null && !related.keys.has(n.key) }]"
+              :style="{ left: `${n.x - n.r}px`, top: `${n.y - n.r}px`, width: `${2 * n.r}px`, height: `${2 * n.r}px` }"
+              :data-phase="n.key"
+              aria-hidden="true"
+              data-testid="graph-nebula"
+            ></div>
             <svg class="xg-seq" width="1" height="1" aria-hidden="true" data-testid="graph-seq-layer">
               <defs>
                 <marker id="xg-arrow" viewBox="0 0 10 10" refX="9" refY="5" :markerWidth="arrowPx" :markerHeight="arrowPx" orient="auto-start-reverse" markerUnits="userSpaceOnUse">

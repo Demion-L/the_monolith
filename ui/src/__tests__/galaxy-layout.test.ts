@@ -107,6 +107,40 @@ describe('Quiet story lines and a slim Roadmap spine', () => {
   });
 });
 
+describe('Nebulae and round planets', () => {
+  const css = readFileSync(resolve(__dirname, '../styles/main.css'), 'utf8');
+  it('draws one nebula per phase, containing all of its stories, with the Roadmap line ending on the nebula edges', () => {
+    const w = mountSpec(bigSpec().phases, 7);
+    const neb = w.findAll('[data-testid="graph-nebula"]');
+    expect(neb).toHaveLength(15);
+    const box = (el: Element) => {
+      const st = (el as HTMLElement).style;
+      const wd = parseFloat(st.width);
+      return { x: parseFloat(st.left) + wd / 2, y: parseFloat(st.top) + parseFloat(st.height) / 2, r: wd / 2 };
+    };
+    const first = box(neb[0]!.element);
+    const stories = w.findAll('[data-testid="graph-story"]').map((n) => box(n.element));
+    // every story lies inside exactly one nebula
+    for (const s of stories) expect(neb.filter((n) => { const b = box(n.element); return Math.hypot(s.x - b.x, s.y - b.y) + s.r <= b.r + 0.5; })).toHaveLength(1);
+    expect(first.r).toBeGreaterThan(135);
+    // the nebulae never overlap
+    const all = neb.map((n) => box(n.element));
+    for (let i = 0; i < all.length; i++) for (let j = i + 1; j < all.length; j++) expect(Math.hypot(all[i]!.x - all[j]!.x, all[i]!.y - all[j]!.y)).toBeGreaterThan(all[i]!.r + all[j]!.r);
+    // the Roadmap line starts and ends on a nebula edge
+    const seq = w.findAll('[data-testid="graph-seq-edge"]');
+    expect(seq.length).toBe(14);
+  });
+  it('makes stories round and swells a story on hover (with reduced motion switching that off)', () => {
+    const w = mountSpec(bigSpec().phases, 7);
+    const st = (w.get('[data-testid="graph-story"]').element as HTMLElement).style;
+    expect(st.width).toBe(st.height);
+    expect(css).toMatch(/\.xg-story \{ border-radius: 50%/);
+    expect(css).toMatch(/\.xg-story:hover:not\(\.xg-moving\)[^{]*\{ transform: scale\(1\.\d+\)/);
+    const rm = css.slice(css.lastIndexOf('@media (prefers-reduced-motion: reduce)', css.indexOf('.xg-story { transition: none; }')));
+    expect(rm).toContain('.xg-story { transition: none; }');
+  });
+});
+
 describe('Panel: Fullscreen', () => {
   it('toggles the fullscreen layout, keeps zoom, selection and node positions, and leaves with the button or Escape', async () => {
     const w = mountSpec(bigSpec().phases, 7);

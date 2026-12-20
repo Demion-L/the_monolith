@@ -583,8 +583,8 @@ function roadmapStateNote(): string | null {
             <svg class="xg-edges" width="1" height="1" aria-hidden="true">
               <defs>
                 <linearGradient v-for="(e, i) in edges" :id="`xg-g-${i}`" :key="`g-${e.key}`" gradientUnits="userSpaceOnUse" :x1="e.p0.x" :y1="e.p0.y" :x2="e.p1.x" :y2="e.p1.y">
-                  <stop offset="0" stop-color="#5ee6ff" stop-opacity="0.34" />
-                  <stop offset="1" stop-color="#5ee6ff" stop-opacity="0.1" />
+                  <stop offset="0" stop-color="#5ee6ff" stop-opacity="0.95" />
+                  <stop offset="1" stop-color="#5ee6ff" stop-opacity="0.6" />
                 </linearGradient>
               </defs>
               <template v-for="(e, i) in edges" :key="e.key">
@@ -592,7 +592,7 @@ function roadmapStateNote(): string | null {
                   :d="e.d"
                   class="xg-edge"
                   :class="{ 'xg-edge-hot': isHot(e.key), 'xg-edge-dim': selectedKey !== null && !related.edgeKeys.has(e.key), 'xg-edge-blocked': e.blocked }"
-                  :style="isHot(e.key) ? undefined : { stroke: `url(#xg-g-${i})` }"
+                  :style="{ stroke: `url(#xg-g-${i})` }"
                   :data-from="e.from"
                   :data-to="e.to"
                   data-testid="graph-edge"

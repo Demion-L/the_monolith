@@ -369,21 +369,23 @@ button:disabled { opacity: 0.5; cursor: default; }
 
 /* Edges: a dim gradient line (fading towards the story) with a small bright "data packet" running along it. */
 .xg-edges { position: absolute; left: 0; top: 0; overflow: visible; pointer-events: none; z-index: 0; }
-.xg-edge { fill: none; stroke: rgba(94, 230, 255, 0.14); stroke-width: 0.8; stroke-dasharray: 3 5; opacity: 0.45; stroke-linejoin: round; stroke-linecap: round; }
+.xg-edge { fill: none; stroke: rgba(94, 230, 255, 0.14); stroke-width: 0.8; opacity: 0.26; transition: opacity 0.45s ease-out, stroke-width 0.45s ease-out; stroke-linejoin: round; stroke-linecap: round; }
 .xg-seq { position: absolute; left: 0; top: 0; overflow: visible; pointer-events: none; z-index: 0; }
 .xg-seq-edge { vector-effect: non-scaling-stroke; fill: none; stroke: #7df2ff; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; filter: drop-shadow(0 0 2px rgba(125, 242, 255, 0.55)); }
 .xg-arrow { fill: #9ff6ff; }
 .xg-legend { list-style: none; display: flex; flex-wrap: wrap; gap: 6px 22px; margin: 4px 0 10px; padding: 0; font-size: 12px; }
 .xg-legend li { display: inline-flex; align-items: center; gap: 8px; }
 .xg-legend-member { stroke: rgba(94, 230, 255, 0.4); stroke-width: 1; }
-.xg-edge-hot { stroke: #5ee6ff; stroke-width: 1.8; stroke-dasharray: none; opacity: 1; }
-.xg-edge-dim { opacity: 0.55; }
+.xg-edge-hot { stroke-width: 1.8; opacity: 1; }
+.xg-edge-dim { opacity: 0.26; }
 .xg-edge-blocked { stroke-dasharray: 5 4; }
-.xg-edge-flow-quiet { display: none; }
+.xg-edge-flow { transition: opacity 0.45s ease-out; }
+.xg-edge-flow-quiet { opacity: 0; }
 .xg-edge-flow { fill: none; stroke: #5ee6ff; stroke-width: 1.6; stroke-linecap: round; stroke-dasharray: 4 120; animation: xg-flow 3s linear infinite; animation-delay: calc(var(--e, 0) * -0.37s); }
 @keyframes xg-flow { to { stroke-dashoffset: -124; } }
 .xg-edge-dots { position: absolute; left: 0; top: 0; overflow: visible; pointer-events: none; z-index: 2; }
 .xg-edge-dot { fill: #5ee6ff; filter: drop-shadow(0 0 4px #5ee6ff); }
+.xg-edge-dots .xg-edge-dot { transition: opacity 0.45s ease-out; }
 .xg-edge-dots { opacity: 0.9; }
 .xg-edge-dot-dim { opacity: 0.12; }
 .xg-hub {
@@ -430,7 +432,8 @@ button:disabled { opacity: 0.5; cursor: default; }
 .xg-story .xg-meta { justify-content: center; }
 .xg-story .xg-status { font-size: 9px; letter-spacing: 0.1em; }
 /* Hover or keyboard focus: the planet swells above its neighbours and shows its whole title. */
-.xg-story { transition: transform 0.55s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.45s ease-out, border-color 0.35s ease-out; will-change: transform; }
+/* :root .xg-viewport beats the skin's `button { transition }` rule, which would otherwise drop the transform transition. */
+:root .xg-viewport .xg-story { transition: transform 0.55s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.45s ease-out, border-color 0.35s ease-out; will-change: transform; }
 .xg-story:hover:not(.xg-moving), .xg-story:focus-visible { transform: scale(1.75); z-index: 6; }
 .xg-story:hover:not(.xg-moving) .xg-title, .xg-story:focus-visible .xg-title { -webkit-line-clamp: 7; line-clamp: 7; }
 .xg-dim { opacity: 0.78; }
@@ -489,7 +492,7 @@ button:disabled { opacity: 0.5; cursor: default; }
 @keyframes xg-pulse-aura { 0%, 100% { fill-opacity: 0.12; } 50% { fill-opacity: 0.3; } }
 @media (prefers-reduced-motion: reduce) {
   .xg-aura-glow, .xg-current .xg-ring, .xg-edge-flow, .xg-node { animation: none; }
-  .xg-story { transition: none; }
+  :root .xg-viewport .xg-story, .xg-edge, .xg-edge-flow, .xg-edge-dot { transition: none; }
 }
 
 .xg-details { border: 1px solid var(--border); border-radius: 8px; background: var(--surface); padding: 12px 14px; min-width: 0; overflow-wrap: anywhere; }

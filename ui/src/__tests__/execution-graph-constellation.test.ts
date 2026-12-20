@@ -392,7 +392,7 @@ describe('Zoom', () => {
     await wheel(w, { ctrlKey: true, deltaY: 300, clientX: 0, clientY: 0 });
     expect(cam(w).k).toBeLessThan(1);
     for (let i = 0; i < 60; i++) await wheel(w, { ctrlKey: true, deltaY: 500, clientX: 0, clientY: 0 });
-    expect(cam(w).k).toBeCloseTo(0.15, 6);
+    expect(cam(w).k).toBeCloseTo(0.1, 6);
     for (let i = 0; i < 120; i++) await wheel(w, { ctrlKey: true, deltaY: -500, clientX: 0, clientY: 0 });
     expect(cam(w).k).toBeCloseTo(2.5, 6);
     await w.vm.$nextTick();
@@ -453,10 +453,10 @@ describe('Zoom', () => {
 });
 
 describe('Fit and Reset layout', () => {
-  it('Fit to view brings every node into the viewport, centred', async () => {
-    const w = mountPanel([6, 3, 9], { unmatched: 4, outside: 2 });
+  it('Fit to view brings every node into the viewport, centred (a graph that stays readable in full detail)', async () => {
+    const w = mountPanel([2], { unmatched: 0, outside: 1 });
     await sizeViewport(w, 900, 600);
-    await drag(w, 'graph-story', 0, 700, 700); // scatter one node far away
+    await drag(w, 'graph-story', 0, 250, 250); // scatter one node away
     await w.get('[data-testid="graph-fit"]').trigger('click');
     const { k, tx, ty } = cam(w);
     expect(k).toBeLessThan(1);

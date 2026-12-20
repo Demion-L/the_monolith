@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { computed, nextTick, onMounted, ref, shallowRef, watch } from 'vue';
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue';
+import StrategicLayer from './StrategicLayer.vue';
 import { PHASE_R, boundsOf, layoutGraph, routeEdges } from '../graph/layout';
 import type { Box, Pt } from '../graph/layout';
 import {
@@ -9,6 +10,8 @@ import {
   projectExecutionGraph,
 } from '../graph/projection';
 import type { PhaseNode, StatusView, StoryNode } from '../graph/projection';
+import { FADE_HI, FADE_LO, FIT_MARGIN, READABLE_K, STRATEGIC_BELOW, strategicLayout, strategicMix } from '../graph/strategic';
+import type { Pt as SPt } from '../graph/strategic';
 import { leadingStatus, lifecycleTone, statesFinalized } from '../statusTone';
 import type { Section, StoryState, StructuredRoadmapView, StructuredStoryIndexView } from '../types/dashboard';
 
@@ -104,7 +107,7 @@ const related = computed(() => {
 });
 
 // ---- Camera: pan (tx, ty) and zoom (k) of the canvas only; the page and the details panel never scale ----
-const MIN_K = 0.15;
+const MIN_K = 0.1;
 const MAX_K = 2.5;
 const DRAG_THRESHOLD = 4; // screen px: below it a press is a click, not a drag
 const tx = ref(0);
@@ -113,17 +116,97 @@ const k = ref(1);
 const viewport = ref<HTMLElement | null>(null);
 const panning = ref(false);
 const dragging = ref<string | null>(null);
+/** Viewport size in px (measured; 0 until rendered). Drives the number of phases per row of the Strategic View. */
+const vw = ref(0);
+const vh = ref(0);
+/**
+ * The Strategic View has its own placement but shares pan and zoom with the Tactical View: its screen offset is
+ * `tx + sdx`. The two layers are aligned on one phase whenever the zoom crosses the cross-fade band, so the user keeps
+ * their place; nothing of the Tactical layout (node positions) is ever touched.
+ */
+const sdx = ref(0);
+const sdy = ref(0);
+const mix = computed(() => strategicMix(k.value));
+const strategicActive = computed(() => k.value < STRATEGIC_BELOW);
+const unlinkedTotal = computed(() => graph.value.stories.filter((s) => s.phaseKey === null).length + graph.value.currentOutside.length);
+const strategic = computed(() => strategicLayout(graph.value.phases, unlinkedTotal.value > 0, vw.value));
+
+const tacticalScreen = (key: string): SPt | null => {
+  const r = rects.value.get(key);
+  return r === undefined ? null : { x: tx.value + r.x * k.value, y: ty.value + r.y * k.value };
+};
+const strategicScreen = (key: string): SPt | null => {
+  const w = strategic.value.pos.get(key);
+  return w === undefined ? null : { x: tx.value + sdx.value + w.x * k.value, y: ty.value + sdy.value + w.y * k.value };
+};
+/** The phase closest to the middle of the viewport in the given layer: the user's current place on the map. */
+function focusPhase(layer: 'tactical' | 'strategic', px?: number, py?: number): string | null {
+  const c = { x: px ?? vw.value / 2, y: py ?? vh.value / 2 };
+  let best: string | null = null;
+  let bestD = Infinity;
+  for (const p of graph.value.phases) {
+    const s = layer === 'tactical' ? tacticalScreen(p.key) : strategicScreen(p.key);
+    if (s === null) continue;
+    const d = Math.hypot(s.x - c.x, s.y - c.y);
+    if (d < bestD) {
+      bestD = d;
+      best = p.key;
+    }
+  }
+  return best;
+}
+/** Make `key` appear at the same screen point in the layer being faded in as in the layer being faded out. */
+function align(key: string | null, to: 'tactical' | 'strategic', at?: Pt): void {
+  if (key === null) {
+    // No phase at all (stories only): the not-linked marker is the only thing on the map; bring it to the middle.
+    const hub = strategic.value.hub;
+    if (to === 'strategic' && hub !== null) {
+      sdx.value = (at?.x ?? vw.value / 2) - tx.value - hub.x * k.value;
+      sdy.value = (at?.y ?? vh.value / 2) - ty.value - hub.y * k.value;
+    }
+    return;
+  }
+  const a = at ?? tacticalScreen(key);
+  const b = at ?? strategicScreen(key);
+  const ta = tacticalScreen(key);
+  const sb = strategicScreen(key);
+  if (a === null || b === null || ta === null || sb === null) return;
+  if (to === 'strategic') {
+    sdx.value += a.x - sb.x;
+    sdy.value += a.y - sb.y;
+  } else {
+    const dx = b.x - ta.x;
+    const dy = b.y - ta.y;
+    tx.value += dx;
+    ty.value += dy;
+    sdx.value -= dx;
+    sdy.value -= dy;
+  }
+}
+/** The phase the camera should keep: the current one, else the first. */
+const anchorPhase = (): string | null => (graph.value.phases.find((p) => p.current) ?? graph.value.phases[0])?.key ?? null;
 
 function clampK(v: number): number {
   return Math.min(MAX_K, Math.max(MIN_K, v));
 }
 /** Zoom by `factor` keeping the world point under (cx, cy) (viewport pixels) fixed. */
 function zoomAt(cx: number, cy: number, factor: number): void {
-  const nk = clampK(k.value * factor);
-  const f = nk / k.value;
+  const was = k.value;
+  const nk = clampK(was * factor);
+  const f = nk / was;
+  // Keep the layer that is about to fade in aligned with the one fading out, on the phase the user is looking at.
+  const toStrategic = was >= FADE_HI && nk < FADE_HI;
+  const toTactical = was <= FADE_LO && nk > FADE_LO;
+  const leaving = toStrategic ? focusPhase('tactical', cx, cy) : toTactical ? focusPhase('strategic', cx, cy) : null;
+  // A jump across the whole band (100 % button, Fit) keeps the phase under the zoom point there; a gradual step keeps it where it was.
+  const jumped = (toStrategic && nk <= FADE_LO) || (toTactical && nk >= FADE_HI);
+  const keepAt = jumped ? { x: cx, y: cy } : undefined;
   tx.value = cx - (cx - tx.value) * f;
   ty.value = cy - (cy - ty.value) * f;
+  sdx.value *= f;
+  sdy.value *= f;
   k.value = nk;
+  if (leaving !== null) align(leaving, toStrategic ? 'strategic' : 'tactical', keepAt);
 }
 function center(): Pt {
   const el = viewport.value;
@@ -141,18 +224,50 @@ function resetZoom(): void {
   const c = center();
   zoomAt(c.x, c.y, 1 / k.value);
 }
+/**
+ * Fit to view. A project that stays readable as a full tactical graph is fitted as before. A larger one gets the
+ * Strategic map of the whole Roadmap instead of a shrunken copy of the detailed graph; if even that cannot be shown
+ * readably on one screen, it is kept at a readable zoom (centred on the current phase) and the user navigates.
+ */
 function fit(): void {
   const el = viewport.value;
   const b = boundsOf(rects.value.values());
   // No layout (not rendered yet) or nothing to show: keep the camera instead of guessing.
   if (el === null || b === null || el.clientWidth <= 0 || el.clientHeight <= 0) return;
+  measure();
   const pad = 40;
   const w = b.maxX - b.minX + 2 * pad;
   const h = b.maxY - b.minY + 2 * pad;
-  const nk = clampK(Math.min(el.clientWidth / w, el.clientHeight / h, 1));
+  const kt = Math.min(el.clientWidth / w, el.clientHeight / h, 1);
+  if (kt >= FADE_HI) {
+    const nk = clampK(kt);
+    k.value = nk;
+    tx.value = (el.clientWidth - (b.maxX + b.minX) * nk) / 2;
+    ty.value = (el.clientHeight - (b.maxY + b.minY) * nk) / 2;
+    align(anchorPhase(), 'strategic');
+    return;
+  }
+  const sb = strategic.value.bounds;
+  if (sb === null) return;
+  const spanX = sb.maxX - sb.minX;
+  const spanY = sb.maxY - sb.minY;
+  const fitK = Math.min(spanX > 0 ? (el.clientWidth - 2 * FIT_MARGIN) / spanX : Infinity, spanY > 0 ? (el.clientHeight - 2 * FIT_MARGIN) / spanY : Infinity);
+  const nk = clampK(Math.min(Math.max(fitK, READABLE_K), FADE_LO - 0.01));
   k.value = nk;
-  tx.value = (el.clientWidth - (b.maxX + b.minX) * nk) / 2;
-  ty.value = (el.clientHeight - (b.maxY + b.minY) * nk) / 2;
+  let sx: number;
+  let sy: number;
+  const anchor = anchorPhase();
+  const ap = anchor === null ? undefined : strategic.value.pos.get(anchor);
+  if (fitK >= READABLE_K || ap === undefined) {
+    sx = (el.clientWidth - (sb.maxX + sb.minX) * nk) / 2;
+    sy = (el.clientHeight - (sb.maxY + sb.minY) * nk) / 2;
+  } else {
+    sx = el.clientWidth / 2 - ap.x * nk;
+    sy = el.clientHeight / 2 - ap.y * nk;
+  }
+  sdx.value = sx - tx.value;
+  sdy.value = sy - ty.value;
+  align(anchor, 'tactical');
 }
 /**
  * Initial camera: 100% (nodes at their real, readable size), never shrunk to show everything.
@@ -163,6 +278,7 @@ function home(): void {
   const el = viewport.value;
   const b = boundsOf(rects.value.values());
   if (el === null || b === null || el.clientWidth <= 0 || el.clientHeight <= 0) return;
+  measure();
   const pad = 40;
   const fits = b.maxX - b.minX + 2 * pad <= el.clientWidth && b.maxY - b.minY + 2 * pad <= el.clientHeight;
   const focus = fits
@@ -175,15 +291,121 @@ function home(): void {
   k.value = 1;
   tx.value = el.clientWidth / 2 - focus.x;
   ty.value = el.clientHeight / 2 - focus.y;
+  align(anchorPhase(), 'strategic');
 }
 function resetLayout(): void {
   overrides.value = new Map();
   home();
 }
-onMounted(home);
+interface StrategicSnapshot { k: number; cols: number; sdx: number; sdy: number }
+let strategicBeforeFullscreen: StrategicSnapshot | null = null;
+let restoreAfterFullscreen: StrategicSnapshot | null = null;
+function measure(): void {
+  const el = viewport.value;
+  if (el === null) return;
+  vw.value = el.clientWidth;
+  vh.value = el.clientHeight;
+}
+/**
+ * The viewport changed size (window, fullscreen): keep the middle of the view where it was, and keep the phase the user
+ * is looking at in place when the number of phases per row changes. Zoom and node positions are never touched.
+ */
+function onResize(): void {
+  const el = viewport.value;
+  if (el === null || el.clientWidth <= 0 || el.clientHeight <= 0) return;
+  if (vw.value <= 0 || vh.value <= 0) {
+    measure();
+    return;
+  }
+  const dw = el.clientWidth - vw.value;
+  const dh = el.clientHeight - vh.value;
+  if (dw === 0 && dh === 0) return;
+  const key = focusPhase('strategic');
+  const before = key === null ? null : strategicScreen(key);
+  vw.value = el.clientWidth;
+  vh.value = el.clientHeight;
+  tx.value += dw / 2;
+  ty.value += dh / 2;
+  const after = key === null ? null : strategicScreen(key);
+  if (before !== null && after !== null) {
+    sdx.value += before.x + dw / 2 - after.x;
+    sdy.value += before.y + dh / 2 - after.y;
+  }
+  // Back from fullscreen to the same layout and zoom: restore the exact strategic placement from before.
+  const snap = restoreAfterFullscreen;
+  restoreAfterFullscreen = null;
+  if (snap !== null && snap.cols === strategic.value.cols && Math.abs(snap.k - k.value) < 1e-9) {
+    sdx.value = snap.sdx;
+    sdy.value = snap.sdy;
+  }
+}
+let resizeObserver: ResizeObserver | null = null;
+onMounted(() => {
+  home();
+  document.addEventListener('fullscreenchange', onFullscreenChange);
+  window.addEventListener('keydown', onWindowKeydown);
+});
+onBeforeUnmount(() => {
+  resizeObserver?.disconnect();
+  document.removeEventListener('fullscreenchange', onFullscreenChange);
+  window.removeEventListener('keydown', onWindowKeydown);
+  if (nativeFullscreen && document.fullscreenElement === panel.value) void document.exitFullscreen().catch(() => undefined);
+});
 watch(viewport, (el, was) => {
+  resizeObserver?.disconnect();
+  resizeObserver = null;
+  if (el !== null && typeof ResizeObserver !== 'undefined') {
+    resizeObserver = new ResizeObserver(onResize);
+    resizeObserver.observe(el);
+  }
   if (el !== null && was === null) void nextTick(home);
 });
+
+// ---- Fullscreen: the whole graph panel fills the screen (native Fullscreen API; a fixed overlay where it is unavailable) ----
+const panel = ref<HTMLElement | null>(null);
+const fullscreen = ref(false);
+let nativeFullscreen = false;
+function noteLeavingFullscreen(): void {
+  restoreAfterFullscreen = strategicBeforeFullscreen;
+  strategicBeforeFullscreen = null;
+  setTimeout(() => { restoreAfterFullscreen = null; }, 1000);
+}
+async function enterFullscreen(): Promise<void> {
+  strategicBeforeFullscreen = { k: k.value, cols: strategic.value.cols, sdx: sdx.value, sdy: sdy.value };
+  fullscreen.value = true;
+  const el = panel.value;
+  if (el !== null && typeof el.requestFullscreen === 'function') {
+    try {
+      await el.requestFullscreen();
+      nativeFullscreen = true;
+      // Left again while the browser was still deciding: do not stay in native fullscreen with the overlay gone.
+      if (!fullscreen.value) await exitFullscreen();
+    } catch {
+      nativeFullscreen = false; // refused: the overlay still fills the window
+    }
+  }
+}
+async function exitFullscreen(): Promise<void> {
+  noteLeavingFullscreen();
+  fullscreen.value = false;
+  if (nativeFullscreen && document.fullscreenElement === panel.value) await document.exitFullscreen().catch(() => undefined);
+  nativeFullscreen = false;
+}
+function toggleFullscreen(): void {
+  void (fullscreen.value ? exitFullscreen() : enterFullscreen());
+}
+function onFullscreenChange(): void {
+  // Left through the browser (Escape, F11): follow it.
+  if (nativeFullscreen && document.fullscreenElement !== panel.value) {
+    noteLeavingFullscreen();
+    nativeFullscreen = false;
+    fullscreen.value = false;
+  }
+}
+/** Escape also leaves the overlay form. (A selection is cleared first: the viewport handler stops that Escape.) */
+function onWindowKeydown(e: KeyboardEvent): void {
+  if (e.key === 'Escape' && fullscreen.value && !nativeFullscreen) void exitFullscreen();
+}
 
 /** Ctrl + wheel zooms the canvas towards the cursor and cancels the browser's own page zoom. A plain wheel scrolls the page. */
 function onWheel(e: WheelEvent): void {
@@ -253,7 +475,7 @@ interface Pan { sx: number; sy: number; tx0: number; ty0: number; moved: boolean
 let pan: Pan | null = null;
 function onViewportDown(e: PointerEvent): void {
   if (e.button !== undefined && e.button !== 0) return;
-  if ((e.target as HTMLElement | null)?.closest?.('.xg-node') != null) return;
+  if ((e.target as HTMLElement | null)?.closest?.('.xg-node, .sg-hit') != null) return;
   pan = { sx: e.clientX, sy: e.clientY, tx0: tx.value, ty0: ty.value, moved: false };
   capture(viewport.value, e.pointerId, true);
 }
@@ -390,7 +612,7 @@ function roadmapStateNote(): string | null {
 </script>
 
 <template>
-  <section id="graph" class="panel" aria-labelledby="graph-h">
+  <section id="graph" ref="panel" class="panel" :class="{ 'xg-fs': fullscreen }" aria-labelledby="graph-h" :data-fullscreen="fullscreen ? 'true' : 'false'">
     <h2 id="graph-h">Project Execution Graph</h2>
 
     <p class="muted xg-intro">
@@ -420,18 +642,38 @@ function roadmapStateNote(): string | null {
       <div class="xg-toolbar" role="toolbar" aria-label="Graph navigation">
         <button type="button" class="btn" data-testid="graph-zoom-out" aria-label="Zoom out" :disabled="k <= MIN_K + 1e-6" @click="zoomOut">−</button>
         <span class="xg-zoom" data-testid="graph-zoom" aria-live="polite">{{ Math.round(k * 100) }}%</span>
+        <span class="xg-mode" :class="{ 'xg-mode-strategic': strategicActive }" data-testid="graph-mode" :data-mode="strategicActive ? 'strategic' : 'tactical'" title="Semantic zoom: zoom out below 40 % for the Strategic roadmap map, zoom in for the detailed Tactical graph">{{ strategicActive ? 'Strategic' : 'Tactical' }}</span>
         <button type="button" class="btn" data-testid="graph-zoom-in" aria-label="Zoom in" :disabled="k >= MAX_K - 1e-6" @click="zoomIn">+</button>
         <button type="button" class="btn" data-testid="graph-fit" @click="fit">Fit to view</button>
         <button type="button" class="btn" data-testid="graph-reset" :disabled="Math.abs(k - 1) < 1e-6" @click="resetZoom">100%</button>
         <button type="button" class="btn" data-testid="graph-reset-layout" @click="resetLayout">Reset layout</button>
+        <button type="button" class="btn" data-testid="graph-fullscreen" :aria-pressed="fullscreen" @click="toggleFullscreen">{{ fullscreen ? 'Exit fullscreen' : 'Fullscreen' }}</button>
         <button v-if="selectedKey !== null" type="button" class="btn btn-primary" data-testid="graph-clear" @click="clear">Clear selection</button>
       </div>
-      <p class="muted xg-hint">Drag a node to move it · drag the background to pan · Ctrl + mouse wheel to zoom the graph. Moving nodes changes only this view.</p>
+      <p class="muted xg-hint">Drag a node to move it · drag the background to pan · Ctrl + mouse wheel to zoom the graph (below 40 % it becomes the Strategic roadmap map). Moving nodes changes only this view.</p>
       <ul class="xg-legend" aria-label="Legend" data-testid="graph-legend">
         <li v-if="sequenceEdges.length > 0" data-testid="legend-seq">
           <svg width="34" height="10" aria-hidden="true"><line x1="1" y1="5" x2="26" y2="5" class="xg-seq-edge" /><path d="M 24 1.5 L 32 5 L 24 8.5 Z" class="xg-arrow" /></svg>
           Phase → Phase: Roadmap sequence <span class="muted">(document order; not a dependency or a verified order)</span>
         </li>
+        <template v-if="strategicActive">
+          <li data-testid="legend-strategic-done">
+            <svg width="34" height="10" aria-hidden="true"><line x1="1" y1="5" x2="33" y2="5" class="sg-line sg-line-done" /></svg>
+            Completed stretch <span class="muted">(recorded statuses; Roadmap order, not a dependency)</span>
+          </li>
+          <li data-testid="legend-strategic-upcoming">
+            <svg width="34" height="10" aria-hidden="true"><line x1="1" y1="5" x2="33" y2="5" class="sg-line sg-line-upcoming" /></svg>
+            Upcoming stretch
+          </li>
+          <li data-testid="legend-strategic-current">
+            <svg width="16" height="16" aria-hidden="true"><circle cx="8" cy="8" r="5.5" class="sg-legend-current" /></svg>
+            Current phase
+          </li>
+          <li data-testid="legend-strategic-dot">
+            <svg width="40" height="10" aria-hidden="true"><circle cx="5" cy="5" r="3.6" class="sg-dot sg-t-ok" /><circle cx="15" cy="5" r="3.6" class="sg-dot sg-t-progress" /><circle cx="25" cy="5" r="3.6" class="sg-dot sg-t-planned" /><circle cx="35" cy="5" r="3.6" class="sg-dot sg-t-idle" /></svg>
+            One dot = one story: completed · in progress · planned · other <span class="muted">(REPORTED; amber = current story)</span>
+          </li>
+        </template>
         <li data-testid="legend-member">
           <svg width="34" height="10" aria-hidden="true"><line x1="1" y1="5" x2="33" y2="5" class="xg-legend-member" /></svg>
           Story → Phase: Confirmed membership
@@ -442,7 +684,7 @@ function roadmapStateNote(): string | null {
         <div
           ref="viewport"
           class="xg-viewport"
-          :class="{ 'xg-panning': panning, 'xg-dragging': dragging !== null }"
+          :class="{ 'xg-panning': panning, 'xg-dragging': dragging !== null, 'xg-mode-strategic': strategicActive }"
           tabindex="0"
           role="region"
           aria-label="Execution graph: drag to pan, Ctrl + wheel to zoom"
@@ -465,7 +707,7 @@ function roadmapStateNote(): string | null {
             <rect width="100%" height="100%" fill="url(#xg-hex)" />
           </svg>
 
-          <div class="xg-world" :style="worldStyle" :data-k="k" :data-tx="tx" :data-ty="ty" data-testid="graph-canvas">
+          <div class="xg-world" :style="[worldStyle, { opacity: String(1 - mix), visibility: mix >= 1 || strategicActive ? 'hidden' : 'visible' }]" :data-k="k" :data-tx="tx" :data-ty="ty" data-testid="graph-canvas">
             <svg class="xg-seq" width="1" height="1" aria-hidden="true" data-testid="graph-seq-layer">
               <defs>
                 <marker id="xg-arrow" viewBox="0 0 10 10" refX="9" refY="5" :markerWidth="arrowPx" :markerHeight="arrowPx" orient="auto-start-reverse" markerUnits="userSpaceOnUse">
@@ -611,6 +853,22 @@ function roadmapStateNote(): string | null {
               <span class="xg-meta"><span class="xg-status"><i class="xg-dot dot-current" aria-hidden="true"></i>NOT IN INDEX</span></span>
             </button>
           </div>
+          <StrategicLayer
+            class="xg-strategic"
+            :style="{ opacity: String(mix), visibility: mix <= 0 ? 'hidden' : 'visible' }"
+            :phases="graph.phases"
+            :stories="graph.stories"
+            :current-outside="graph.currentOutside"
+            :seq="sequenceEdges"
+            :layout="strategic"
+            :k="k"
+            :tx="tx + sdx"
+            :ty="ty + sdy"
+            :selected-key="selectedKey"
+            :related-keys="related.keys"
+            :active="strategicActive"
+            @select="toggle"
+          />
         </div>
 
         <aside class="xg-details" aria-live="polite" data-testid="graph-details">

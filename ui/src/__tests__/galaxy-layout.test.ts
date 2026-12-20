@@ -135,9 +135,12 @@ describe('Nebulae and round planets', () => {
     const st = (w.get('[data-testid="graph-story"]').element as HTMLElement).style;
     expect(st.width).toBe(st.height);
     expect(css).toMatch(/\.xg-story \{ border-radius: 50%/);
+    // the skin sets `button { transition }` (specificity 0,2,1); ours must beat it or the swell would be instant
+    expect(css).toMatch(/:root \.xg-viewport \.xg-story \{ transition: transform 0\.\d+s/);
+    expect(css).toMatch(/\.xg-edge \{[^}]*transition: opacity/);
     expect(css).toMatch(/\.xg-story:hover:not\(\.xg-moving\)[^{]*\{ transform: scale\(1\.\d+\)/);
-    const rm = css.slice(css.lastIndexOf('@media (prefers-reduced-motion: reduce)', css.indexOf('.xg-story { transition: none; }')));
-    expect(rm).toContain('.xg-story { transition: none; }');
+    const rm = css.slice(css.lastIndexOf('@media (prefers-reduced-motion: reduce)', css.indexOf('.xg-edge-dot { transition: none; }')));
+    expect(rm).toContain('.xg-story, .xg-edge');
   });
 });
 

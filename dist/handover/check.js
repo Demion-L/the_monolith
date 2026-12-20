@@ -19,6 +19,8 @@ export const MAX_HANDOVER_STORIES = 200;
 export const MAX_HANDOVER_ISSUES = 50;
 export const MAX_HANDOVER_EVIDENCE = 100;
 export const MAX_HANDOVER_REFS = 20;
+export const MAX_HANDOVER_GROUPS = 200;
+export const MAX_GROUP_SEQUENCE = 60;
 const LIMITATIONS = [
     'This report restates what the project documents, Development History and recorded evidence say; it runs no tests.',
     'REPORTED evidence is somebody\'s statement and is not verification. VERIFIED means: MONOLITH itself ran the stated command, it passed, and the recorded revision still equals HEAD on a clean working tree.',
@@ -96,6 +98,8 @@ export function buildHandoverReport(projectRoot, deps = {}) {
             kind: f.severity === 'ERROR' && CONFLICT_CODE_RE.test(f.code) ? 'conflict' : 'attention',
             message: clean(`[${f.area}] ${f.message}`),
             basis: f.path ?? 'monolith governance check',
+            origin: 'governance',
+            severity: f.severity,
         });
     }
     // ---- Core sources available? ----
@@ -132,11 +136,11 @@ export function buildHandoverReport(projectRoot, deps = {}) {
             if (m.storyId !== null)
                 byStory.set(m.storyId, [...(byStory.get(m.storyId) ?? []), m]);
         if (inProg.length > 0)
-            issues.push({ code: 'MISSIONS_IN_PROGRESS', kind: 'attention', message: `${inProg.length} mission(s) are still in progress: ${inProg.slice(0, 5).map((m) => m.id).join(', ')}.`, basis: 'monolith mission list' });
+            issues.push(native({ code: 'MISSIONS_IN_PROGRESS', kind: 'attention', message: `${inProg.length} mission(s) are still in progress: ${inProg.slice(0, 5).map((m) => m.id).join(', ')}.`, basis: 'monolith mission list' }));
         if (hist.counts.failed > 0)
-            issues.push({ code: 'MISSIONS_FAILED', kind: 'attention', message: `${hist.counts.failed} mission(s) ended as failed: ${missionsBlock.failedMissions.slice(0, 5).map((m) => m.id).join(', ')}.`, basis: 'monolith mission list' });
+            issues.push(native({ code: 'MISSIONS_FAILED', kind: 'attention', message: `${hist.counts.failed} mission(s) ended as failed: ${missionsBlock.failedMissions.slice(0, 5).map((m) => m.id).join(', ')}.`, basis: 'monolith mission list' }));
         if (hist.truncated)
-            issues.push({ code: 'MISSION_LIST_TRUNCATED', kind: 'attention', message: 'The mission list was cut; counts cover every mission, details only the newest.', basis: 'monolith mission list' });
+            issues.push({ code: 'MISSION_LIST_TRUNCATED', kind: 'attention', message: 'The mission list was cut; counts cover every mission, details only the newest.', basis: 'monolith mission list', origin: 'handover', severity: null });
     }
     // ---- Evidence ----
     const store = (() => {
@@ -164,17 +168,17 @@ export function buildHandoverReport(projectRoot, deps = {}) {
         evByStory.set(a.record.storyId, c);
     }
     if (evCounts.failed > 0)
-        issues.push({ code: 'EVIDENCE_FAILED', kind: 'attention', message: `${evCounts.failed} recorded check(s) failed.`, basis: evidenceDirRel });
+        issues.push(native({ code: 'EVIDENCE_FAILED', kind: 'attention', message: `${evCounts.failed} recorded check(s) failed.`, basis: evidenceDirRel }));
     if (evCounts.stale > 0)
-        issues.push({ code: 'EVIDENCE_STALE', kind: 'attention', message: `${evCounts.stale} recorded check(s) predate later changes (potentially stale); re-run them.`, basis: evidenceDirRel });
+        issues.push(native({ code: 'EVIDENCE_STALE', kind: 'attention', message: `${evCounts.stale} recorded check(s) predate later changes (potentially stale); re-run them.`, basis: evidenceDirRel }));
     if (evCounts.unknown > 0)
-        issues.push({ code: 'EVIDENCE_FRESHNESS_UNKNOWN', kind: 'attention', message: `${evCounts.unknown} recorded check(s) cannot be tied to the current files (dirty tree, no git or no recorded revision).`, basis: evidenceDirRel });
+        issues.push(native({ code: 'EVIDENCE_FRESHNESS_UNKNOWN', kind: 'attention', message: `${evCounts.unknown} recorded check(s) cannot be tied to the current files (dirty tree, no git or no recorded revision).`, basis: evidenceDirRel }));
     if (listing.unreadable.length > 0)
-        issues.push({ code: 'EVIDENCE_UNREADABLE', kind: 'attention', message: `${listing.unreadable.length} evidence file(s) could not be read as records.`, basis: evidenceDirRel });
+        issues.push(native({ code: 'EVIDENCE_UNREADABLE', kind: 'attention', message: `${listing.unreadable.length} evidence file(s) could not be read as records.`, basis: evidenceDirRel }));
     if (!view.available)
-        issues.push({ code: 'GIT_UNAVAILABLE', kind: 'attention', message: 'No usable git repository: evidence freshness is UNKNOWN.', basis: 'git' });
+        issues.push({ code: 'GIT_UNAVAILABLE', kind: 'attention', message: 'No usable git repository: evidence freshness is UNKNOWN.', basis: 'git', origin: 'handover', severity: null });
     else if (view.dirty === true)
-        issues.push({ code: 'WORKING_TREE_DIRTY', kind: 'attention', message: 'The working tree has uncommitted changes; checks recorded earlier may not describe it.', basis: 'git status' });
+        issues.push({ code: 'WORKING_TREE_DIRTY', kind: 'attention', message: 'The working tree has uncommitted changes; checks recorded earlier may not describe it.', basis: 'git status', origin: 'handover', severity: null });
     // ---- Execution discipline ----
     const exec = buildExecutionStatus(projectRoot);
     const here = resolveWorktreeRoot(projectRoot);
@@ -200,14 +204,14 @@ export function buildHandoverReport(projectRoot, deps = {}) {
         untrackedImplementation: untracked,
     };
     if (exec.enforcement === 'configured-hook-not-found' || exec.enforcement === 'config-problem') {
-        issues.push({ code: 'EXECUTION_ENFORCEMENT_UNCONFIRMED', kind: 'attention', message: clean(exec.summary), basis: 'monolith hook status' });
+        issues.push({ code: 'EXECUTION_ENFORCEMENT_UNCONFIRMED', kind: 'attention', message: clean(exec.summary), basis: 'monolith hook status', origin: 'handover', severity: null });
     }
     if (untracked === true) {
-        issues.push({ code: 'UNTRACKED_IMPLEMENTATION', kind: 'attention', message: 'Managed mode is configured, the working tree has uncommitted changes, but no active mission is owned by this worktree: the changes were not made under a tracked mission (or were made through a path the hook does not control).', basis: 'monolith mission current' });
+        issues.push({ code: 'UNTRACKED_IMPLEMENTATION', kind: 'attention', message: 'Managed mode is configured, the working tree has uncommitted changes, but no active mission is owned by this worktree: the changes were not made under a tracked mission (or were made through a path the hook does not control).', basis: 'monolith mission current', origin: 'handover', severity: null });
     }
     for (const c of activeContexts) {
         if (c.liveness === 'confirmed-orphaned')
-            issues.push({ code: 'MISSION_OWNER_ORPHANED', kind: 'attention', message: `${c.missionId} is still in progress but its owner's worktree no longer exists; continue it only through an explicit handoff.`, basis: 'monolith mission handoff' });
+            issues.push(native({ code: 'MISSION_OWNER_ORPHANED', kind: 'attention', message: `${c.missionId} is still in progress but its owner's worktree no longer exists; continue it only through an explicit handoff.`, basis: 'monolith mission handoff' }));
     }
     // ---- Stories ----
     const ctx = loadStoryAuthority(projectRoot, root);
@@ -284,7 +288,7 @@ export function buildHandoverReport(projectRoot, deps = {}) {
         }
     }
     for (const s of unverifiedStories) {
-        issues.push({ code: 'COMPLETION_UNVERIFIED', kind: 'unverified', message: `Story ${s} has completed mission(s) but no VERIFIED evidence (the completion is a claim, not a verified fact).`, basis: 'monolith evidence list' });
+        issues.push(native({ code: 'COMPLETION_UNVERIFIED', kind: 'unverified', message: `Story ${s} has completed mission(s) but no VERIFIED evidence (the completion is a claim, not a verified fact).`, basis: 'monolith evidence list' }));
     }
     // ---- ADR ----
     const { arch, proposed } = adrSummary(model);
@@ -294,7 +298,7 @@ export function buildHandoverReport(projectRoot, deps = {}) {
         decisions.push({ code: 'ADR_PROPOSED', subject: p.id ?? '(no id)', message: `${p.id ?? 'An ADR'} is declared "proposed" and awaits a decision.`, basis: p.path ?? 'docs/adr' });
     }
     if (arch.available && arch.missingMetadata + arch.unrecognized > 0) {
-        issues.push({ code: 'ADR_METADATA', kind: 'attention', message: `${arch.unrecognized} ADR file(s) unrecognised and ${arch.missingMetadata} with missing metadata; the ADR list is not exhaustive.`, basis: 'docs/adr' });
+        issues.push(native({ code: 'ADR_METADATA', kind: 'attention', message: `${arch.unrecognized} ADR file(s) unrecognised and ${arch.missingMetadata} with missing metadata; the ADR list is not exhaustive.`, basis: 'docs/adr' }));
     }
     // ---- Status ----
     const hasIssues = issues.length > 0 || governance.result === 'ISSUES_FOUND';
@@ -311,7 +315,7 @@ export function buildHandoverReport(projectRoot, deps = {}) {
     const sortedIssues = [...issues].sort((a, b) => kindRank(a.kind) - kindRank(b.kind) || compareStrings(a.code, b.code) || compareStrings(a.message, b.message));
     const shownIssues = sortedIssues.slice(0, MAX_HANDOVER_ISSUES);
     if (trimmed)
-        shownIssues.push({ code: 'ISSUES_TRUNCATED', kind: 'attention', message: `${issues.length - MAX_HANDOVER_ISSUES} more issue(s) not shown; run \`monolith governance check\`.`, basis: 'monolith governance check' });
+        shownIssues.push(native({ code: 'ISSUES_TRUNCATED', kind: 'attention', message: `${issues.length - MAX_HANDOVER_ISSUES} more issue(s) not shown; run \`monolith governance check\`.`, basis: 'monolith governance check' }));
     const items = assessed.slice(-MAX_HANDOVER_EVIDENCE).map((a) => ({
         id: a.record.id,
         storyId: a.record.storyId,
@@ -326,6 +330,7 @@ export function buildHandoverReport(projectRoot, deps = {}) {
         dirty: a.record.dirty,
         source: `${evidenceDirRel}/${a.record.id}.json`,
     }));
+    const groups = evidenceGroups(assessed);
     const claim = overview.storyClaim;
     return {
         schema: HANDOVER_SCHEMA,
@@ -349,6 +354,7 @@ export function buildHandoverReport(projectRoot, deps = {}) {
             git: { available: view.available, head: view.head, dirty: view.dirty },
             counts: evCounts,
             items,
+            groups,
             unreadableRecords: listing.unreadable.length,
             recordsTruncated: listing.truncated,
             storiesWithoutVerifiedEvidence: unverifiedStories.sort(compareStrings),
@@ -371,6 +377,8 @@ export function buildHandoverReport(projectRoot, deps = {}) {
         limitations: LIMITATIONS,
     };
 }
+/** A handover-raised issue (as opposed to a governance finding). */
+const native = (i) => ({ ...i, origin: 'handover', severity: null });
 const kindRank = (k) => (k === 'conflict' ? 0 : k === 'unverified' ? 1 : 2);
 function emptyReport() {
     return {
@@ -381,10 +389,37 @@ function emptyReport() {
         progress: { planned: 0, active: 0, finalized: 0, listedNotFinal: 0, awaitingReview: [], unknown: 0, stories: [], storiesTruncated: false },
         missions: { total: 0, inProgress: 0, completed: 0, failed: 0, cancelled: 0, checkpoints: 0, orphanCheckpoints: 0, withoutStoryLink: 0, activeWithoutCheckpoint: [], failedMissions: [], active: [], truncated: false },
         architecture: { available: false, total: 0, accepted: 0, proposed: 0, other: [], unrecognized: 0, missingMetadata: 0, complete: false },
-        verification: { git: { available: false, head: null, dirty: null }, counts: { verified: 0, reported: 0, stale: 0, unknown: 0, failed: 0 }, items: [], unreadableRecords: 0, recordsTruncated: false, storiesWithoutVerifiedEvidence: [] },
+        verification: { git: { available: false, head: null, dirty: null }, counts: { verified: 0, reported: 0, stale: 0, unknown: 0, failed: 0 }, items: [], groups: [], unreadableRecords: 0, recordsTruncated: false, storiesWithoutVerifiedEvidence: [] },
         execution: { mode: 'UNKNOWN', enforcement: 'UNKNOWN', summary: 'not established', activeContexts: [], untrackedImplementation: null },
         outstanding: { issues: [], ownerDecisions: [] },
         sources: [],
         limitations: LIMITATIONS,
     };
+}
+/** One aggregate per recorded command over every assessed record, runs in the order `assessAll` returned them (id order). */
+function evidenceGroups(assessed) {
+    const map = new Map();
+    for (const a of assessed)
+        map.set(a.record.command, [...(map.get(a.record.command) ?? []), a]);
+    const out = [];
+    for (const [command, list] of map) {
+        const levels = { verified: 0, reported: 0, stale: 0, unknown: 0, failed: 0 };
+        for (const a of list)
+            levels[a.level.toLowerCase()]++;
+        const last = list[list.length - 1];
+        out.push({
+            command,
+            runs: list.length,
+            observed: list.filter((a) => a.record.provenance === 'OBSERVED').length,
+            levels,
+            firstId: list[0].record.id,
+            lastId: last.record.id,
+            lastLevel: last.level,
+            lastFreshness: last.freshness,
+            lastRecordedAt: last.record.recordedAt,
+            sequence: list.slice(-MAX_GROUP_SEQUENCE).map((a) => a.level),
+            storyIds: [...new Set(list.map((a) => a.record.storyId).filter((x) => x !== null))].sort(compareStrings).slice(0, 20),
+        });
+    }
+    return out.sort((a, b) => compareStrings(b.lastRecordedAt, a.lastRecordedAt) || compareStrings(a.command, b.command)).slice(0, MAX_HANDOVER_GROUPS);
 }

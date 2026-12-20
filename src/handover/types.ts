@@ -85,6 +85,26 @@ export interface HandoverEvidenceItem {
   source: string;
 }
 
+/**
+ * Additive. One row per recorded command, over EVERY evidence record (not only the newest ones listed in `items`).
+ * `sequence` is the chronological run of levels, newest last, cut to the newest MAX entries.
+ */
+export interface HandoverEvidenceGroup {
+  command: string;
+  runs: number;
+  /** Runs MONOLITH observed itself (provenance OBSERVED); the rest are REPORTED statements. */
+  observed: number;
+  levels: { verified: number; reported: number; stale: number; unknown: number; failed: number };
+  firstId: string;
+  lastId: string;
+  lastLevel: EvidenceLevel;
+  lastFreshness: Freshness;
+  lastRecordedAt: string;
+  sequence: EvidenceLevel[];
+  /** Story ids the group's records name (sorted, bounded). */
+  storyIds: string[];
+}
+
 export interface HandoverIssue {
   /** Fixed code. */
   code: string;
@@ -93,6 +113,10 @@ export interface HandoverIssue {
   message: string;
   /** Where the basis can be inspected (project-relative path or a command), so the owner can trace it. */
   basis: string | null;
+  /** Additive. `governance`: a finding of `monolith governance check`; `handover`: raised by this report itself. */
+  origin: 'handover' | 'governance';
+  /** Additive. The governance finding's own severity (INFO findings are never listed); null for `handover` issues. */
+  severity: 'ERROR' | 'WARNING' | null;
 }
 
 export interface HandoverOwnerDecision {
@@ -175,6 +199,8 @@ export interface HandoverReport {
     git: { available: boolean; head: string | null; dirty: boolean | null };
     counts: { verified: number; reported: number; stale: number; unknown: number; failed: number };
     items: HandoverEvidenceItem[];
+    /** Additive. Per-command aggregates over all records; absent in reports of older versions. */
+    groups: HandoverEvidenceGroup[];
     unreadableRecords: number;
     recordsTruncated: boolean;
     /** Stories with at least one completed mission and no VERIFIED evidence. */

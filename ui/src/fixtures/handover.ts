@@ -19,6 +19,10 @@ export const demoHandover: HandoverReport = {
   verification: {
     git: { available: true, head: '0123456789abcdef0123456789abcdef01234567', dirty: false },
     counts: { verified: 1, reported: 1, stale: 1, unknown: 1, failed: 1 },
+    groups: [
+      { command: 'pnpm test', runs: 4, observed: 3, levels: { verified: 1, reported: 1, stale: 0, unknown: 1, failed: 1 }, firstId: 'EVD-0001', lastId: 'EVD-0005', lastLevel: 'FAILED', lastFreshness: 'REVISION_MATCH', lastRecordedAt: '2026-02-03T11:00:00.000Z', sequence: ['VERIFIED', 'REPORTED', 'UNKNOWN', 'FAILED'], storyIds: ['S-1', 'S-3', 'S-4'] },
+      { command: 'pnpm build', runs: 1, observed: 1, levels: { verified: 0, reported: 0, stale: 1, unknown: 0, failed: 0 }, firstId: 'EVD-0003', lastId: 'EVD-0003', lastLevel: 'STALE', lastFreshness: 'POTENTIALLY_STALE', lastRecordedAt: '2026-01-20T10:00:00.000Z', sequence: ['STALE'], storyIds: ['S-3'] },
+    ],
     unreadableRecords: 0, recordsTruncated: false, storiesWithoutVerifiedEvidence: ['S-3'],
     items: [
       { id: 'EVD-0001', storyId: 'S-1', command: 'pnpm test', result: 'pass', provenance: 'OBSERVED', level: 'VERIFIED', freshness: 'REVISION_MATCH', freshnessReason: 'HEAD_MATCH_CLEAN', recordedAt: '2026-02-01T10:00:00.000Z', gitHead: '0123456789abcdef0123456789abcdef01234567', dirty: false, source: '.monolith/memory/long-term/verification/EVD-0001.json' },
@@ -37,9 +41,9 @@ export const demoHandover: HandoverReport = {
   },
   outstanding: {
     issues: [
-      { code: 'ACTIVE_AND_FINALIZED', kind: 'conflict', message: '[activeStory] The story is both active and finalized (demo).', basis: '.monolith/memory/working/active.md' },
-      { code: 'COMPLETION_UNVERIFIED', kind: 'unverified', message: 'Story S-3 has completed mission(s) but no VERIFIED evidence.', basis: 'monolith evidence list' },
-      { code: 'EVIDENCE_STALE', kind: 'attention', message: '1 recorded check(s) predate later changes (potentially stale); re-run them.', basis: '.monolith/memory/long-term/verification' },
+      { code: 'ACTIVE_AND_FINALIZED', kind: 'conflict', message: '[activeStory] The story is both active and finalized (demo).', basis: '.monolith/memory/working/active.md', origin: 'governance', severity: 'ERROR' },
+      { code: 'COMPLETION_UNVERIFIED', kind: 'unverified', message: 'Story S-3 has completed mission(s) but no VERIFIED evidence.', basis: 'monolith evidence list', origin: 'handover', severity: null },
+      { code: 'EVIDENCE_STALE', kind: 'attention', message: '1 recorded check(s) predate later changes (potentially stale); re-run them.', basis: '.monolith/memory/long-term/verification', origin: 'handover', severity: null },
     ],
     ownerDecisions: [{ code: 'FINALIZE_STORY', subject: 'S-3', message: '1 mission(s) completed on S-3, but story-index.md does not report it finalized.', basis: '.monolith/memory/working/story-index.md' }],
   },

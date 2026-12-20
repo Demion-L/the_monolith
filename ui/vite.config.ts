@@ -18,7 +18,7 @@ export default defineConfig({
       // allowlist requires. Origin is NOT touched: a same-origin browser GET
       // carries none, and anything that does carry one is still checked by the
       // API. No CORS or allowlist is relaxed anywhere.
-      '^/api/dashboard$': {
+      '^/api/(dashboard|handover)$': {
         target: `http://127.0.0.1:${apiPort}`,
         changeOrigin: true,
       },

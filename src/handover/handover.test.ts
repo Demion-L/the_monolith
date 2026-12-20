@@ -251,6 +251,33 @@ describe('handover truthfulness (false-claims)', () => {
     expect(r.architecture).toMatchObject({ accepted: 1, proposed: 1, missingMetadata: 1 });
     expect(r.outstanding.ownerDecisions.some((x) => x.code === 'ADR_PROPOSED' && x.subject === 'ADR-003')).toBe(true);
   });
+  it('tells governance findings from handover issues, and aggregates evidence per command over all records', async () => {
+    const d = await proj(true);
+    roadmap(d, ['S-1'], 'Phase 9');
+    adr(d, 1, null);
+    commitAll(d, 'docs');
+    const s = evidenceStore(d);
+    const head = git(d, 'rev-parse', 'HEAD').trim();
+    const add = (command: string, result: 'pass' | 'fail', storyId: string | null): void => {
+      addEvidence(s, { storyId, command, result, exitCode: result === 'pass' ? 0 : 1, provenance: 'OBSERVED', gitHead: head, dirty: false, note: null, durationMs: 1 });
+    };
+    add('pnpm test', 'fail', 'S-1');
+    add('pnpm test', 'pass', 'S-1');
+    add('pnpm build', 'pass', null);
+    const r = buildHandoverReport(d);
+    const gov = r.outstanding.issues.filter((i) => i.origin === 'governance');
+    expect(gov.length).toBeGreaterThan(0);
+    expect(gov.every((i) => i.severity === 'ERROR' || i.severity === 'WARNING')).toBe(true);
+    const own = r.outstanding.issues.filter((i) => i.origin === 'handover');
+    expect(own.length).toBeGreaterThan(0);
+    expect(own.every((i) => i.severity === null)).toBe(true);
+    expect(r.verification.groups.map((g) => [g.command, g.runs])).toEqual(expect.arrayContaining([['pnpm test', 2], ['pnpm build', 1]]));
+    const t = r.verification.groups.find((g) => g.command === 'pnpm test')!;
+    expect(t).toMatchObject({ firstId: 'EVD-0001', lastId: 'EVD-0002', storyIds: ['S-1'] });
+    expect(t.levels.failed).toBe(1);
+    expect(t.sequence).toHaveLength(2);
+    expect(t.sequence[0]).toBe('FAILED');
+  });
   it('a story-index "READY FOR REVIEW" entry is the only source of awaiting-review', async () => {
     const d = await proj(true);
     roadmap(d, ['S-1', 'S-2']);

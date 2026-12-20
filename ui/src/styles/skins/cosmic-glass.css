@@ -196,3 +196,19 @@
 :root[data-skin="cosmic-glass"] .phase-k { color: #5ee6ff; }
 :root[data-skin="cosmic-glass"] .mc-milestone { border-left-color: var(--accent); background: rgba(180, 169, 255, 0.08); }
 :root[data-skin="cosmic-glass"] .story-id { color: var(--accent); }
+
+/* Handover dashboard: the same glass vocabulary; coloured borders carry severity, never the colour alone. */
+:root[data-skin="cosmic-glass"] .hv-verdict,
+:root[data-skin="cosmic-glass"] .hv-acard,
+:root[data-skin="cosmic-glass"] .hv-glass,
+:root[data-skin="cosmic-glass"] .hv-block { background: var(--surface); backdrop-filter: var(--glass-blur); box-shadow: var(--glass-edge), var(--glass-shadow); }
+:root[data-skin="cosmic-glass"] .hv-verdict,
+:root[data-skin="cosmic-glass"] .hv-acard { box-shadow: var(--glass-edge), 0 0 26px -12px var(--t); }
+:root[data-skin="cosmic-glass"] .hv-grow { background: var(--glass-dense); }
+:root[data-skin="cosmic-glass"] .hv-toggle,
+:root[data-skin="cosmic-glass"] .hv-chip { background: transparent; }
+:root[data-skin="cosmic-glass"] .hv-acard:hover:not(:disabled) { background: rgba(60, 56, 130, 0.5); border-color: var(--t); }
+:root[data-skin="cosmic-glass"] { --meta: #b9a8ff; --reported: #9cbcff; --active: #6fd3ff; --neutral-fill: #8f9abb; }
+:root[data-skin="cosmic-glass"] .hv-passport { background: var(--glass-dense); box-shadow: var(--glass-edge); border-color: var(--t, var(--border)); }
+:root[data-skin="cosmic-glass"] .hv-pname { background: linear-gradient(90deg, #f1f4ff, #b4a9ff); -webkit-background-clip: text; background-clip: text; color: transparent; }
+:root[data-skin="cosmic-glass"] .hv-tile { background: rgba(30, 34, 76, 0.5); box-shadow: var(--glass-edge); }

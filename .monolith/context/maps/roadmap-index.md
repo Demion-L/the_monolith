@@ -13,98 +13,260 @@ This document is the sole normative source of the active phase (`Active Phase:` 
 
 ---
 
+## How to read this roadmap (reconstructed 2026-12-20, MEMORY-RECONSTRUCTION-001 / STATE-DRIFT-001)
+
+The phases below were **reconstructed from documented facts** (git history and merge commits, release tags and notes, ADR dates and
+statuses, Missions and Evidence records, `tech-debt.md`, earlier versions of this file). Nothing here is an owner decision that was not
+recorded before; where a fact is not recorded it says UNKNOWN.
+
+- **Phases are themes, not a strict time line.** Themes overlap; the order is the order of the owner's preliminary architectural
+  reference, checked against dates. The arrows Mission Control draws between phases are document order, **not dependencies**.
+- **Only `memory/working/story-index.md` records finalized Stories** (5 at the time of writing). A Story is linked to a Phase by its
+  position there. The tables below describe other work **descriptively**; a row in a table is not a registered Story.
+- **A phase `Status` here is a statement about its Goal, not about every row.** `COMPLETE` is used only when every row is finalized or
+  explicitly out of scope. `IN PROGRESS` on a phase whose work is merged means *formal closure is pending*, not that someone is working
+  on it now: the active phase is named only in `## Current Focus`.
+- Finalized Stories of the first period (COORDINATORIUM-001/002, CONTEXT-001A) are filed under **Phase 1** in `story-index.md` and in
+  their capsule paths. They are not re-filed (historical identifiers are preserved); thematically they belong to Phases 2 and 5, and
+  those phases say so.
+
+**State words** (never merged into one another; a merge is not an acceptance):
+
+| Word | Meaning |
+| ---- | ------- |
+| PLANNED | Only intent or a backlog entry exists. |
+| IMPLEMENTED | Code or documents exist on a branch. |
+| MERGED | The commit is reachable from `main` (`git`). Says nothing about acceptance. |
+| VERIFIED | An `OBSERVED` Evidence record ran the check (`monolith evidence`). Freshness is stated separately: almost all older records are `STALE` for today's `HEAD`; "verified then" is not "verified now". |
+| OWNER-ACCEPTED | A document records an explicit owner acceptance or decision (cited). |
+| FINALIZED | `monolith finalize apply` ran: capsule + `story-index.md` entry exist. |
+
+Dates are commit, merge or tag dates. `UNKNOWN` means the repository does not record it.
+
+---
+
 ## Phases
 
 ### Phase 1 — Cognitive Core & First Evidence
 
-**Status:** IN PROGRESS
+**Status:** COMPLETE
 
-**Goal:** Establish the core cognitive architecture (conceptual layers, governance, protocols) and validate the knowledge-ingestion pipeline on MONOLITH's own corpus.
+**Goal:** Establish the core cognitive architecture (conceptual layers, governance, protocols), validate the knowledge-ingestion pipeline on MONOLITH's own corpus, and ship the first Mission lifecycle and Context Gateway slices. Period: 2026-06-21 … 2026-10-22.
 
-| Story | Title | Status | Date |
-| ----- | ----- | ------ | ---- |
-| 1.1 | Cognitive Core Foundation + Webway Dogfood v0 | COMPLETED | 2026-06-26 |
-| 1.3 | Scriptorium, ERG, and Canonical Identity Resolution | COMPLETED | 2026-06-28 |
-| COORDINATORIUM-001 | Tactical Coordinatorium: Mission Lifecycle MVP | COMPLETED | 2026-10-21 |
-| COORDINATORIUM-002 | Mission Checkpoints (incl. Schema v2 migration, Init Safety `.gitkeep` closure) | COMPLETED | 2026-10-21 |
-| CONTEXT-001A | MONOLITH Context Gateway: `monolith brief` | COMPLETED | 2026-10-22 |
-| 1.? | *(next story — not yet defined)* | PLANNED | — |
+| Story | Title | State | Date |
+| ----- | ----- | ----- | ---- |
+| 1.1 | Cognitive Core Foundation + Webway Dogfood v0 (ADR-002, ADR-003) | FINALIZED | 2026-06-26 |
+| 1.3 | Scriptorium, ERG, and Canonical Identity Resolution (ADR-007, later superseded by ADR-020) | FINALIZED | 2026-06-28 |
+| COORDINATORIUM-001 | Tactical Coordinatorium: Mission Lifecycle MVP (ADR-008) | FINALIZED | 2026-10-21 |
+| COORDINATORIUM-002 | Mission Checkpoints (incl. Schema v2 migration, Init Safety `.gitkeep` closure) | FINALIZED | 2026-10-21 |
+| CONTEXT-001A | MONOLITH Context Gateway: `monolith brief` | FINALIZED | 2026-10-22 |
 
-#### Work merged to `main` after CONTEXT-001A — not recorded as stories
-
-Reconstructed from `git log` on 2026-10-27 (SELF-AWARENESS-001); extended through `main` at `5010d42` by SELF-AWARENESS-002 and through its integration (MONOLITH-INTEGRATION-002). None of these
-went through `finalize-story`: there are no capsules, no `story-index.md`
-entries and no execution-history records for them. "Merged" below means only
-that the commit is reachable from `main`; whether each item was formally
-finalized, and whether its acceptance criteria were verified, is **UNKNOWN**
-from the documents. Dates are commit dates of the cited commit. This is a known
-gap in the story system, registered as `STATE-DRIFT-001` in `tech-debt.md`.
-
-| Item | What git shows | Status | Date | Evidence |
-| ---- | -------------- | ------ | ---- | -------- |
-| SEC-001A | `monolithRoot` containment (ADR-009) | MERGED; finalization UNKNOWN | 2026-10-22 | `4a58dae` |
-| SEC-002 | Static `validate`, no `import()` of project code (ADR-011) | MERGED; finalization UNKNOWN | 2026-10-22 | `4a58dae` |
-| SEC-001B.1 | Bounded, safe file reads | MERGED; finalization UNKNOWN | 2026-10-23 | `d006562` |
-| SEC-001B.2 | Safe writes, explicit write scope (ADR-012) | MERGED; finalization UNKNOWN | 2026-10-23 | `4bc7b9d` |
-| SEC-001B.1-R | Unified safe read contract (ADR-014) | MERGED; finalization UNKNOWN | 2026-10-23 | `c3a428b` |
-| SEC-001B.3 | TOCTOU threat model (ADR-013) | DOCUMENTED only (ADR-013 `proposed`); not implemented | 2026-10-23 | `8d67a4b` |
-| UI-000 | Mission Control UI architecture (ADR-010) | ADR `accepted`; docs only | 2026-10-22 | `902f2ce` |
-| UI-001A | Mission Control dashboard skeleton | MERGED; finalization UNKNOWN | 2026-10-23 | `da612a4` |
-| UI-001B.1 | Typed read model | MERGED; finalization UNKNOWN | 2026-10-23 | `c99fa70` |
-| UI-001B.2 | Read-only loopback HTTP API | MERGED; finalization UNKNOWN | 2026-10-23 | `34eb93d` |
-| UI-001B.3 | Mission Control live data (`GET /api/dashboard`) | MERGED; finalization UNKNOWN | 2026-10-26 | `a7c81a5` |
-| UI-002B | Skin infrastructure | MERGED; finalization UNKNOWN | 2026-10-27 | `56082ac` |
-| UI-002C | Sidebar layout shell | MERGED; finalization UNKNOWN | 2026-10-27 | `4c3e041` |
-| UI-002D | Cosmic Glass skin | MERGED; finalization UNKNOWN | 2026-10-27 | `7f3e718` |
-| DURABLE-001 | Durable Execution State: event-log layer `src/durable/` (ADR-017 `proposed`, ADR-018/019 `accepted`) | MERGED (via `828ddf4`); **not accepted** — see below | 2026-10-27 | `c57b46c`, merge `828ddf4` |
-| DURABLE-FIX-002, DURABLE-FIX-003 | Review-fix iterations of DURABLE-001 (tracked `dist` refreshes) | MERGED (via `828ddf4`); commit labels only, no separate acceptance recorded | 2026-10-27 | `2366502`, `3f49f5b` |
-| FIX-004 | Durable State handoff coverage gaps (architecture documents) | MERGED (via `828ddf4`); documents only | 2026-10-27 | `3201f1f` |
-| FIX-004A-B, FIX-004C-F, FIX-004D-F | Append outcomes, storage SPI, runtime CAS (A-B); crash/process/concurrency tests (C-F); safety, retention and security-review documentation (D-F) | MERGED; implemented; **security acceptance NOT recorded**; open item 23 (A2-R unproven, owner decision) remains OPEN | 2026-10-27 | `e9f1ab7`, `3a375c7`, `a5c01c4`, merge `828ddf4` |
-| SELF-AWARENESS-001 | Project State Freshness in `monolith brief` | implemented: yes; merged: yes; accepted: yes — owner functional acceptance confirmed (date not recorded). Formal `finalize-story` NOT run (no capsule, no story-index entry) | 2026-10-27 | `8ea1ad2`, merge `fe6661a` |
-| (no id) | Explicit `package.json` `files` allowlist; tracked `dist` synchronization | MERGED; build/packaging only | 2026-10-27 | `c9a5e09`, `5010d42` |
-| SELF-AWARENESS-002 | `monolith brief --reconcile`: State Reconciliation Report | implemented: yes; merged: yes (MONOLITH-INTEGRATION-002, merge commit is in `git log`); accepted: yes — owner functional acceptance confirmed (date not recorded). Formal `finalize-story` NOT run (no capsule, no story-index entry) | 2026-10-27 | — |
-
-Durable Execution State: its design documents reached `main` first (`7204f22`);
-the implementation (`src/durable/`) was merged by `828ddf4`. Words are kept
-apart on purpose: **implemented** — yes; **merged** — yes; **accepted** — no.
-An independent security review runs in a separate worktree
-(`review/durable-security-001`); its outcome is not recorded in these documents
-(**UNKNOWN**) and acceptance criterion 23 (A2-R, owner decision; see
-`DURABLE-PRUNE-PROTOCOL-DESIGN-004.md`) is **OPEN**. See `DURABLE-001` in `tech-debt.md`.
-
-**Candidate next stories** (not decisions — require user definition):
-- CONTEXT-001B — `monolith context <topic>` (Context Gateway, second deliverable) — not started; see HANDOFF.md
-- SEC-001 — Project Root Trust Boundary (`monolithRoot` containment) — registered OPEN in tech-debt.md, not started
-- Corpus relationship density — 32 edges on 481 nodes is too sparse for useful graph traversal
-- Engineering Gate implementation — formalized in ADR-003, no runtime yet
-- TD-007b — CLI usage text lists `status`/`dry-run` as implemented; both exit 1
-- STATE-001 — State Retention & Compaction — **PROPOSED / BACKLOG, registration only**; first step is an inventory (AUDIT ONLY), no design before it. See `tech-debt.md` (STATE-001 detail); related to MEM-001
-- MEM-001 — Memory Lifecycle — **PROPOSED / BACKLOG, registration only**; first step is an inventory of existing memory mechanisms (AUDIT ONLY). See `tech-debt.md` (MEM-001 detail); STATE-001 may become one of its foundations, the two are not merged
-- MONOLITH-DOCINT-001 — Documentation Reference Integrity Feasibility — **CANDIDATE / BACKLOG, registration only; priority MEDIUM; no code.** Future first stage is a feasibility study: (1) establish the actual contract of `monolith validate`; (2) check whether a link-checking mechanism already exists; (3) investigate the four broken links reported by SupportOps as a control example; (4) define safe resolution semantics for relative links; (5) decide whether one small read-only analyzer is enough; (6) prepare an implementation conclusion. Not started, not scheduled
-- Mission Control UI (read-only local web UI, stages UI-000…UI-005) — **architecture accepted (ADR-010), not implemented, unscheduled, no priority implied**; does not block or reorder any item above. See ADR-010 (`accepted`) and `.monolith/context/templates/plan-ui-mission-control.md`
-
-Terra persistence (`webway:ADR-006`) and Webway v1 improvements (frontmatter
-stripping, semantic linking) are no longer MONOLITH candidate directions —
-both belong to Webway's cognitive-architecture research program, developed
-independently: https://github.com/Demion-L/webway
+Git shows the project's first commit on 2026-06-21 (`validate` prototype, Webway foundation), Stories 1.1 and 1.3 on 2026-06-26 and
+2026-06-28, an audit and `init` instruction-file work on 2026-06-29, and the extraction of Webway into its own repository on
+2026-10-20 (`b4fc586`). There is no commit between 2026-06-29 and 2026-10-20. Next-story placeholder `1.?` removed: it named no work.
 
 ---
 
-### Phase 2+
+### Phase 2 — Mission Lifecycle & Engineering Memory
 
-**Status:** NOT DEFINED
+**Status:** IN PROGRESS
+
+**Goal:** Durable, deterministic engineering memory: Missions, Checkpoints, brief freshness and reconciliation, canonical knowledge routing, the Idea Store. Period: 2026-10-21 … ongoing. Finalized foundation (COORDINATORIUM-001/002, CONTEXT-001A) is filed under Phase 1.
+
+| Item | What git / documents show | State | Date | Evidence |
+| ---- | ------------------------- | ----- | ---- | -------- |
+| Init Safety | `createEmptyDirs()` `.gitkeep` truncation closed; part of the COORDINATORIUM-002 capsule | FINALIZED (inside COORDINATORIUM-002) | 2026-10-21 | merge `bcb5a64` |
+| SELF-AWARENESS-001 | `monolith brief` Freshness | MERGED · OWNER-ACCEPTED (functional; date not recorded) · not finalized | 2026-10-27 | `8ea1ad2`, merge `fe6661a` |
+| SELF-AWARENESS-002 | `monolith brief --reconcile` | MERGED · OWNER-ACCEPTED (functional; date not recorded) · not finalized | 2026-10-27 | merge `cc822cf` |
+| KNOWLEDGE-001, -002, -002B | Canonical knowledge routing; ownership alignment (Webway split); hypothesis migration | MERGED · not finalized · acceptance UNKNOWN | 2026-10-28 | merges `75f15ce`, `6aa5fdf` |
+| ERG-001A | Canonical identity and deterministic resolution (supersedes ADR-007) | MERGED · not finalized · acceptance UNKNOWN | 2026-10-28 | merge `08a2f98` |
+| KNOWLEDGE-003 | ADR-020 canonical knowledge identity (`accepted`) | MERGED · not finalized | 2026-10-29 | merge `98e8ca7` |
+| IDEA-001A…F, IDEA-002A/B | Idea Store (`monolith idea`), `CAPTURE_IDEA` route, parked ideas in `brief` | MERGED · not finalized · acceptance UNKNOWN | 2026-10-30…31 | merges `88a3f57`, `24ff6f2`, `6bb4045` |
+| KA-001 | Independent knowledge attribution (ADR-023 `accepted`) | MERGED · not finalized | 2026-11-11 | `8f55f69`, review `9fe2bbb`, `63decc3`, `f25f23d` |
+| STATE-001, MEM-001 | State retention & compaction; memory lifecycle | PLANNED (backlog, registration only; first step is an AUDIT) | 2026-10-22 | `tech-debt.md` |
+| IDEA-001, IDEA-002 | Project History Bootstrap; Decision Lineage & Supersession Tracking | PLANNED (Idea Store, `inbox`); this reconstruction is a manual instance of IDEA-001 | 2026-10-30 | `monolith idea list` |
+
+---
+
+### Phase 3 — Security & Trust Boundaries
+
+**Status:** IN PROGRESS
+
+**Goal:** Contain `monolithRoot`, make reads and writes bounded and explicit, harden locks. Period: 2026-10-22 … 2026-11-15. Open: ADR-013, ADR-015, ADR-016 are still `proposed` (owner decisions).
+
+| Item | What git / documents show | State | Date | Evidence |
+| ---- | ------------------------- | ----- | ---- | -------- |
+| SEC-001A | `monolithRoot` containment (ADR-009 `accepted`) | MERGED · not finalized | 2026-10-22 | merge `4a58dae` |
+| SEC-002 | Static `validate`, no `import()` of project code (ADR-011 `accepted`) | MERGED · not finalized | 2026-10-22 | merge `4a58dae` |
+| SEC-001B.1 / SEC-001B.1-R | Bounded safe reads; unified read contract (ADR-014 `accepted`) | MERGED · not finalized | 2026-10-23 | merges `d006562`, `c3a428b` |
+| SEC-001B.2 | Safe writes, explicit write scope (ADR-012 `accepted`) | MERGED · not finalized | 2026-10-23 | merge `4bc7b9d` |
+| SEC-001B.3 | TOCTOU threat model (ADR-013) | DOCUMENTED only; ADR `proposed`; not implemented | 2026-10-23 | merge `8d67a4b` |
+| LOCK-RELEASE-001, LOCK-FIX-001/002 | Lock hardening, `acquireLock` option validation (F-1) | MERGED · not finalized; ADR-015 (lock owner identity) `proposed` | 2026-10-23…28 | merge `2529964` |
+| ADR-016 | Bounded state and checkpoint history | DOCUMENTED only; `proposed` | 2026-10-23 | `docs/adr/` |
+| Alpha.4 security remediation | git-evidence parsing hardening (`378db3d`), attribution scope (A4-SEC-03/05), safe-write staging ABA fix (`f9581b7`) | MERGED · reviewed (independent review rounds in commits); owner acceptance UNKNOWN | 2026-11-11…15 | commits cited |
+
+---
+
+### Phase 4 — Durable Execution State
+
+**Status:** IN PROGRESS
+
+**Goal:** A crash-safe, event-log based execution state for long-running tasks (`src/durable/`). Period: 2026-10-24 … 2026-10-31. **Overall security acceptance is NOT recorded**; only Criterion 23 is closed by owner decision.
+
+| Item | What git / documents show | State | Date | Evidence |
+| ---- | ------------------------- | ----- | ---- | -------- |
+| DURABLE-001 (+ DURABLE-FIX-002/003, FIX-004, FIX-004A-B/C-F/D-F) | Event-log layer, failure model (ADR-018 `accepted`), prune-decision register (ADR-019 `accepted`); ADR-017 `proposed` | MERGED · not accepted as a whole | 2026-10-24…27 | `c57b46c`, merge `828ddf4` |
+| DURABLE-SEC-001 / -002 | Security findings F-1/F-2 fixed; independent review DURABLE-SEC-002 confirmed | MERGED · reviewed | 2026-10-27 | merge `e72e5f5` |
+| DURABLE-SEC-003 … 007I | Stabilization series | MERGED | 2026-10-31 | merge `1f78f78` |
+| Criterion 23 | A2-R prune-protocol criterion | OWNER-ACCEPTED (closed by owner decision; closes Criterion 23 only) | 2026-10-31 | `docs/architecture/DURABLE-CRITERION-23-CLOSURE-RECORD.md` |
+
+---
+
+### Phase 5 — Context Awareness & Project Recovery
+
+**Status:** IN PROGRESS
+
+**Goal:** Give a session and an owner an accurate picture of a project and a way back after a crash or compaction: discovery, project map, brief, recovery packet. Period: 2026-10-22 … 2026-12-09. The finalized CONTEXT-001A (Phase 1 in the index) is this phase's first slice.
+
+| Item | What git / documents show | State | Date | Evidence |
+| ---- | ------------------------- | ----- | ---- | -------- |
+| DISCOVERY-001B-1 … 001C-G | Safe traversal, deterministic fact extraction, documentation analyzer, project map renderer and composer, unified orchestration (ADR-021 `accepted`; ADR-024 optional language analyzers `deferred`) | MERGED · not finalized | 2026-10-31…11-01 | merges `99ed44c`, `2857a25`, `a4a41b8`, `c04dff3`, `0905d3d`, `9d67855` |
+| Shared operational state | Mission state in the git common dir (schema v3), `state adopt` | MERGED | 2026-11-16 | `465c7cb` |
+| Recovery packet, PreCompact hook | Part of the handover/evidence work | MERGED · not finalized | 2026-11-20 | `63e3b42` |
+| SPEC-001A | Conversational project discovery slice; first-contact hook | MERGED · VERIFIED then (EVD-0007…0014, re-registered as EVD-0019…0026, `STALE` now) · linked Mission MIS-0006 (umbrella BETA-020) · not finalized | 2026-12-08…09 | `5541c12`, `ce92f02` |
+| SPEC-001 | Interactive Specification Gateway | PLANNED (IDEA-004, `inbox`) | 2026-11-18 | `monolith idea list` |
+| DOCINT-001 | Documentation reference integrity | PLANNED (candidate, feasibility study only) | 2026-11-04 | `tech-debt.md` |
+
+---
+
+### Phase 6 — Mission Control & Visualization
+
+**Status:** IN PROGRESS
+
+**Goal:** A local, read-only Mission Control UI (ADR-010 `accepted`): dashboard, roadmap, execution graph, history, handover. Period: 2026-10-22 … ongoing. Another executor works on the Execution Graph right now.
+
+| Item | What git / documents show | State | Date | Evidence |
+| ---- | ------------------------- | ----- | ---- | -------- |
+| UI-000 | Architecture (ADR-010) | DOCUMENTED · ADR accepted | 2026-10-22 | merge `1ff4d5d` |
+| UI-001A, UI-001B.1/.2/.3 | Dashboard skeleton, typed read model, loopback HTTP API, live data | MERGED · not finalized | 2026-10-23…26 | `da612a4`, `c99fa70`, `34eb93d`, `a7c81a5` |
+| UI-002B…F, UI-003A/D | Skin infrastructure, sidebar shell, Cosmic Glass, visual audit, animated navigation, appearance and typography | MERGED · not finalized | 2026-10-27…11-04 | merges `56082ac`…`306edb6`, `174b41b`, `c468e56` |
+| `monolith ui` launcher | CLI launcher and README | MERGED | 2026-10-28 | merge `838e3ff` |
+| BETA-020 Mission Control phases 1–3 | Structured overview/roadmap, interactive diagnostics, Roadmap Navigator, hypotheses/ADR (UI-004, UI-006) | MERGED · umbrella Story BETA-020 still open | 2026-11-12…17 | `75bc380`, `214bc4a`, `c9d32b6`, merges `e3eb1e9`, `462f93e` |
+| Execution Graph | Constellation graph (`820598f`), status colours and phase sequence (`1577ec9`), Semantic Zoom with Strategic view (`7317855`), roadmap-link emphasis (`bcb70f6`) | MERGED · VERIFIED at `ce64bcd` (EVD-0138…0143) · not finalized | 2026-11-19…12-20 | Missions MIS-0024, MIS-0032 |
+| Development History, Knowledge Lab, Handover section | Read models and panels | MERGED · not finalized | 2026-11-20 | `eb6748c`, `8596be9`, `f5ab0ca` |
+| Project Overview redesign | Mission Control overview | MERGED | 2026-12-17 | `a992c7b` |
+
+---
+
+### Phase 7 — Managed Execution & Governance
+
+**Status:** IN PROGRESS
+
+**Goal:** Make autonomous work traceable: governance checks, format contracts, Mission enrollment, ownership and handoff, host hooks. Period: 2026-11-18 … ongoing.
+
+| Item | What git / documents show | State | Date | Evidence |
+| ---- | ------------------------- | ----- | ---- | -------- |
+| Roadmap is the sole active-phase authority | `monolith governance` rule | MERGED | 2026-11-18 | `8736d10` |
+| GOV-EVOLUTION-BETA2 | Governance check, format docs and templates, opt-in hooks, honest diagnostics | MERGED · completed Mission MIS-0001 · not finalized | 2026-11-20 | `183d9d7`, `3cddd2d`, `5f37730` |
+| Managed Execution (Beta 3) | Mission enrollment, ownership, handoff, PreToolUse adapter | MERGED · completed Mission MIS-0003 · not finalized | 2026-11-21 | `527d832`, `ff57aad` |
+| Session attribution, managed core | Superseded sessions, `--require-managed`, repo-local `monolith` | MERGED · not finalized | 2026-12-07…08 | merges `32f5892`, `67191a1` |
+| Mission continuity | Never displace a live owner session silently; session-end release; handoff | MERGED · completed Mission MIS-0010 (and MIS-0014) · not finalized | 2026-12-14 | `85656c9`, merge `0879f9b` |
+| IDEA-006 | Diagnostics and own-worktree bootstrap for a blocked session | MERGED · completed Mission MIS-0026 · VERIFIED then (EVD-0125/0126) | 2026-12-20 | `52cfff2`, `c153568` |
+| ADR-015 / ADR-016 | Lock owner identity, bounded state history | `proposed` (owner decision) | 2026-10-23 | `docs/adr/` |
+
+---
+
+### Phase 8 — Evidence & Deterministic Finalization
+
+**Status:** IN PROGRESS
+
+**Goal:** Close Stories through checked, owner-approved transitions backed by observed Evidence. Period: 2026-11-02 … 2026-12-15.
+
+| Item | What git / documents show | State | Date | Evidence |
+| ---- | ------------------------- | ----- | ---- | -------- |
+| DOCSYNC-001…007, ADR-022 | `monolith finalize plan` / `apply` (ADR-022 `accepted`) | MERGED · not finalized | 2026-11-02 | merge `f528c2e` |
+| DOGFOOD-002/003/005, PSC-002/004/004A | Parser and core hardening, update verdict | MERGED · not finalized | 2026-11-04 | merges `c46b8d0`, `b4cba9d`, `d243d86`, `35f48af`, `e80835a` |
+| FIN-001, FIN-002, FIN-003 | Formatter-stable capsules, state consistency report, frontmatter comparison | MERGED · not finalized | 2026-11-11…21 | `cfebeb3`, `1e1c5e5`, `d6f5024` |
+| ACCOUNT-001 / Evidence store | Evidence store with freshness, handover check | MERGED · completed Mission MIS-0002 (linked story ACCOUNT-001) · EVD-0001…0006 `OBSERVED` but `STALE` · not finalized | 2026-11-20 | `63e3b42`, `cfeee2d` |
+| Campaign finalization | `monolith finalize campaign plan` / `apply` | MERGED · completed Mission MIS-0016 · EVD-0088…0093 (`STALE`) · not finalized | 2026-12-15 | merge `d97e01a` |
+| ADR-027 | Research Mission outcome | `proposed` | 2026-12-15 | merge `b8841a6` |
+
+---
+
+### Phase 9 — MCP, Agent Communication & Project Observer
+
+**Status:** IN PROGRESS
+
+**Goal:** Let a planning agent and the local executor exchange owner-approved tasks, reports and review feedback, and let an agent observe project state read-only. Period: 2026-12-08 … 2026-12-15. ADR-025 and ADR-026 are `proposed`.
+
+| Item | What git / documents show | State | Date | Evidence |
+| ---- | ------------------------- | ----- | ---- | -------- |
+| Shared Agent Transport PoC | MCP + CLI on Durable State (experimental) | MERGED · completed Mission MIS-0005 · not finalized | 2026-12-08 | merge `23d653a` |
+| AGENT-COMM-001A | Versioned reports and review feedback | MERGED · VERIFIED then (EVD-0027…0029, `STALE`) · not finalized | 2026-12-09 | `6331827`, merge `87e98c2` |
+| AGENT-COMM-001B | Opt-in asyncRewake waiter | MERGED · completed Mission MIS-0015 · VERIFIED then (EVD-0083…0087; EVD-0087 is a FAILED run kept as history) · not finalized | 2026-12-15 | merge `cf87831` |
+| AGENT-COMM-001D | Terminal Bridge PoC | EVIDENCE REPORTED only (EVD-0044…0048, verdict PARTIALLY_FEASIBLE); no merge found · not accepted | 2026-12-14 | `5ead287`, `a9d326f` |
+| TRANSPORT-ACCEPT-001 | Close the Durable Task on accepted review | MERGED · OWNER-ACCEPTED design (owner chose Option B, `tech-debt.md`) · VERIFIED then (EVD-0033/0034/0036…0039, `STALE`) · not finalized | 2026-12-14 | merge `cf0f087` |
+| MONOLITH-SELF-001, Project Observer MCP, TODO over Idea Store | Read-only self-inspection and observer tools | MERGED · completed Mission MIS-0009 · EVD-0067/0068/0070 `OBSERVED` (EVD-0069 failed, kept) · not finalized | 2026-12-14 | `85e3f2f`, `171e158`, merge `d506be8` |
+| Safe Agent Bridge | Executor inbox, review feedback, watch | MERGED · completed Missions MIS-0008, MIS-0011 · not finalized | 2026-12-14 | `fa3a854` |
+| ADR-025, ADR-026 | Independent AI review protocol; Review Gate | `proposed` (owner decisions); Review Gate v1 TODO is registered in the transport inbox | 2026-12-09 | `docs/adr/` |
+
+---
+
+### Phase 10 — Multi-Agent Integration
+
+**Status:** IN PROGRESS
+
+**Goal:** Govern more than one coding agent in the same project. Period: 2026-12-15 … 2026-12-17. Codex is "new, less mature"; Qwen Code and Kiro are experimental (synthetic tests only); see `docs/reference/supported-agents.md`.
+
+| Item | What git / documents show | State | Date | Evidence |
+| ---- | ------------------------- | ----- | ---- | -------- |
+| PARALLEL-001 | Story concurrency research | RESEARCH preserved (completed Mission MIS-0007, "not a Story completion"); no implementation | 2026-12-15 | merge `39fbae4` |
+| Codex host | `--host codex` adapter, `apply_patch` classification, `CODEX_THREAD_ID` identity, sandbox config, cross-agent continuity | MERGED · completed Mission MIS-0018 · EVD-0105…0109 `OBSERVED` (`STALE`); real `codex exec` check EVD-0110 is `REPORTED` · not finalized | 2026-12-16 | `f8e7eec`, `9036794` |
+| Qwen Code, Kiro CLI | Experimental hosts | MERGED · completed Mission MIS-0021 · no real-agent verification · not finalized | 2026-12-17 | `0d94203`, merge `3d36da3` |
+
+---
+
+### Phase 11 — Public Beta & Product Maturity
+
+**Status:** IN PROGRESS
+
+**Goal:** Package, document and publish MONOLITH as a usable pre-release toolkit. Period: 2026-10-29 … ongoing. **Beta 6 is not published** (owner constraint of 2026-12-20).
+
+| Item | What git / documents show | State | Date | Evidence |
+| ---- | ------------------------- | ----- | ---- | -------- |
+| RELEASE-001, DIST-002, BRAND-001, `monolith update` (DX-UPDATE-001…008) | Alpha packaging, README, instance updater | MERGED · not finalized | 2026-10-29…11-01 | merges `47e44f0`, `462caf5` |
+| Alpha tags | `v0.1.0-alpha.0` (10-29), `.1` (11-02), `.2` (11-03), `.3` (11-05), `.4` (11-15) | TAGGED; publication of each alpha not re-verified here | see left | `git tag` |
+| `0.2.0-beta.1` | Mission Control, structured read models | TAGGED 2026-11-19; release notes say PUBLISHED | 2026-11-19 | `docs/release/0.2.0-beta.1.md` |
+| `0.2.0-beta.2`, `.4`, `.5` | Governance/Handover; Managed Execution line; Multi-agent line | TAGGED; `AGENTS.md` records them as published betas (`beta.5` published, Mission MIS-0017) | 2026-11-20…12-16 | tags |
+| `0.2.0-beta.3` | | TAGGED 2026-11-21, never published | 2026-11-21 | `AGENTS.md` |
+| `0.2.0-beta.6` | Single-source version (IDEA-011), release-version gate, Codex/multi-agent docs | TAGGED `v0.2.0-beta.6` (2026-12-17); **not published**; held by the owner | 2026-12-17 | `863d395`; Mission MIS-0020 (open, another worktree) |
+
+---
+
+## Open umbrella Story
+
+**BETA-020** (registered 2026-11-16, `38caee5`) is an **open umbrella Story**, not a finalized one. Its registered title still says
+"MONOLITH v0.2.0-beta.1 / Interactive Mission Control & Project Universe", while Missions MIS-0004…MIS-0033 link to it and the work spans
+Beta 1 through Beta 6 (Phases 6–11). It is not in `story-index.md`. Whether to close, split or retitle it is an owner decision
+(see the reconstruction report).
+
+**Backlog and candidates** (not decisions): CONTEXT-001B (`monolith context <topic>`), SEC-001 residuals, TD-007b, STATE-001, MEM-001,
+DOCINT-001, Review Gate v1 (ADR-026), corpus relationship density, Engineering Gate runtime (ADR-003).
+Terra persistence and Webway improvements belong to Webway: https://github.com/Demion-L/webway
 
 ---
 
 ## Current Focus
 
-Active Phase: 1 — Cognitive Core & First Evidence
-Active Story: none recorded — no work is in progress on a registered story (see `active.md`)
+Active Phase: 11 — Public Beta & Product Maturity
+Active Story: BETA-020 — open umbrella Story (see `active.md`)
 
 ---
 
 ## Completion Summary
 
-| Phase | Completed stories | Status |
+| Phase | Finalized Stories | Status |
 | ----- | ----------------- | ------ |
-| 1     | 5 recorded as stories / ? (plus the unrecorded merged work listed above) | IN PROGRESS |
+| 1 | 5 (1.1, 1.3, COORDINATORIUM-001/002, CONTEXT-001A) | COMPLETE |
+| 2 | 0 own (3 finalized Stories of Phase 1 belong here thematically) | IN PROGRESS |
+| 3–11 | 0 | IN PROGRESS (merged work, formal closure pending) |

@@ -430,7 +430,7 @@ button:disabled { opacity: 0.5; cursor: default; }
 .xg-story .xg-meta { justify-content: center; }
 .xg-story .xg-status { font-size: 9px; letter-spacing: 0.1em; }
 /* Hover or keyboard focus: the planet swells above its neighbours and shows its whole title. */
-.xg-story { transition: transform 0.18s ease-out; }
+.xg-story { transition: transform 0.55s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.45s ease-out, border-color 0.35s ease-out; will-change: transform; }
 .xg-story:hover:not(.xg-moving), .xg-story:focus-visible { transform: scale(1.75); z-index: 6; }
 .xg-story:hover:not(.xg-moving) .xg-title, .xg-story:focus-visible .xg-title { -webkit-line-clamp: 7; line-clamp: 7; }
 .xg-dim { opacity: 0.78; }

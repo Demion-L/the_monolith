@@ -15,6 +15,7 @@
  *   monolith finalize    — plan/apply a controlled story finalization (documentation sync)
  *   monolith update      — add missing Idea Capture infrastructure to an existing instance
  *   monolith ui          — launch Mission Control (read-only dashboard)
+ *   monolith worktree    — create an independent worktree for a new session (worktree add)
  *   monolith governance  — read-only governance integrity check (governance check)
  */
 import { MONOLITH_VERSION } from '../version.js';
@@ -65,6 +66,8 @@ Commands:
               exit status as OBSERVED) | report (records a statement as REPORTED) | list.
   hook        Claude Code hook entry points (opt-in): session-start | stop | print-config.
               Read-only; never blocks; 'print-config' only prints a settings snippet.
+  worktree    Create your own independent worktree when the current one is occupied:
+              worktree add <name> [--base <ref>]. Touches no existing checkout or Mission.
   ui          Launch Mission Control, the read-only web dashboard, on
               127.0.0.1 (default port 4173). 'ui dev' adds Vite hot reload
               (source checkout only). See 'monolith ui --help'.
@@ -117,6 +120,9 @@ Handover usage:
   monolith evidence run [--story <STORY-ID>] [--timeout-sec N] -- <command> [args...]
   monolith evidence report --command "..." --result pass|fail [--story <STORY-ID>] [--note "..."]
   monolith evidence list [--json]
+
+Worktree usage:
+  monolith worktree add <name> [--base <ref>]   (<repo-parent>/worktrees/<name>, new branch worktree/<name>; no remove/move/force)
 
 UI usage:
   monolith ui [--port N]
@@ -265,6 +271,11 @@ async function main() {
         case 'hook': {
             const { runHookCommand } = await import('../hooks/index.js');
             process.exitCode = await runHookCommand(args.slice(1));
+            break;
+        }
+        case 'worktree': {
+            const { runWorktreeCommand } = await import('../worktree/index.js');
+            process.exitCode = await runWorktreeCommand(args.slice(1));
             break;
         }
         case 'ui': {

@@ -2,7 +2,7 @@
  * Conservative classification of a host tool call (Claude Code PreToolUse) for Managed Execution.
  *
  * This is NOT a shell parser. File tools are classified by name; a Bash command is "read-only" only when it is a
- * single simple command (or a plain `|` pipeline of them) made of tokens that can be checked by exact comparison
+ * single simple command (or a plain `|` pipeline, or a `;` / `&&` chain, of them, each element checked on its own) made of tokens that can be checked by exact comparison
  * against a short allowlist. Anything else — redirections, substitutions, `&&`, `;`, quoting, environment prefixes,
  * unknown programs — is UNCLASSIFIED and, in managed mode, treated as a potential write. False positives merely
  * enrol a Mission earlier; a false negative is never produced for the shapes handled here.

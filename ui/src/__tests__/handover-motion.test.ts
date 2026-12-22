@@ -194,8 +194,8 @@ describe('stylesheet rules', () => {
     expect(all).toMatch(/\.hv-grow:hover:not\(:disabled\) \{ background: var\(--glass-dense\);/);
   });
   it('makes the Handover surfaces semi-transparent in both skins', () => {
-    expect(all).toMatch(/\.hv \{\s*--warn: var\(--hv-pink\);\s*\/\*[^*]*\*\/\s*--surface: rgba\([^)]*0\.62\)/);
-    expect(all).toMatch(/\[data-skin="cosmic-glass"\] \.hv \{ --surface: rgba\([^)]*0\.42\)/);
+    expect(all).toMatch(/\.hv \{\s*--warn: var\(--hv-pink\);\s*\/\*[^*]*\*\/\s*--surface: rgba\([^)]*0\.5\)/);
+    expect(all).toMatch(/\[data-skin="cosmic-glass"\] \.hv \{ --surface: rgba\([^)]*0\.32\)/);
   });
   it('gives the pulse its own band above the number row', () => {
     expect(css).toMatch(/\.hv-acard\.hv-pulsing \{ padding-top: 46px; \}/);

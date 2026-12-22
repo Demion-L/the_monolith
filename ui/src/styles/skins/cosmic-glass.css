@@ -198,8 +198,8 @@
 :root[data-skin="cosmic-glass"] .story-id { color: var(--accent); }
 
 /* Handover surfaces are see-through glass: the artwork behind shows through every card, block and the panel itself. */
-:root[data-skin="cosmic-glass"] .hv { --surface: rgba(12, 16, 40, 0.42); --surface-2: rgba(30, 34, 76, 0.36); --glass-dense: rgba(9, 12, 32, 0.5); }
-:root[data-skin="cosmic-glass"] .hv .hv-tile { background: rgba(30, 34, 76, 0.3); }
+:root[data-skin="cosmic-glass"] .hv { --surface: rgba(12, 16, 40, 0.32); --surface-2: rgba(30, 34, 76, 0.28); --glass-dense: rgba(9, 12, 32, 0.42); }
+:root[data-skin="cosmic-glass"] .hv .hv-tile { background: rgba(30, 34, 76, 0.24); }
 
 /* Handover dashboard: the same glass vocabulary; coloured borders carry severity, never the colour alone. */
 :root[data-skin="cosmic-glass"] .hv-verdict,

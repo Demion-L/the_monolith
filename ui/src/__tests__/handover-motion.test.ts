@@ -189,6 +189,10 @@ describe('stylesheet rules', () => {
   it('keeps the card background on hover, against the skin-wide button:hover rule', () => {
     expect(all).toMatch(/\[data-skin="cosmic-glass"\] \.hv-acard:hover:not\(:disabled\) \{ background: var\(--surface\);/);
   });
+  it('keeps Details headers and rows from lighting up under the skin-wide button:hover', () => {
+    expect(all).toMatch(/hv-toggle:hover:not\(:disabled\),\s*:root\[data-skin="cosmic-glass"\] \.hv-plink:hover:not\(:disabled\) \{ background: transparent;/);
+    expect(all).toMatch(/\.hv-grow:hover:not\(:disabled\) \{ background: var\(--glass-dense\);/);
+  });
   it('gives the pulse its own band above the number row', () => {
     expect(css).toMatch(/\.hv-acard\.hv-pulsing \{ padding-top: 46px; \}/);
   });

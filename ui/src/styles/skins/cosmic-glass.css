@@ -206,6 +206,9 @@
 :root[data-skin="cosmic-glass"] .hv-acard { box-shadow: var(--glass-edge), 0 0 26px -12px var(--t); }
 /* the skin-wide button:hover must not lighten the attention cards: hover keeps the resting look */
 :root[data-skin="cosmic-glass"] .hv-acard:hover:not(:disabled) { background: var(--surface); border-color: color-mix(in srgb, var(--k) 38%, var(--border)); }
+:root[data-skin="cosmic-glass"] .hv-toggle:hover:not(:disabled),
+:root[data-skin="cosmic-glass"] .hv-plink:hover:not(:disabled) { background: transparent; border-color: transparent; }
+:root[data-skin="cosmic-glass"] .hv-grow:hover:not(:disabled) { background: var(--glass-dense); border-color: var(--control-border); }
 :root[data-skin="cosmic-glass"] .hv-grow { background: var(--glass-dense); }
 :root[data-skin="cosmic-glass"] .hv-toggle,
 :root[data-skin="cosmic-glass"] .hv-chip { background: transparent; }

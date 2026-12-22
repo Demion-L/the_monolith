@@ -198,18 +198,17 @@
 :root[data-skin="cosmic-glass"] .story-id { color: var(--accent); }
 
 /* Handover surfaces are see-through glass: the artwork behind shows through every card, block and the panel itself. */
-:root[data-skin="cosmic-glass"] .hv { --surface: rgba(12, 16, 40, 0.32); --surface-2: rgba(30, 34, 76, 0.28); --glass-dense: rgba(9, 12, 32, 0.42); }
+:root[data-skin="cosmic-glass"] .hv { --surface: rgba(12, 16, 40, 0.32); --surface-2: rgba(30, 34, 76, 0.28); --glass-dense: rgba(9, 12, 32, 0.42); --hv-card-bg: rgba(6, 8, 26, 0.52); }
 :root[data-skin="cosmic-glass"] .hv .hv-tile { background: rgba(30, 34, 76, 0.24); }
 
 /* Handover dashboard: the same glass vocabulary; coloured borders carry severity, never the colour alone. */
 :root[data-skin="cosmic-glass"] .hv-verdict,
-:root[data-skin="cosmic-glass"] .hv-acard,
 :root[data-skin="cosmic-glass"] .hv-glass,
 :root[data-skin="cosmic-glass"] .hv-block { background: var(--surface); backdrop-filter: var(--glass-blur); box-shadow: var(--glass-edge), var(--glass-shadow); }
 :root[data-skin="cosmic-glass"] .hv-verdict { box-shadow: var(--glass-edge), 0 0 26px -14px var(--hv-glow); }
-:root[data-skin="cosmic-glass"] .hv-acard { box-shadow: var(--glass-edge), 0 0 26px -12px var(--t); }
+:root[data-skin="cosmic-glass"] .hv-acard { background: var(--hv-card-bg); backdrop-filter: var(--glass-blur); box-shadow: var(--glass-edge), 0 0 26px -12px var(--t); }
 /* the skin-wide button:hover must not lighten the attention cards: hover keeps the resting look */
-:root[data-skin="cosmic-glass"] .hv-acard:hover:not(:disabled) { background: var(--surface); border-color: color-mix(in srgb, var(--k) 38%, var(--border)); }
+:root[data-skin="cosmic-glass"] .hv-acard:hover:not(:disabled) { background: var(--hv-card-bg); border-color: color-mix(in srgb, var(--k) 38%, var(--border)); }
 :root[data-skin="cosmic-glass"] .hv-toggle:hover:not(:disabled),
 :root[data-skin="cosmic-glass"] .hv-plink:hover:not(:disabled) { background: transparent; border-color: transparent; }
 :root[data-skin="cosmic-glass"] .hv-grow:hover:not(:disabled) { background: var(--glass-dense); border-color: var(--control-border); }

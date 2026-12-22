@@ -187,7 +187,7 @@ describe('stylesheet rules', () => {
     expect(all).not.toMatch(/hv-fxgrid|hv-fxscan|hv-scan|hv-glitch/);
   });
   it('keeps the card background on hover, against the skin-wide button:hover rule', () => {
-    expect(all).toMatch(/\[data-skin="cosmic-glass"\] \.hv-acard:hover:not\(:disabled\) \{ background: var\(--surface\);/);
+    expect(all).toMatch(/\[data-skin="cosmic-glass"\] \.hv-acard:hover:not\(:disabled\) \{ background: var\(--hv-card-bg\);/);
   });
   it('keeps Details headers and rows from lighting up under the skin-wide button:hover', () => {
     expect(all).toMatch(/hv-toggle:hover:not\(:disabled\),\s*:root\[data-skin="cosmic-glass"\] \.hv-plink:hover:not\(:disabled\) \{ background: transparent;/);

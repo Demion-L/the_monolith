@@ -196,3 +196,10 @@
 :root[data-skin="cosmic-glass"] .phase-k { color: #5ee6ff; }
 :root[data-skin="cosmic-glass"] .mc-milestone { border-left-color: var(--accent); background: rgba(180, 169, 255, 0.08); }
 :root[data-skin="cosmic-glass"] .story-id { color: var(--accent); }
+
+/* Execution Graph: the star sky behind the graph. `cover` keeps the picture's proportions. */
+:root[data-skin="cosmic-glass"] .xg-viewport { background: #02040a; }
+:root[data-skin="cosmic-glass"] .xg-sky {
+  display: block;
+  background: url('../../assets/deep-space-sky.webp') center / cover no-repeat;
+}

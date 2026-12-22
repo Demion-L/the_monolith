@@ -350,21 +350,20 @@ button:disabled { opacity: 0.5; cursor: default; }
 :root .xg-toolbar button:hover:not(:disabled) { border-color: rgba(94, 230, 255, 0.7); background: rgba(94, 230, 255, 0.07); box-shadow: 0 0 14px rgba(94, 230, 255, 0.15); }
 :root .xg-toolbar button:disabled { opacity: 0.45; border-style: solid; border-color: rgba(94, 230, 255, 0.14); color: #8aa0b4; }
 :root .xg-toolbar button.btn-primary { border-color: rgba(94, 230, 255, 0.6); color: #5ee6ff; }
-.xg-layout { display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 16px; align-items: start; }
+.xg-layout { position: relative; }
 
-/* Canvas: near-black, a soft glow in the middle, edges falling into darkness, a barely visible grid and scan lines. */
+/* Canvas: plain near-black. A skin may show a picture on .xg-sky (Cosmic Glass: the star sky); Classic stays neutral. */
 .xg-viewport {
   position: relative; overflow: hidden; height: clamp(420px, 70vh, 780px);
   border: 1px solid rgba(94, 230, 255, 0.14); border-radius: 4px;
-  background: radial-gradient(ellipse at center, rgba(40, 90, 120, 0.18), transparent 65%), #05080d;
+  background: #05080d;
   cursor: grab; touch-action: none; user-select: none; overscroll-behavior: contain;
 }
-.xg-viewport::before { content: ""; position: absolute; inset: 0; z-index: 0; pointer-events: none; background: radial-gradient(ellipse at center, transparent 50%, #03060a 100%); }
-.xg-viewport::after { content: ""; position: absolute; inset: 0; z-index: 3; pointer-events: none; background: repeating-linear-gradient(0deg, rgba(255, 255, 255, 0.025) 0 1px, transparent 1px 3px); }
 .xg-viewport.xg-panning, .xg-viewport.xg-dragging { cursor: grabbing; }
 .xg-viewport:focus-visible { outline: 2px solid #5ee6ff; outline-offset: 2px; }
-.xg-bg { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 0; }
-.xg-hex-line { fill: none; stroke: #8cc8ff; stroke-width: 1; opacity: 0.1; stroke-linecap: round; }
+/* 120px beyond every side = SKY_LIMIT in graph/sky.ts, so the parallax never shows an edge. */
+.xg-sky { display: none; position: absolute; inset: -120px; z-index: 0; pointer-events: none; transform: translate3d(var(--sky-x, 0px), var(--sky-y, 0px), 0); }
+@media (prefers-reduced-motion: reduce) { .xg-sky { transform: none; } }
 .xg-world { position: absolute; left: 0; top: 0; width: 0; height: 0; transform-origin: 0 0; z-index: 1; }
 
 /* Edges: a dim gradient line (fading towards the story) with a small bright "data packet" running along it. */
@@ -401,6 +400,29 @@ button:disabled { opacity: 0.5; cursor: default; }
 .xg-nebula-idle { --n: 140, 160, 190; border-style: dashed; }
 .xg-nebula-current { border-width: 2px; border-color: rgba(var(--n), 0.65); box-shadow: inset 0 0 90px rgba(var(--n), 0.12), 0 0 70px rgba(var(--n), 0.18); }
 
+/* Galaxy glow: below 35 % zoom (--galaxy 0 → 1, see graph/galaxy.ts) every phase gets a halo and the details fade out.
+   Plain radial gradients: no blur filters, so zooming stays cheap. */
+.xg-halo, .xg-halo-label { --n: 120, 150, 230; --hot: 210, 224, 255; position: absolute; pointer-events: none; }
+.xg-halo { z-index: 0; border-radius: 50%; opacity: var(--galaxy);
+  background: radial-gradient(circle closest-side, rgba(var(--hot), 0.95) 0%, rgba(var(--hot), 0.85) 6%, rgba(var(--n), 0.7) 14%, rgba(var(--n), 0.3) 32%, rgba(var(--n), 0.1) 62%, rgba(var(--n), 0) 100%); }
+.xg-halo-done { --n: 74, 222, 128; --hot: 214, 255, 230; }
+.xg-halo-core { --n: 255, 206, 130; --hot: 255, 250, 235; }
+.xg-halo-current { --n: 192, 132, 252; --hot: 247, 235, 255; }
+.xg-halo.xg-halo-first { background: radial-gradient(circle closest-side, rgba(var(--hot), 1) 0%, rgba(var(--hot), 0.95) 7%, rgba(var(--n), 0.8) 15%, rgba(var(--n), 0.38) 32%, rgba(var(--n), 0.14) 62%, rgba(var(--n), 0) 100%); }
+.xg-halo-dim { opacity: calc(var(--galaxy) * 0.4); }
+.xg-halo.xg-halo-current { animation: xg-halo-pulse 4s ease-in-out infinite; }
+@keyframes xg-halo-pulse { 50% { transform: scale(1.12); } }
+/* Labels keep one size on screen at any zoom (--unzoom = 1 / k). */
+.xg-halo-label { z-index: 4; opacity: clamp(0, (var(--galaxy) - 0.2) * 5, 1); white-space: nowrap; transform-origin: 0 0; transform: scale(var(--unzoom)) translate(-50%, 16px);
+  font: 600 12px/1 "JetBrains Mono", "IBM Plex Mono", ui-monospace, monospace; letter-spacing: 0.08em; color: rgb(var(--hot)); text-shadow: 0 0 4px #05080d, 0 0 8px #05080d; }
+/* The current phase's label sits above its glow: at the smallest zoom it would otherwise run into its neighbour's. */
+.xg-halo-label.xg-halo-current { transform: scale(var(--unzoom)) translate(-50%, -26px); }
+.xg-glowing .xg-content { opacity: clamp(0, 1 - var(--galaxy) * 2.5, 1); }
+.xg-glowing .xg-rings, .xg-glowing .xg-aura, .xg-glowing .xg-nebula, .xg-glowing .xg-edges, .xg-glowing .xg-edge-dots { opacity: calc(1 - var(--galaxy)); }
+.xg-glowing .xg-story:not(:focus-visible), .xg-glowing .xg-hub { opacity: calc(1 - var(--galaxy) * 0.88); }
+.xg-glowing .xg-seq { opacity: calc(1 - var(--galaxy) * 0.55); }
+.xg-far .xg-story { pointer-events: none; }
+
 /* Tiles: dark glass, a faint cyan frame, HUD corners. Monospace. Glow only on accents (current, hover, selection). */
 .xg-node {
   --c: #5ee6ff;
@@ -422,20 +444,97 @@ button:disabled { opacity: 0.5; cursor: default; }
 .xg-bar { position: absolute; top: 0; left: 0; right: 0; height: 2px; pointer-events: none; background: linear-gradient(90deg, transparent, var(--c), transparent); }
 .xg-node:focus-visible { outline: 2px solid #5ee6ff; outline-offset: 3px; }
 .xg-unlinked { border-style: dashed; }
-/* Stories are round planets: a disc with a short label; the full text is in the tooltip and the details panel. */
-.xg-story { border-radius: 50%; align-items: center; justify-content: center; text-align: center; padding: 14px 16px; gap: 3px;
-  background: radial-gradient(circle at 35% 30%, rgba(60, 120, 150, 0.6), rgba(12, 28, 38, 0.85) 70%); }
-:root .xg-viewport .xg-story { background: radial-gradient(circle at 35% 30%, rgba(60, 120, 150, 0.6), rgba(12, 28, 38, 0.85) 70%); }
+/* Story: a glass disc with a status ring, the little sister of the phase sphere (components/StoryOrb.vue).
+   --s is the status colour. Sizes are fractions of the disc radius R = 62px; hover scales the whole node by 1.75,
+   so strokes that must keep their on-screen size are divided by 1.75 there. */
+.xg-story { border-radius: 50%; --s: #8ca3bd; align-items: center; justify-content: center; text-align: center; padding: 0; gap: 0; }
+.xg-orb-ok { --s: #4de69e; }
+.xg-orb-progress { --s: #5ee6ff; }
+.xg-orb-current { --s: #fbbf24; }
+/* The skins style every button: a story node itself draws nothing. */
+:root .xg-viewport .xg-story,
+:root .xg-viewport .xg-story:hover:not(:disabled),
+:root .xg-viewport .xg-story.xg-selected { background: transparent; border-color: transparent; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; }
 .xg-story::before, .xg-story::after, .xg-story .xg-bar { display: none; }
-.xg-story .xg-kind { justify-content: center; font-size: 9px; letter-spacing: 0.16em; }
-.xg-story .xg-title { font-size: 12px; line-height: 1.25; -webkit-line-clamp: 3; line-clamp: 3; text-align: center; }
-.xg-story .xg-meta { justify-content: center; }
-.xg-story .xg-status { font-size: 9px; letter-spacing: 0.1em; }
-/* Hover or keyboard focus: the planet swells above its neighbours and shows its whole title. */
+.xg-orb, .xg-orb > *, .xg-orb-spin { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; overflow: visible; display: block; }
+.xg-orb-glow { border-radius: 50%; inset: -16px; width: auto; height: auto; opacity: 0.5; transition: opacity 0.25s ease-out;
+  background: radial-gradient(circle closest-side, transparent 62%, color-mix(in srgb, var(--s) 30%, transparent) 80%, transparent 100%); }
+.xg-orb > .xg-orb-disc { inset: 16px; width: auto; height: auto; box-sizing: border-box; border-radius: 50%; border: 1.3px solid color-mix(in srgb, var(--s) 55%, transparent);
+  background: radial-gradient(circle at 32% 27%, #33667a 0%, #1c3d4a 65%, #0f2630 100%); transition: box-shadow 0.25s ease-out; }
+.xg-orb-planned .xg-orb-disc, .xg-orb-unknown .xg-orb-disc { background: radial-gradient(circle at 32% 27%, #24333d 0%, #0f1a21 100%); }
+.xg-orb-planned .xg-orb-glow, .xg-orb-unknown .xg-orb-glow { display: none; }
+.xg-unlinked .xg-orb-disc { border-style: dashed; }
+.xg-orb circle, .xg-orb path { fill: none; }
+.xg-orb-ring { transition: transform 0.25s ease-out; }
+.xg-arc { stroke: var(--s); stroke-width: 1.2; opacity: 0.35; stroke-dasharray: 6 6; transition: stroke-width 0.25s ease-out; }
+.xg-arc-tail1, .xg-arc-tail2 { display: none; }
+/* pathLength 360, so dashes are degrees: 4.6° is 6px on this ring. */
+.xg-orb-planned .xg-arc-main, .xg-orb-unknown .xg-arc-main { stroke-dasharray: 4.6 4.6; opacity: 0.5; }
+.xg-orb-ok .xg-arc-main { stroke-width: 2.4; opacity: 0.85; stroke-dasharray: 78 42; }
+.xg-orb-progress .xg-arc, .xg-orb-current .xg-arc { display: inline; stroke-width: 2.6; stroke-linecap: round; }
+.xg-orb-progress .xg-arc-main, .xg-orb-current .xg-arc-main { opacity: 1; stroke-dasharray: 230 130; }
+.xg-orb-progress .xg-arc-tail1, .xg-orb-current .xg-arc-tail1 { opacity: 0.6; stroke-dasharray: 18 342; stroke-dashoffset: -250; }
+.xg-orb-progress .xg-arc-tail2, .xg-orb-current .xg-arc-tail2 { opacity: 0.4; stroke-dasharray: 10 350; stroke-dashoffset: -292; }
+/* Each node starts at its own angle (--i), so the rings never turn in step. Planned stands still. */
+.xg-orb-ok .xg-orb-spin { animation: xg-spin 60s linear infinite; animation-delay: calc(var(--i, 0) * -7.3s); }
+.xg-orb-progress .xg-orb-spin, .xg-orb-current .xg-orb-spin { animation: xg-spin 20s linear infinite; animation-delay: calc(var(--i, 0) * -3.1s); }
+.xg-orb .xg-orb-dots { stroke: var(--s); stroke-width: 1; stroke-dasharray: 1 4; opacity: 0.5; }
+.xg-orb .xg-orb-glint { stroke: rgba(255, 255, 255, 0.14); stroke-width: 1.5; stroke-linecap: round; }
+.xg-orb-ticks, .xg-orb-brackets { stroke: var(--s); opacity: 0; transform: scale(0.92); transition: opacity 0.2s ease-out, transform 0.25s ease-out; }
+.xg-orb-ticks-long { stroke-width: 0.8; }
+.xg-orb-ticks-short { stroke-width: 0.6; }
+.xg-orb .xg-orb-brackets { stroke-width: 1.3; stroke-linecap: round; transform: rotate(30deg); }
+
+.xg-orb-text { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; width: 124px; height: 124px; pointer-events: none; }
+.xg-story .xg-kind { justify-content: center; gap: 3px; font-size: 8px; letter-spacing: 0.25em; }
+.xg-story .xg-kind .tag { font-size: 6px; padding: 0 3px; }
+.xg-story .xg-title { display: flex; flex-direction: column; align-items: center; gap: 1px; width: 100%; overflow: visible; }
+.xg-story .xg-id { font-size: var(--id-size, 21px); font-weight: 700; line-height: 1.1; color: #fff; white-space: nowrap; }
+.xg-sep { display: none; }
+.xg-name { max-width: 104px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-size: 10px; line-height: 1.3; }
+.xg-story .xg-meta { justify-content: center; flex-direction: column; gap: 1px; }
+.xg-story .xg-meta .xg-status { font-size: 7.75px; letter-spacing: 0.12em; color: var(--s); }
+.xg-story .xg-dot { width: 5px; height: 5px; margin-right: 4px; background: var(--s); border: 0; box-shadow: none; }
+.xg-story .xg-final, .xg-story .diag-badge { margin: 0; font-size: 6px; }
+.xg-story .xg-final { display: none; }
+.xg-pill, .xg-more { display: none; }
+.xg-pill { max-width: 62px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; padding: 0 3px; border-radius: 1px; background: var(--s); color: #06141a; font-size: 5px; font-weight: 700; letter-spacing: 0.12em; line-height: 1.7; }
+.xg-more { flex-direction: column; align-items: center; gap: 3px; width: 100%; }
+.xg-more-phase { max-width: 100px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-size: 5.3px; letter-spacing: 0.18em; text-transform: uppercase; color: #8aa0b4; }
+.xg-more-rule { width: 42px; height: 1px; background: var(--s); opacity: 0.35; }
+.xg-more-hint { font-size: 4.4px; letter-spacing: 0.2em; color: var(--s); }
+
+/* Hover or keyboard focus: the node swells above its neighbours, stays dark glass, and shows everything. */
 /* :root .xg-viewport beats the skin's `button { transition }` rule, which would otherwise drop the transform transition. */
-:root .xg-viewport .xg-story { transition: transform 0.55s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.45s ease-out, border-color 0.35s ease-out; will-change: transform; }
+:root .xg-viewport .xg-story { transition: transform 0.25s ease-out; }
 .xg-story:hover:not(.xg-moving), .xg-story:focus-visible { transform: scale(1.75); z-index: 6; }
-.xg-story:hover:not(.xg-moving) .xg-title, .xg-story:focus-visible .xg-title { -webkit-line-clamp: 7; line-clamp: 7; }
+.xg-story:is(:hover:not(.xg-moving), :focus-visible) {
+  .xg-orb-glow { opacity: 1; }
+  .xg-orb-disc { box-shadow: inset 0 0 22px color-mix(in srgb, var(--s) 18%, transparent); }
+  /* (62 × 1.75 + 13) / (1.75 × 75): the ring stays 13px outside the swollen disc. */
+  .xg-orb-ring { transform: scale(0.924); }
+  .xg-arc { stroke-width: 0.8; }
+  &.xg-orb-ok .xg-arc { stroke-width: 1.5; }
+  &.xg-orb-progress .xg-arc, &.xg-orb-current .xg-arc { stroke-width: 1.6; }
+  .xg-orb-dots { opacity: 0.35; }
+  .xg-orb-ticks, .xg-orb-brackets { transform: none; transition-delay: 0.08s; }
+  .xg-orb-ticks-long { opacity: 0.6; }
+  .xg-orb-ticks-short { opacity: 0.28; }
+  .xg-orb-brackets { opacity: 0.9; }
+  .xg-kind { font-size: 6px; }
+  .xg-pill { display: inline-block; }
+  .xg-id { font-size: min(var(--id-size), 16px); }
+  .xg-name { max-width: 100px; white-space: normal; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; line-clamp: 3; font-size: 8.4px; text-align: center; overflow-wrap: anywhere; }
+  .xg-meta .xg-status { display: none; }
+  .xg-meta { min-height: 0; }
+  .xg-meta .xg-final { display: inline-block; }
+  .xg-more { display: flex; }
+}
+/* While the canvas moves, the rings hold still: that is when frames are scarce. */
+.xg-panning .xg-orb-spin, .xg-dragging .xg-orb-spin { animation-play-state: paused; }
+/* Too small to read (the galaxy view): no text, no turning. */
+.xg-glowing .xg-story:not(:focus-visible):not(:hover) .xg-orb-text { visibility: hidden; }
+.xg-glowing .xg-orb-spin { animation: none; }
 .xg-dim { opacity: 0.78; }
 .xg-moving { cursor: grabbing; z-index: 3; }
 .xg-related { border-color: color-mix(in srgb, var(--c) 45%, transparent); }
@@ -491,11 +590,17 @@ button:disabled { opacity: 0.5; cursor: default; }
 .xg-aura-selected .xg-aura-glow { fill-opacity: 0.3; }
 @keyframes xg-pulse-aura { 0%, 100% { fill-opacity: 0.12; } 50% { fill-opacity: 0.3; } }
 @media (prefers-reduced-motion: reduce) {
-  .xg-aura-glow, .xg-current .xg-ring, .xg-edge-flow, .xg-node { animation: none; }
+  .xg-aura-glow, .xg-current .xg-ring, .xg-edge-flow, .xg-node, .xg-halo.xg-halo-current, .xg-orb-spin { animation: none !important; }
   :root .xg-viewport .xg-story, .xg-edge, .xg-edge-flow, .xg-edge-dot { transition: none; }
+  .xg-story .xg-orb *, .xg-story .xg-orb-ring { transition: none !important; }
 }
 
-.xg-details { border: 1px solid var(--border); border-radius: 8px; background: var(--surface); padding: 12px 14px; min-width: 0; overflow-wrap: anywhere; }
+/* Details: a small translucent window on the canvas itself, so the graph has the full width. */
+.xg-details { position: absolute; top: 12px; right: 12px; z-index: 5; box-sizing: border-box; width: min(320px, calc(100% - 24px)); max-height: calc(100% - 24px); overflow: auto;
+  border: 1px solid rgba(94, 230, 255, 0.2); border-radius: 8px; background: rgba(6, 10, 20, 0.72); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); padding: 12px 14px; overflow-wrap: anywhere; }
+/* Nothing selected: only the hint, which never gets in the way of panning. */
+.xg-details-empty { width: min(250px, calc(100% - 24px)); padding: 8px 12px; background: rgba(6, 10, 20, 0.55); pointer-events: none; font-size: var(--fs-meta); }
+.xg-details-empty p { margin: 0; }
 .xg-details h3 { margin: 0 0 8px; }
 .xg-dl { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 4px 12px; margin: 0 0 10px; font-size: var(--fs-secondary); }
 .xg-dl dt { color: var(--muted); }
@@ -503,7 +608,7 @@ button:disabled { opacity: 0.5; cursor: default; }
 .xg-note { font-size: var(--fs-meta); margin: 0 0 8px; }
 .xg-warn { color: var(--warn); font-size: var(--fs-secondary); margin: 0 0 8px; }
 @media (max-width: 900px) {
-  .xg-layout { grid-template-columns: minmax(0, 1fr); }
+  .xg-details:not(.xg-details-empty) { top: auto; bottom: 12px; max-height: 50%; }
   .xg-viewport { height: 60vh; }
 }
 
@@ -511,9 +616,8 @@ button:disabled { opacity: 0.5; cursor: default; }
 .panel.xg-fs { position: fixed; inset: 0; z-index: 1000; margin: 0; max-width: none; width: auto; border-radius: 0; padding: 12px 16px; overflow: hidden; display: flex; flex-direction: column; background: var(--bg, #05080d); box-sizing: border-box; }
 .xg-fs .xg-intro, .xg-fs .xg-notices, .xg-fs .xg-hint, .xg-fs .xg-summary { display: none; }
 .xg-fs > h2 { margin: 0 0 6px; font-size: 14px; }
-.xg-fs .xg-layout { flex: 1 1 auto; min-height: 0; grid-template-rows: minmax(0, 1fr); align-items: stretch; }
+.xg-fs .xg-layout { flex: 1 1 auto; min-height: 0; }
 .xg-fs .xg-viewport { height: 100%; min-height: 0; }
-.xg-fs .xg-details { max-height: 100%; overflow: auto; }
 .xg-fs .xg-legend { margin: 0 0 8px; }
 
 

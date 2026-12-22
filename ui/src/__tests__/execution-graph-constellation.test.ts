@@ -166,35 +166,6 @@ describe('Constellation edges', () => {
   });
 });
 
-describe('Hexagonal background', () => {
-  it('is a regular, seamless honeycomb tile', () => {
-    const w = mountPanel([2]);
-    const pat = w.get('pattern');
-    const W = Number(pat.attributes('width'));
-    const H = Number(pat.attributes('height'));
-    const S = W / 3;
-    expect(H).toBeCloseTo(Math.sqrt(3) * S, 6);
-    const segs = [...pat.get('path').attributes('d')!.matchAll(/M ([\d.]+) ([\d.]+) L ([\d.]+) ([\d.]+)/g)].map((m) => m.slice(1).map(Number) as [number, number, number, number]);
-    expect(segs.length).toBeGreaterThan(5);
-    // every segment is a full hexagon side, or the half of one that the tile border cuts
-    for (const [x1, y1, x2, y2] of segs) expect([S, S / 2].some((l) => Math.abs(Math.hypot(x2 - x1, y2 - y1) - l) < 1e-6)).toBe(true);
-    // seamless: what leaves the tile on one side re-enters at the same place on the opposite side
-    const pts = segs.flatMap(([x1, y1, x2, y2]) => [[x1, y1], [x2, y2]] as const);
-    const at = (f: (p: readonly number[]) => boolean, g: (p: readonly number[]) => number) => [...new Set(pts.filter(f).map(g).map((v) => v.toFixed(4)))].sort();
-    expect(at((p) => Math.abs(p[0]!) < 1e-9, (p) => p[1]!)).toEqual(at((p) => Math.abs(p[0]! - W) < 1e-9, (p) => p[1]!));
-    expect(at((p) => Math.abs(p[1]!) < 1e-9, (p) => p[0]!)).toEqual(at((p) => Math.abs(p[1]! - H) < 1e-9, (p) => p[0]!));
-  });
-
-  it('follows the camera: it pans and scales together with the graph', async () => {
-    const w = mountPanel([2]);
-    const vp = w.get('[data-testid="graph-viewport"]');
-    await vp.trigger('pointerdown', { clientX: 10, clientY: 10, button: 0, pointerId: 1 });
-    await vp.trigger('pointermove', { clientX: 60, clientY: 40, pointerId: 1 });
-    await vp.trigger('pointerup', { clientX: 60, clientY: 40, pointerId: 1 });
-    expect(w.get('pattern').attributes('patternTransform')).toBe('translate(50 30) scale(1)');
-  });
-});
-
 // ---- component ----
 function mountPanel(counts: number[], extra?: { unmatched: number; outside: number }, story?: { ids: string[] }) {
   const b = build(counts, extra, 1);
@@ -775,16 +746,10 @@ describe('Live edges, glass tiles, HUD corners and the calm background', () => {
     expect(css).toMatch(/\.dot-idle \{ background: #8a97a6; \}/);
   });
 
-  it('the canvas is near-black with a centre glow, a vignette, faint scan lines and a barely visible grid', () => {
-    const vp = /\.xg-viewport \{[^}]*\}/s.exec(css)![0];
-    expect(vp).toMatch(/radial-gradient\(ellipse at center, rgba\(40, 90, 120, 0\.18\), transparent 65%\), #05080d/);
-    expect(css).toMatch(/\.xg-viewport::before \{[^}]*radial-gradient\(ellipse at center, transparent 50%, #03060a 100%\)/s);
-    const scan = /\.xg-viewport::after \{[^}]*rgba\(255, 255, 255, (0\.\d+)\)/s.exec(css);
-    expect(Number(scan![1])).toBeGreaterThanOrEqual(0.02);
-    expect(Number(scan![1])).toBeLessThanOrEqual(0.03);
-    const hex = Number(/\.xg-hex-line \{[^}]*opacity: ([\d.]+)/.exec(css)![1]);
-    expect(hex).toBeGreaterThanOrEqual(0.08); // clearly visible, still calm
-    expect(hex).toBeLessThanOrEqual(0.14);
+  it('the canvas is plain near-black: no grid, scan lines or vignette', () => {
+    expect(/\.xg-viewport \{[^}]*\}/s.exec(css)![0]).toMatch(/background: #05080d;/);
+    expect(css).not.toMatch(/\.xg-viewport::(before|after)/);
+    expect(css).not.toMatch(/xg-hex|repeating-linear-gradient/);
   });
 
   it('nodes appear one after another, 50–80 ms apart', () => {
@@ -809,7 +774,7 @@ describe('Live edges, glass tiles, HUD corners and the calm background', () => {
 describe('Tile depth: lit surface, top bar, joint dots', () => {
   const css = readFileSync(resolve(__dirname, '../styles/main.css'), 'utf8');
 
-  it('the tile is a tinted, lit surface that hangs over the grid (dark outline, drop shadow, soft glow, top highlight)', () => {
+  it('the tile is a tinted, lit surface that hangs over the canvas (dark outline, drop shadow, soft glow, top highlight)', () => {
     const node = /\.xg-node \{[^}]*\}/s.exec(css)![0];
     expect(node).toMatch(/linear-gradient\(180deg, rgba\(30, 70, 90, 0\.55\), rgba\(12, 28, 38, 0\.75\)\)/);
     expect(node).toMatch(/border: 1px solid color-mix\(in srgb, var\(--c\) 35%/);
@@ -856,12 +821,6 @@ describe('Tile depth: lit surface, top bar, joint dots', () => {
     await w.findAll('[data-testid="graph-story"]')[1]!.trigger('click');
     const dim = w.findAll('[data-testid="graph-edge-dot"]').filter((d) => d.classes().includes('xg-edge-dot-dim'));
     expect(dim).toHaveLength(2); // the other story's edge: both its dots
-  });
-
-  it('the canvas edges fall into darkness (#03060a) and the grid stays visible', () => {
-    expect(css).toMatch(/\.xg-viewport::before \{[^}]*transparent 50%, #03060a 100%/s);
-    const hex = Number(/\.xg-hex-line \{[^}]*opacity: ([\d.]+)/.exec(css)![1]);
-    expect(hex).toBeGreaterThanOrEqual(0.08);
   });
 });
 

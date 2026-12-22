@@ -11,3 +11,8 @@
 - Origin: derived from the owner's `Assets/favicon.png` (1536×1024, AI-generated branding image); the original is unchanged.
 - Method: square crop (520×520, centre 755,350) around the monolith, resized with Lanczos, rounded-corner alpha mask. No redrawing, no recolouring; the wordmark text of the source is excluded.
 - Opaque by design: the dark slab sits on a dark sky, so a clean transparent cut-out is not possible without artefacts.
+
+## deep-space-sky.webp
+
+- Origin: supplied by the owner (2026-12-22) as `Subtle Indigo Deep Space Starfield.png` (1672×941); the original is unchanged.
+- Method: converted to WebP at quality 90, same size and proportions.

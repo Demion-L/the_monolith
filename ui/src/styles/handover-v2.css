@@ -28,7 +28,8 @@
     linear-gradient(90deg, transparent, color-mix(in srgb, var(--hv-pink) 55%, transparent) 14%, var(--hv-pink) 50%, color-mix(in srgb, var(--hv-violet) 55%, transparent) 86%, transparent) top / 100% 2px no-repeat,
     radial-gradient(ellipse 55% 60px at 50% 0, color-mix(in srgb, var(--hv-pink) 28%, transparent), transparent 75%),
     radial-gradient(circle at 13% 50%, color-mix(in srgb, var(--hv-pink) 16%, transparent), transparent 42%),
-    repeating-linear-gradient(0deg, color-mix(in srgb, var(--text) 2%, transparent) 0 1px, transparent 1px 4px);
+    repeating-linear-gradient(0deg, color-mix(in srgb, var(--text) 2%, transparent) 0 1px, transparent 1px 4px),
+    linear-gradient(180deg, color-mix(in srgb, white 11%, transparent) 0, transparent 42%, transparent 58%, color-mix(in srgb, black 34%, transparent) 100%);
 }
 .hv-v2 > * { position: relative; z-index: 1; }
 
@@ -73,10 +74,11 @@
 /* ---- passport: same top accent line as the cards, in violet ---- */
 .hv-v2 .hv-passport { --k: var(--hv-violet); position: relative; overflow: hidden; }
 .hv-v2 .hv-passport::before {
-  content: ""; position: absolute; left: 0; right: 0; top: 0; height: 16px; pointer-events: none;
+  content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none;
   background:
     linear-gradient(90deg, transparent, color-mix(in srgb, var(--k) 55%, transparent) 14%, var(--k) 50%, color-mix(in srgb, var(--k) 55%, transparent) 86%, transparent) top / 100% 2px no-repeat,
-    radial-gradient(ellipse 60% 100% at 50% 0, color-mix(in srgb, var(--k) 30%, transparent), transparent 75%);
+    radial-gradient(ellipse 60% 16px at 50% 0, color-mix(in srgb, var(--k) 30%, transparent), transparent 75%),
+    linear-gradient(180deg, color-mix(in srgb, white 11%, transparent) 0, transparent 42%, transparent 58%, color-mix(in srgb, black 34%, transparent) 100%);
 }
 .hv-v2 .hv-passport > * { position: relative; }
 
@@ -104,7 +106,8 @@
   background:
     linear-gradient(90deg, transparent, color-mix(in srgb, var(--k) 55%, transparent) 14%, var(--k) 50%, color-mix(in srgb, var(--k) 55%, transparent) 86%, transparent) top / 100% 2px no-repeat,
     radial-gradient(ellipse 60% 16px at 50% 0, color-mix(in srgb, var(--k) 30%, transparent), transparent 75%),
-    radial-gradient(circle 65px at 35px 35px, color-mix(in srgb, var(--k) 22%, transparent), transparent 70%);
+    radial-gradient(circle 65px at 35px 35px, color-mix(in srgb, var(--k) 22%, transparent), transparent 70%),
+    linear-gradient(180deg, color-mix(in srgb, white 11%, transparent) 0, transparent 42%, transparent 58%, color-mix(in srgb, black 34%, transparent) 100%);
 }
 /* Rounded lower rim: the card's own border, brighter towards the bottom, following the corner radius. */
 .hv-acard::after, .hv-v2 .hv-passport::after {
@@ -155,3 +158,30 @@
   .hv-attn > li.hv-attn-main { grid-column: auto; }
 }
 
+
+/* ---- Volume: bevel (light upper lip, dark lower lip), inner shade at the bottom, and a drop shadow so the tile stands off the page ---- */
+html:root:root .hv-acard,
+html:root:root .hv-v2 .hv-passport {
+  box-shadow:
+    inset 0 1px 0 color-mix(in srgb, white 24%, transparent),
+    inset 0 -3px 0 color-mix(in srgb, black 38%, transparent),
+    inset 0 -22px 24px -18px color-mix(in srgb, black 65%, transparent),
+    0 14px 18px -10px color-mix(in srgb, black 75%, transparent),
+    0 20px 30px -20px color-mix(in srgb, var(--k) 50%, transparent);
+}
+html:root:root .hv-v2 {
+  box-shadow:
+    inset 0 1px 0 color-mix(in srgb, white 22%, transparent),
+    inset 0 -3px 0 color-mix(in srgb, black 38%, transparent),
+    inset 0 -26px 30px -22px color-mix(in srgb, black 65%, transparent),
+    0 18px 24px -12px color-mix(in srgb, black 75%, transparent),
+    0 26px 40px -24px color-mix(in srgb, var(--hv-pink) 45%, transparent);
+}
+html:root:root .hv-acard:hover:not(:disabled) {
+  box-shadow:
+    inset 0 1px 0 color-mix(in srgb, white 30%, transparent),
+    inset 0 -3px 0 color-mix(in srgb, black 38%, transparent),
+    inset 0 -22px 24px -18px color-mix(in srgb, black 65%, transparent),
+    0 20px 24px -10px color-mix(in srgb, black 75%, transparent),
+    0 26px 36px -18px color-mix(in srgb, var(--k) 65%, transparent);
+}

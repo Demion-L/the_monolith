@@ -43,7 +43,7 @@ MONOLITH has no research layer; research of Webway's program is owned by Webway.
 | [ADR-027](ADR-027-research-mission-outcome.md) | Research Mission outcome — optional `finding` (confirmed / refuted / inconclusive) on a completed Mission; interim rule documented, nothing implemented | proposed | — | 2026-12-15 |
 | [ADR-028](ADR-028-lock-v3-recovery.md) | State Lock v3 — reboot recovery, recovery-mutex reclaim, owner-authorized recovery, mixed versions; implemented in `main`; owner accepted D1–D4 on 2026-12-22; supersedes ADR-015 | accepted | — | 2026-12-22 |
 
-**Lock foundation / bounded state:** ADR-015 is superseded by ADR-028 (accepted). ADR-016 stays `proposed`; its gate G-LOCK was written against ADR-015 and is not passed (see ADR-028 §9).
+**Lock foundation / bounded state:** ADR-015 is superseded by ADR-028 (accepted). ADR-016 stays `proposed`; its gate G-LOCK now refers to ADR-028 in condition 1 (owner, 2026-12-22) and is not passed (see ADR-028 §9).
 
 **ADR-021 (implementation status, 2026-10-31):** ADR-021 is unchanged; this note only records how its stories were carried out.
 - DISCOVERY-001B-1 (safe traversal): implemented and merged.

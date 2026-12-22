@@ -1093,7 +1093,8 @@ async function claimMutexRemoval(parent: ParentRef, mutex: LockFileReport, hooks
   const claimPath = `${mutex.path}.claim.${mutex.token}`;
   if ((await createAndPublish(parent, claimPath, makeOwnRecord(hooks), false, hooks)) === 'lost-race') {
     const holder = reportFile(claimPath, hooks);
-    if (holder?.verdict === 'alive') throw new ValidationError(`process ${holder.pid} is removing the recovery mutex right now; nothing was changed`);
+    if (holder === null) throw new ValidationError('the recovery mutex is changing right now; nothing was changed, run `monolith state lock` again');
+    if (holder.verdict === 'alive') throw new ValidationError(`process ${holder.pid} is removing the recovery mutex right now; nothing was changed`);
   }
   return claimPath;
 }

@@ -84,6 +84,7 @@ describe('IDEA-025: a context with two active missions can still be administered
 
   it('quoting does not open a way around enrolment', () => {
     twoMissions();
+    mkdirSync(join(repo, 'nested', '.git'), { recursive: true });
     const fake = join(base, 'cli', 'index.js');
     mkdirSync(dirname(fake), { recursive: true });
     copyFileSync(CLI, fake);
@@ -109,6 +110,8 @@ describe('IDEA-025: a context with two active missions can still be administered
       `cd ${base} && monolith mission finish MIS-0001 --result cancelled`,
       'cd subdir && ls',
       'cd && ls',
+      'cd ./[l]ink && git status',
+      'cd ./nested && monolith mission finish MIS-0001 --result cancelled',
       "monolith --version | printf -v 'a[$(touch x)]' y",
       "monolith --version | printf '%d' 'path[$(touch x)1]'",
       "monolith --version | test -v 'a[$(touch x)]'",
@@ -123,7 +126,8 @@ describe('IDEA-025: a context with two active missions can still be administered
 
   it('`state lock recover` is refused to an agent even when its write would need no enrolment', () => {
     expect(hook('touch a')?.text).toContain('MIS-0001');
-    for (const c of ['monolith state lock recover --confirm 2c71f564ca56b1c9', `node ${CLI} state lock recover --confirm 2c71f564ca56b1c9`]) {
+    const t = 'monolith state lock recover --confirm 2c71f564ca56b1c9';
+    for (const c of [t, `node ${CLI} state lock recover --confirm 2c71f564ca56b1c9`, `${t} > out`, `${t} || true`, `${t}; echo $?`, `touch a; ${t}`, `cd /tmp; ${t}`, `echo y | ${t}`, `env ${t}`]) {
       expect(hook(c), c).toMatchObject({ denied: true, text: expect.stringContaining('owner') });
     }
   });

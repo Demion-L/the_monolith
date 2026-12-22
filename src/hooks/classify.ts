@@ -41,6 +41,9 @@ export interface Classification {
 /** `state lock recover` removes another process's lock on the operator's word; an agent's word is not that. */
 const isOperatorOnly = (args: string[]): boolean => args[0] === 'state' && args[1] === 'lock' && args[2] === 'recover';
 
+/** The same command inside a line this layer cannot analyse, found where a command can start. A guard, not a parser. */
+const OPERATOR_COMMAND = /(?:^|[;&|(\n]|\b(?:env|nohup|exec|command)\s)\s*(?:monolith|node\s+\S*cli\/index\.js)["']?\s+["']?state["']?\s+["']?lock["']?\s+["']?recover\b/;
+
 const FILE_WRITE_TOOLS = new Set(['Write', 'Edit', 'MultiEdit', 'NotebookEdit']);
 const READ_TOOLS = new Set([
   'Read', 'Glob', 'Grep', 'LS', 'WebFetch', 'WebSearch', 'TodoWrite', 'Task', 'Agent', 'ToolSearch', 'AskUserQuestion',
@@ -213,9 +216,19 @@ function isGovernedMonolith(args: string[]): boolean {
  */
 function cdStaysInside(words: string[], context: BashContext, moved: boolean): boolean {
   const [, target, ...extra] = words;
-  if (target === undefined || extra.length > 0 || target.startsWith('-') || context.worktree === undefined) return false;
+  // `[` and `^` are glob syntax: the shell would go somewhere else than the literal path checked here.
+  if (target === undefined || extra.length > 0 || target.startsWith('-') || /[\[\]^]/.test(target) || context.worktree === undefined) return false;
   if (!isAbsolute(target) && (moved || context.cwd === undefined || !/^\.\.?(\/|$)/.test(target))) return false;
-  return isInsideWorktree(target, context.cwd ?? context.worktree, context.worktree);
+  const from = context.cwd ?? context.worktree;
+  return isInsideWorktree(target, from, context.worktree) && !entersNestedRepository(resolve(from, target), context.worktree);
+}
+
+/** Another repository or worktree below this one (`.claude/worktrees/*`, submodules) has its own context and config. */
+function entersNestedRepository(target: string, worktree: string): boolean {
+  for (let dir = realpathOfNearestAncestor(target); dir !== worktree && dirname(dir) !== dir; dir = dirname(dir)) {
+    if (existsSync(resolve(dir, '.git'))) return true;
+  }
+  return false;
 }
 
 /** One pipeline of simple commands. A governed `monolith` command may only START the pipeline; the filters after it must be allowlisted read-only. */
@@ -248,8 +261,9 @@ export function classifyBashCommand(command: string, context: BashContext = {}):
   const c = command.trim();
   if (c === '') return { action: 'read', reason: 'empty command' };
   // A chain (`;`, `&&`) is allowed only when EVERY element is, on its own, read-only or governed.
+  const operator = OPERATOR_COMMAND.test(c) ? { operatorOnly: true } : {};
   const lexed = lex(c);
-  if (lexed === null) return { action: 'implementation', reason: 'shell syntax this layer does not analyse (conservative)' };
+  if (lexed === null) return { action: 'implementation', reason: 'shell syntax this layer does not analyse (conservative)', ...operator };
   let movedByCd = false;
   const results: Classification[] = [];
   for (const pipeline of lexed.chain) {
@@ -257,7 +271,7 @@ export function classifyBashCommand(command: string, context: BashContext = {}):
     movedByCd ||= pipeline.some((s) => s[0] === 'cd');
   }
   const bad = results.find((r) => r.action === 'implementation');
-  if (bad !== undefined) return bad;
+  if (bad !== undefined) return { ...bad, ...(results.some((r) => r.operatorOnly === true) ? { operatorOnly: true } : operator) };
   return results.some((r) => r.action === 'governed') ? { action: 'governed', reason: 'MONOLITH CLI: governed by its own contracts' } : { action: 'read', reason: 'allowlisted read-only command' };
 }
 

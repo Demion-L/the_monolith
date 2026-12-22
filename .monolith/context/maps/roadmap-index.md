@@ -102,9 +102,9 @@ Git shows the project's first commit on 2026-06-21 (`validate` prototype, Webway
 
 **Status:** IN PROGRESS
 
-**Goal:** Contain `monolithRoot`, make reads and writes bounded and explicit, harden locks. Period: 2026-10-22 … 2026-11-15. Open: ADR-013, ADR-015, ADR-016 are still `proposed` (owner decisions).
+**Goal:** Contain `monolithRoot`, make reads and writes bounded and explicit, harden locks. Period: 2026-10-22 … 2026-11-15. Open: ADR-013 and ADR-016 are still `proposed` (owner decisions); ADR-015 is `superseded` by ADR-028 (`accepted` 2026-12-22).
 
-**Basis:** A deliverable of the Goal is not built: SEC-001B.3 / TOCTOU hardening (ADR-013 `proposed`); ADR-015 and ADR-016 are also `proposed`. The rest of the Goal is merged. No development is active in this phase.
+**Basis:** A deliverable of the Goal is not built: SEC-001B.3 / TOCTOU hardening (ADR-013 `proposed`); ADR-016 is also `proposed`; ADR-015 was superseded by ADR-028 (2026-12-22). The rest of the Goal is merged. No development is active in this phase.
 
 | Item | What git / documents show | State | Date | Evidence |
 | ---- | ------------------------- | ----- | ---- | -------- |
@@ -113,7 +113,7 @@ Git shows the project's first commit on 2026-06-21 (`validate` prototype, Webway
 | SEC-001B.1 / SEC-001B.1-R | Bounded safe reads; unified read contract (ADR-014 `accepted`) | MERGED · not finalized | 2026-10-23 | merges `d006562`, `c3a428b` |
 | SEC-001B.2 | Safe writes, explicit write scope (ADR-012 `accepted`) | MERGED · not finalized | 2026-10-23 | merge `4bc7b9d` |
 | SEC-001B.3 | TOCTOU threat model (ADR-013) | DOCUMENTED only; ADR `proposed`; not implemented | 2026-10-23 | merge `8d67a4b` |
-| LOCK-RELEASE-001, LOCK-FIX-001/002 | Lock hardening, `acquireLock` option validation (F-1) | MERGED · not finalized; ADR-015 (lock owner identity) `proposed` | 2026-10-23…28 | merge `2529964` |
+| LOCK-RELEASE-001, LOCK-FIX-001/002 | Lock hardening, `acquireLock` option validation (F-1) | MERGED · not finalized; ADR-015 superseded by ADR-028 (lock v3, `accepted` 2026-12-22); LOCK-RELEASE-001 open | 2026-10-23…28 | merge `2529964` |
 | ADR-016 | Bounded state and checkpoint history | DOCUMENTED only; `proposed` | 2026-10-23 | `docs/adr/` |
 | Alpha.4 security remediation | git-evidence parsing hardening (`378db3d`), attribution scope (A4-SEC-03/05), safe-write staging ABA fix (`f9581b7`) | MERGED · reviewed (independent review rounds in commits); owner acceptance UNKNOWN | 2026-11-11…15 | commits cited |
 
@@ -192,7 +192,7 @@ Git shows the project's first commit on 2026-06-21 (`validate` prototype, Webway
 | Session attribution, managed core | Superseded sessions, `--require-managed`, repo-local `monolith` | MERGED · not finalized | 2026-12-07…08 | merges `32f5892`, `67191a1` |
 | Mission continuity | Never displace a live owner session silently; session-end release; handoff | MERGED · completed Mission MIS-0010 (and MIS-0014) · not finalized | 2026-12-14 | `85656c9`, merge `0879f9b` |
 | IDEA-006 | Diagnostics and own-worktree bootstrap for a blocked session | MERGED · completed Mission MIS-0026 · VERIFIED then (EVD-0125/0126) | 2026-12-20 | `52cfff2`, `c153568` |
-| ADR-015 / ADR-016 | Lock owner identity, bounded state history | `proposed` (owner decision) | 2026-10-23 | `docs/adr/` |
+| ADR-016 | Bounded state history (ADR-015 superseded by ADR-028, 2026-12-22) | `proposed` (owner decision) | 2026-10-23 | `docs/adr/` |
 
 ---
 

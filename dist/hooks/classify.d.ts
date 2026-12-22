@@ -6,7 +6,7 @@
  * against a short allowlist. Literal quotes are accepted only in the arguments of `monolith` itself (mission summaries
  * and reasons are prose; without them no mission could be finished with a summary) and in a few filters behind it that
  * never evaluate their arguments. `printf` and `test` do: a quoted `a[$(cmd)]` is run by the shell. Anything else —
- * redirections, substitutions, `||`, `&`, subshells, environment prefixes, unknown programs — is UNCLASSIFIED and, in
+ * redirections (other than discarding a stream into `/dev/null`), substitutions, `||`, `&`, subshells, environment prefixes, unknown programs — is UNCLASSIFIED and, in
  * managed mode, treated as a potential write. False positives merely
  * enrol a Mission earlier; a false negative is never produced for the shapes handled here.
  *

@@ -173,12 +173,19 @@ tree is dirty with no owned Mission.
 ### Occupied worktree: diagnostics and your own worktree
 
 A session that starts in a worktree whose Mission belongs to another live session is refused every write (`CONFLICT`), but it is
-not blind: read-only diagnostics pass (`git status`, `git worktree list [--porcelain]`, `monolith mission current`,
-`monolith <command> --help`, `type`), alone, in a `|` pipeline, with a bare `2>&1`, or in a `;` / `&&` chain **only if every
-element passes on its own**. Any other redirection, substitution, quoting, `||`, background `&` or unknown program in the
-chain makes the whole call an implementation action again; a `monolith` command may only start a pipeline, never be fed by one.
-Quoting is analysed only in the arguments of `monolith` (not `worktree add`) and of `grep`, `head`, `tail`, `wc` or `cat`
-filtering its output.
+not blind: read-only diagnostics pass, alone, in a `|` pipeline, or in a `;` / `&&` chain **only if every element passes on
+its own**:
+
+- `git status`, `git log`, `git worktree list [--porcelain]`, `monolith mission current`, `monolith <command> --help`, `type`;
+- process checks: `ps` (any flags, `-o pid=,cmd=` included) and `pgrep`;
+- listing forms of Git: `git branch [-a|-r|-v|-vv|--show-current]`, `git remote [-v]`, `git stash list`;
+- `git ls-remote [--heads|--tags|--refs] [origin|upstream]` — how to look at a remote without moving a ref;
+- a bare `2>&1`, `2>/dev/null` or `>/dev/null`.
+
+`git fetch` is **not** read-only and still needs a Mission: it moves refs, runs hooks and uses the configured transport.
+Any other redirection, substitution, `||`, background `&` or unknown program in the chain makes the whole call an
+implementation action again; a `monolith` command may only start a pipeline, never be fed by one. Quoting is analysed only
+in the arguments of `monolith` (not `worktree add`) and of `grep`, `head`, `tail`, `wc`, `cat`, `ps` and `pgrep`.
 
 ### A context that owns two missions
 

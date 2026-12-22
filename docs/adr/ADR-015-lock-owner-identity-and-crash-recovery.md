@@ -2,8 +2,9 @@
 type: adr
 id: ADR-015
 title: Lock Owner Identity & Crash Recovery (SEC-RECOVERY-001)
-status: proposed
+status: superseded
 date: 2026-10-23
+superseded_by: ADR-028
 research: []
 related:
   - ADR-008
@@ -18,7 +19,9 @@ tech_debt:
 
 # ADR-015 — Lock Owner Identity & Crash Recovery
 
-**Статус:** `proposed`. Принятие — решение владельца (см. §17: Q1–Q4).
+**Статус:** `superseded` — заменён [ADR-028](ADR-028-lock-v3-recovery.md) (решение владельца 2026-12-22). Текст ниже —
+исторический: фразы о статусе `proposed` и открытых Q1–Q4 отражают состояние на их даты. Действующие инварианты и
+незакрытые обязательства (включая LOCK-RELEASE-001) перечислены в ADR-028 §8–§9.
 **Область:** `src/coordinatorium/lock.ts` и три точки интеграции (`state-keeper.ts`
 → `mutateState`, `errors.ts`, режим чтения `readBoundedFileStable` в `src/root`).
 **Приоритет:** P0 / целостность данных.
@@ -56,7 +59,7 @@ tech_debt:
 > - добавлены `monolith state lock` (read-only) и операторское `state lock recover --confirm` (Q5).
 > Действующий контракт: `docs/reference/managed-execution.md`.
 >
-> §3.2 требует для `v:3` нового ADR: это [ADR-028](ADR-028-lock-v3-recovery.md) (`proposed`). Он заменяет уточнение выше
+> §3.2 требует для `v:3` нового ADR: это [ADR-028](ADR-028-lock-v3-recovery.md). Он заменяет уточнение выше
 > и перечисляет, какие решения этого ADR реализация отменяет.
 
 ## 1. Контекст и подтверждённые дефекты

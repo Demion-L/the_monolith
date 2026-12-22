@@ -6,7 +6,7 @@
  * against a short allowlist. Literal quotes are accepted only in the arguments of `monolith` itself (mission summaries
  * and reasons are prose; without them no mission could be finished with a summary) and in a few filters behind it that
  * never evaluate their arguments. `printf` and `test` do: a quoted `a[$(cmd)]` is run by the shell. Anything else —
- * redirections, substitutions, `||`, `&`, subshells, environment prefixes, unknown programs — is UNCLASSIFIED and, in
+ * redirections (other than discarding a stream into `/dev/null`), substitutions, `||`, `&`, subshells, environment prefixes, unknown programs — is UNCLASSIFIED and, in
  * managed mode, treated as a potential write. False positives merely
  * enrol a Mission earlier; a false negative is never produced for the shapes handled here.
  *
@@ -40,7 +40,17 @@ const READ_TOOLS = new Set([
     'EnterPlanMode', 'ExitPlanMode', 'BashOutput', 'KillShell', 'TaskOutput', 'TaskStop', 'NotebookRead', 'ListMcpResourcesTool', 'ReadMcpResourceTool',
 ]);
 /** Programs that cannot modify files when used as `prog args...` without any shell metacharacter. */
-const READ_ONLY_PROGRAMS = new Set(['ls', 'cat', 'head', 'tail', 'wc', 'pwd', 'echo', 'grep', 'rg', 'which', 'whoami', 'stat', 'file', 'tree', 'diff', 'basename', 'dirname', 'realpath', 'uname', 'id', 'true', 'false', 'printf', 'test', 'type']);
+const READ_ONLY_PROGRAMS = new Set(['ls', 'cat', 'head', 'tail', 'wc', 'pwd', 'echo', 'grep', 'rg', 'which', 'whoami', 'stat', 'file', 'tree', 'diff', 'basename', 'dirname', 'realpath', 'uname', 'id', 'true', 'false', 'printf', 'test', 'type',
+    // Process diagnostics: procps `ps` and `pgrep` have no option that writes a file or runs a program.
+    'ps', 'pgrep']);
+/** `git branch` / `git remote` in their listing forms only: a name, or any other flag, can create, move or delete. */
+const BRANCH_LIST_FLAGS = new Set(['-a', '--all', '-r', '--remotes', '-v', '-vv', '--verbose', '--show-current']);
+/**
+ * `git ls-remote` reads the remote and writes no ref, so it is how to look without `git fetch`. Only the conventional
+ * remote names and these flags: a URL or path can select a transport that runs a command, and so does `--upload-pack`.
+ */
+const LS_REMOTE_WORDS = new Set(['--heads', '--branches', '--tags', '--refs', 'origin', 'upstream']);
+const DISCARDED_OUTPUT = ['2>&1', '2>/dev/null', '1>/dev/null', '>/dev/null'];
 const READ_ONLY_GIT = new Set(['status', 'log', 'diff', 'show', 'rev-parse', 'ls-files', 'blame', 'describe', 'shortlog', 'rev-list', 'cat-file', 'ls-tree', 'merge-base', 'name-rev']);
 /** `git worktree list` only: the one worktree subcommand that cannot change Git metadata. add/remove/move/prune/lock/repair are NOT read-only. */
 const WORKTREE_LIST_FLAGS = new Set(['--porcelain', '-v', '--verbose', '-z']);
@@ -53,6 +63,7 @@ function lex(command) {
     const chain = [[[]]];
     const quotedSegments = new Set();
     let word = null;
+    let dropped;
     const segment = () => {
         const pipeline = chain[chain.length - 1];
         return pipeline[pipeline.length - 1];
@@ -78,8 +89,12 @@ function lex(command) {
             quotedSegments.add(segment());
             i = end;
         }
-        else if (word === null && command.startsWith('2>&1', i) && (i + 4 === command.length || command[i + 4] === ' ' || command[i + 4] === '\t')) {
-            i += 3;
+        else if (word === null && (dropped = discardedAt(command, i)) !== undefined) {
+            i += dropped.length - 1;
+        }
+        else if (c === '=' && word !== null && segment()[0] === 'ps') {
+            // `ps -o pid=,cmd=`: inside a word `=` expands nothing. Elsewhere it stays unanalysed.
+            word += c;
         }
         else if (c === ';' || (c === '&' && command[i + 1] === '&')) {
             endWord();
@@ -103,6 +118,10 @@ function lex(command) {
     endWord();
     return chain.some((pipeline) => pipeline.some((s) => s.length === 0)) ? null : { chain, quoted: quotedSegments };
 }
+/** The discarding redirection that starts at `i` and ends at a word boundary, if any. */
+function discardedAt(command, i) {
+    return DISCARDED_OUTPUT.find((r) => command.startsWith(r, i) && /^(?:$|[ \t;|]|&&)/.test(command.slice(i + r.length, i + r.length + 2)));
+}
 /** The CLI of the build this code belongs to: the one `monolith` entry point that is known by identity, not by name. */
 const OWN_CLI = resolve(dirname(fileURLToPath(import.meta.url)), '..', 'cli', 'index.js');
 const realOrNull = (p) => {
@@ -113,8 +132,8 @@ const realOrNull = (p) => {
         return null;
     }
 };
-/** Programs whose quoted arguments are plain data: they may be quoted behind a `monolith` command. */
-const QUOTABLE_FILTERS = new Set(['grep', 'head', 'tail', 'wc', 'cat']);
+/** Programs whose quoted arguments are plain data they never evaluate: quoting them hides nothing. */
+const QUOTABLE_FILTERS = new Set(['grep', 'head', 'tail', 'wc', 'cat', 'ps', 'pgrep']);
 /**
  * The arguments of a MONOLITH invocation: `monolith ...`, or `node <this build's own cli/index.js> ...` (the documented
  * fallback when the shell function is absent). A script that merely has that name or path elsewhere is not one.
@@ -151,6 +170,14 @@ function isReadOnlySimple(tokens) {
         return false;
     if (prog === 'git' && rest[0] === 'worktree')
         return rest[1] === 'list' && rest.slice(2).every((t) => WORKTREE_LIST_FLAGS.has(t));
+    if (prog === 'git' && rest[0] === 'branch')
+        return rest.slice(1).every((t) => BRANCH_LIST_FLAGS.has(t));
+    if (prog === 'git' && rest[0] === 'remote')
+        return rest.slice(1).every((t) => t === '-v' || t === '--verbose');
+    if (prog === 'git' && rest[0] === 'stash')
+        return rest.length === 2 && rest[1] === 'list';
+    if (prog === 'git' && rest[0] === 'ls-remote')
+        return rest.slice(1).every((t) => LS_REMOTE_WORDS.has(t));
     if (prog === 'git')
         return rest[0] !== undefined && READ_ONLY_GIT.has(rest[0]);
     if (prog === 'find')
@@ -228,9 +255,14 @@ function classifyPipeline(segments, context, movedByCd, quoted) {
     const [first, ...filters] = segments;
     const args = monolithArgs(first, context, movedByCd);
     // Quoting is for prose arguments of MONOLITH; the worktree bootstrap keeps its exact unquoted shape (IDEA-006).
-    const quotingRefused = segments.some((s) => quoted.has(s) && (args === null || args[0] === 'worktree' || (s !== first && !QUOTABLE_FILTERS.has(s[0]))));
+    const mayQuote = (words) => {
+        if (args?.[0] === 'worktree')
+            return false;
+        return (words === first && args !== null) || QUOTABLE_FILTERS.has(words[0]);
+    };
+    const quotingRefused = segments.some((s) => quoted.has(s) && !mayQuote(s));
     if (quotingRefused)
-        return { action: 'implementation', reason: 'quoting outside a MONOLITH command is not analysed (conservative)' };
+        return { action: 'implementation', reason: 'quoting outside a MONOLITH command and plain-data filters is not analysed (conservative)' };
     if (segments.some((s) => s[0] === 'cd' && !cdStaysInside(s, context, movedByCd))) {
         return { action: 'implementation', reason: 'cd out of the worktree, or to a target this layer cannot resolve (conservative)' };
     }

@@ -147,6 +147,14 @@ export class FsEventStore {
         }
         return err instanceof Error ? err : new StoreIoError(String(err));
     }
+    /**
+     * DURABLE-PIN-RACE-001: the roll-forward of a committed prune removes the task's files, the staging files of a concurrent
+     * writer included, so that writer's publication can fail in any phase. Asked AFTER the failure, the register answers why.
+     * A commit is permanent, so the answer cannot be taken back; without one the failure is reported as what it is.
+     */
+    prunedMeanwhile(taskId, err) {
+        return (err instanceof SafeWriteError || err instanceof StoreIoError) && this.derive(taskId).kind === 'committed';
+    }
     // ----- version marker, bootstrap and diagnostic mode (Design A sections 13, 46.5) -----------------------------
     markerRead() {
         // The marker's own staging twin (a crash between link() and unlink(tmp) of its publication) may be repaired by whoever
@@ -1206,11 +1214,9 @@ export class FsEventStore {
                 }
                 if (err instanceof SafeWriteError && err.publication === 'UNKNOWN')
                     throw new AppendOutcomeUnknownError(taskId, seq, err);
-                // The directory we were about to write into is gone or replaced: if the task was pruned meanwhile, say so.
-                if (err instanceof SafeWriteError && (err.code === 'WRITE_PARENT_CHANGED' || err.code === 'WRITE_PARENT_MISSING')) {
-                    if (this.derive(taskId).kind === 'committed')
-                        throw new TaskPrunedError(taskId);
-                }
+                // Nothing was published: if the task was pruned meanwhile, that is why, and that is the answer.
+                if (this.prunedMeanwhile(taskId, err))
+                    throw new TaskPrunedError(taskId);
                 throw this.mapWriteError(err);
             }
         }
@@ -1305,14 +1311,20 @@ export class FsEventStore {
                 this.opts.onWarning?.(w);
         }
         catch (err) {
-            if (!(err instanceof SafeWriteError && err.code === 'WRITE_TARGET_EXISTS'))
+            if (!(err instanceof SafeWriteError && err.code === 'WRITE_TARGET_EXISTS')) {
+                if (this.prunedMeanwhile(taskId, err))
+                    throw new TaskPrunedError(taskId);
                 throw this.mapWriteError(err);
+            }
             // A concurrent/interrupted compaction made the same segment: fine iff it is byte-identical (checked below).
         }
         this.fsyncChain(this.segmentsDir(taskId));
         // K4: read the segment back; this proves the bytes, not the canonical identity (that was K2).
         const back = this.readManaged(join(this.segmentsDir(taskId), name), `segment ${name}`, MAX_SEGMENT_BYTES, taskId);
         if (back === null || sha256Hex(back) !== sha256Hex(data)) {
+            // A segment removed by the roll-forward of a prune is not damage.
+            if (back === null && this.derive(taskId).kind === 'committed')
+                throw new TaskPrunedError(taskId);
             throw new LogCorruptError(taskId, first.seq, `segment ${name} does not read back as written; loose events are kept`);
         }
         // K5: the segment is published and verified: only now are the loose copies of THESE events redundant (class B,
@@ -1414,7 +1426,7 @@ export class FsEventStore {
             if (err instanceof SafeWriteError && err.code === 'WRITE_TARGET_EXISTS') {
                 /* pinned before (a retry of the same creation): the pin is shared, not owned */
             }
-            else if (err instanceof SafeWriteError && (err.code === 'WRITE_PARENT_CHANGED' || err.code === 'WRITE_PARENT_MISSING') && this.derive(parentId).kind === 'committed') {
+            else if (this.prunedMeanwhile(parentId, err)) {
                 return 'parent-pruned';
             }
             else {

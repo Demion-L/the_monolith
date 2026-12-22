@@ -308,7 +308,7 @@ const PATCH_LINE_PADDING = /^[\s\u0085]+|(?<![\s\u0085])[\s\u0085]+$/g;
 export function applyPatchPaths(patch) {
     const paths = [];
     for (const line of patch.split(/\r?\n/)) {
-        const m = /^\*\*\* (?:Add File|Update File|Delete File|Move to): (.+)$/.exec(line.replace(PATCH_LINE_PADDING, ''));
+        const m = /^\*\*\* (?:Add File|Update File|Delete File|Move to): (.+)$/s.exec(line.replace(PATCH_LINE_PADDING, ''));
         if (m !== null)
             paths.push(m[1]);
     }

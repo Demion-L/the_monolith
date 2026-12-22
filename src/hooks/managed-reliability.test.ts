@@ -257,6 +257,13 @@ describe('every apply_patch header counts, however it is padded', () => {
     }
   });
 
+  it('keeps a header whose path holds a line separator or carriage return', () => {
+    for (const path of ['z\u2028/../victim.txt', 'z\u2029/../victim.txt', 'z\r/../victim.txt', '\u2028in.txt']) {
+      const patch = `*** Begin Patch\n*** Add File: /tmp/out.txt\n+x\n*** Delete File: ${path}\n*** End Patch\n`;
+      expect(applyPatchPaths(patch), JSON.stringify(path)).toHaveLength(2);
+    }
+  });
+
   it('stays linear on a padded line', () => {
     const started = Date.now();
     applyPatchPaths(`*** Begin Patch\n${' '.repeat(1_000_000)}x${' '.repeat(1_000_000)}y\n*** Add File: a\n`);

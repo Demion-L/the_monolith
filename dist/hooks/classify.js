@@ -297,15 +297,20 @@ export function isInsideWorktree(target, cwd, worktree) {
     return rel === '' || (!rel.startsWith('..') && !isAbsolute(rel));
 }
 /**
+ * Codex accepts a header line with surrounding Unicode space, so the path must be read from the trimmed line: a header
+ * this layer skips drops its file from the verdict. NEL is space to Codex (Rust) but not to `\s`.
+ */
+const PATCH_LINE_PADDING = /^[\s\u0085]+|(?<![\s\u0085])[\s\u0085]+$/g;
+/**
  * Paths named by an OpenAI Codex `apply_patch` envelope (`*** Add File:`, `*** Update File:`, `*** Delete File:`,
  * `*** Move to:`). Null when the text is not a recognisable patch or names no path (the caller then stays conservative).
  */
 export function applyPatchPaths(patch) {
     const paths = [];
     for (const line of patch.split(/\r?\n/)) {
-        const m = /^\*\*\* (?:Add File|Update File|Delete File|Move to): (.+)$/.exec(line);
+        const m = /^\*\*\* (?:Add File|Update File|Delete File|Move to): (.+)$/.exec(line.replace(PATCH_LINE_PADDING, ''));
         if (m !== null)
-            paths.push(m[1].trimEnd());
+            paths.push(m[1]);
     }
     return /^\*\*\* Begin Patch/m.test(patch) && paths.length > 0 ? paths : null;
 }

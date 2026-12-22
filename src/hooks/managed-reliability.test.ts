@@ -248,3 +248,18 @@ describe('oversized input never slips past the hook', () => {
     }
   }, 60_000);
 });
+
+describe('every apply_patch header counts, however it is padded', () => {
+  it('keeps the worktree path beside an outside one', () => {
+    for (const header of ['*** Add File: in.txt\u2028', '*** Add File: in.txt\u2029', '*** Add File: in.txt\r', '  *** Add File: in.txt', '\u0085*** Add File: in.txt\u0085']) {
+      const patch = `*** Begin Patch\n*** Add File: /tmp/out.txt\n+x\n${header}\n+y\n*** End Patch\n`;
+      expect(applyPatchPaths(patch), JSON.stringify(header)).toEqual(['/tmp/out.txt', 'in.txt']);
+    }
+  });
+
+  it('stays linear on a padded line', () => {
+    const started = Date.now();
+    applyPatchPaths(`*** Begin Patch\n${' '.repeat(1_000_000)}x${' '.repeat(1_000_000)}y\n*** Add File: a\n`);
+    expect(Date.now() - started).toBeLessThan(5_000);
+  });
+});

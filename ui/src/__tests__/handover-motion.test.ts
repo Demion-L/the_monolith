@@ -181,7 +181,16 @@ describe('stylesheet rules', () => {
   const all = [css, readFileSync(join(__dirname, '../styles/main.css'), 'utf8'), readFileSync(join(__dirname, '../styles/skins/cosmic-glass.css'), 'utf8')].join('\n');
   it('has no card lift and no card hover highlight any more', () => {
     expect(all).not.toMatch(/\.hv-acard:hover[^{]*\{[^}]*translateY\(-/);
-    expect(all).not.toMatch(/\.hv-acard:hover:not\(:disabled\)/);
+    expect(all).not.toMatch(/\.hv-acard:hover:not\(:disabled\)\s*\{[^}]*(box-shadow|translate)/);
+  });
+  it('has no hover brightening: no grid, no scan beam, no glitch', () => {
+    expect(all).not.toMatch(/hv-fxgrid|hv-fxscan|hv-scan|hv-glitch/);
+  });
+  it('keeps the card background on hover, against the skin-wide button:hover rule', () => {
+    expect(all).toMatch(/\[data-skin="cosmic-glass"\] \.hv-acard:hover:not\(:disabled\) \{ background: var\(--surface\);/);
+  });
+  it('gives the pulse its own band above the number row', () => {
+    expect(css).toMatch(/\.hv-acard\.hv-pulsing \{ padding-top: 46px; \}/);
   });
   it('has no border-trace effect', () => {
     expect(css).not.toMatch(/trace/i);
@@ -193,7 +202,7 @@ describe('stylesheet rules', () => {
     expect(css.slice(css.indexOf('Attention cards: effects that mean something'), firstNoPref)).not.toMatch(/animation\s*:/);
   });
   it('animates only transform, opacity, filter and stroke-dashoffset in the new keyframes', () => {
-    for (const name of ['hv-ecg', 'hv-blink', 'hv-scan', 'hv-glitch']) {
+    for (const name of ['hv-ecg', 'hv-blink']) {
       const body = css.match(new RegExp(`@keyframes ${name} \\{([\\s\\S]*?)\\n?\\}\\s*(?=@|\\n\\.|\\n/\\*|$)`))?.[1] ?? '';
       const props = [...body.matchAll(/([a-z-]+)\s*:/g)].map((m) => m[1]);
       for (const p of props) expect(['transform', 'opacity', 'filter', 'stroke-dashoffset']).toContain(p);

@@ -47,7 +47,6 @@ function redrawChart(): void {
 }
 function enter(): void {
   emit('hot', true);
-  decode(0);
   redrawChart();
 }
 const onPointerEnter = (e: PointerEvent): void => { if (isHoverPointer(e)) enter(); };
@@ -62,18 +61,16 @@ const pulse = computed(() => props.card.tone === 'err' && props.card.count > 0);
 <template>
   <button
     ref="root" type="button" class="hv-acard"
-    :class="[`hv-t-${card.tone}`, `hv-k-${color}`, { 'hv-acard-main': main, 'hv-linked': linked, 'hv-redraw': redraw, 'hv-decoding': decoding }]"
+    :class="[`hv-t-${card.tone}`, `hv-k-${color}`, { 'hv-acard-main': main, 'hv-linked': linked, 'hv-redraw': redraw, 'hv-decoding': decoding, 'hv-pulsing': pulse }]"
     aria-haspopup="dialog" data-testid="handover-attention"
     @click="emit('open', $event.currentTarget as HTMLElement)" @pointerenter="onPointerEnter" @pointerleave="onPointerLeave" @focus="onFocus" @blur="onBlur"
   >
-    <span class="hv-fx hv-fxgrid" aria-hidden="true" />
-    <span class="hv-fx hv-fxscan" aria-hidden="true" />
     <svg v-if="pulse" class="hv-fx hv-ecg" viewBox="0 0 600 40" preserveAspectRatio="none" aria-hidden="true" focusable="false" data-testid="handover-pulse"><path d="M0,20 H230 L245,20 L252,6 L262,36 L272,2 L282,26 L290,20 H600" /></svg>
     <span class="hv-fx hv-br hv-br-tl" aria-hidden="true" /><span class="hv-fx hv-br hv-br-tr" aria-hidden="true" />
     <span class="hv-fx hv-br hv-br-bl" aria-hidden="true" /><span class="hv-fx hv-br hv-br-brr" aria-hidden="true" />
     <span class="hv-fx hv-lk" aria-hidden="true">LOCKED</span>
     <span class="hv-ahead">
-      <span class="hv-aicon" aria-hidden="true">{{ icon }}</span>
+      <span class="hv-aicon" aria-hidden="true"><span :class="{ 'hv-aicon-rot': card.id === 'no-story' }">{{ icon }}</span></span>
       <span class="hv-num" :data-shown="shown">{{ finalText }}</span>
       <span v-if="main" class="hv-amain"><span class="hv-atitle">{{ card.title }}</span><span class="hv-atext">{{ card.text }}</span></span>
     </span>

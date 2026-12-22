@@ -20,6 +20,11 @@
   --reported: #7aa7ff;
   --active: #4cc2ff;
   --neutral-fill: #7d8798;
+  /* Handover frames and muted amber: cool translucent Cosmic Blue / Violet / Ice Cyan; amber only for Warning / Stale. */
+  --hv-warn: #d6ad68;
+  --hv-frame: rgba(112, 143, 196, 0.5);
+  --hv-frame-2: rgba(161, 154, 216, 0.42);
+  --hv-glow: rgba(125, 211, 252, 0.16);
   color-scheme: dark;
   /* Type scale (UI-003D). Small labels never go below 12px. */
   --fs-body: 16px;
@@ -662,7 +667,13 @@ button:disabled { opacity: 0.5; cursor: default; }
 .status-badge.tone-done { border-color: var(--accent); color: var(--accent); }
 .status-badge.tone-planned { border-color: var(--muted); color: var(--muted); }
 
-/* ---- Handover dashboard (progressive disclosure). Colours come from the shared tokens; text always names the state. ---- */
+/* ---- Handover dashboard (progressive disclosure). Colours come from the shared tokens; text always names the state. ----
+   Scoped tokens: structural frames are cool and translucent (never a state colour); --warn is a muted amber inside
+   the dashboard only, so other pages keep the global palette. Failed stays coral (--err), Verified green (--ok),
+   Active cyan (--active), Unknown neutral grey (--muted). */
+.hv {
+  --warn: var(--hv-warn);
+}
 .hv-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; flex-wrap: wrap; }
 .hv-head > div { flex: 1 1 320px; min-width: 0; }
 .hv-head h2 { margin-bottom: 4px; }
@@ -674,7 +685,7 @@ button:disabled { opacity: 0.5; cursor: default; }
 .hv-tag { font-size: var(--fs-label); border: 1px solid var(--warn); color: var(--warn); border-radius: 4px; padding: 1px 8px; letter-spacing: 0.04em; }
 .hv-calm { margin: 0; padding: 14px 16px; border: 1px solid var(--border); border-radius: 8px; background: var(--surface-2); color: var(--muted); }
 
-.hv-verdict { --t: var(--muted); display: grid; grid-template-columns: auto minmax(0, 1fr) minmax(220px, 300px); gap: 16px 20px; align-items: start; margin-top: 12px; padding: 18px 20px; border: 1px solid var(--t); border-radius: 12px; background: var(--surface-2); box-shadow: 0 0 28px -14px var(--t); }
+.hv-verdict { --t: var(--muted); display: grid; grid-template-columns: auto minmax(0, 1fr) minmax(220px, 300px); gap: 16px 20px; align-items: start; margin-top: 12px; padding: 18px 20px; border: 1px solid var(--hv-frame); border-radius: 12px; background: var(--surface-2); box-shadow: 0 0 28px -14px var(--hv-glow); }
 .hv-verdict.hv-t-warn, .hv-acard.hv-t-warn { --t: var(--warn); } .hv-verdict.hv-t-err, .hv-acard.hv-t-err { --t: var(--err); } .hv-verdict.hv-t-meta, .hv-acard.hv-t-meta { --t: var(--meta); } .hv-verdict.hv-t-info { --t: var(--info); } .hv-acard.hv-t-info { --t: var(--active); } .hv-verdict.hv-t-neutral { --t: var(--muted); }
 .hv-icon { width: 64px; height: 64px; border-radius: 50%; border: 3px solid var(--t); color: var(--t); display: grid; place-items: center; font-size: 30px; font-weight: 800; box-shadow: 0 0 18px -4px var(--t); }
 .hv-verdict-title { margin: 0 0 4px; font-size: 28px; line-height: 1.15; font-weight: 800; letter-spacing: 0.04em; color: var(--t); }
@@ -709,6 +720,15 @@ button:disabled { opacity: 0.5; cursor: default; }
 .hv-track { display: flex; gap: 2px; height: 12px; border-radius: 6px; overflow: hidden; background: var(--border); }
 .hv-bar-compact .hv-track { height: 8px; min-width: 120px; }
 .hv-seg { flex-basis: 0; min-width: 4px; }
+.hv-donutbar { display: flex; align-items: center; gap: 16px; margin: 4px 0 6px; flex-wrap: wrap; }
+.hv-donutbar .hv-legend { flex: 1 1 150px; margin: 0; grid-template-columns: minmax(0, 1fr); }
+.hv-donut { position: relative; width: 112px; height: 112px; flex: none; }
+.hv-donut svg { width: 100%; height: 100%; display: block; }
+.hv-donut circle { stroke-width: 5.5; }
+.hv-donut-bg { stroke: var(--border); }
+.hv-donut-n { position: absolute; inset: 0; display: grid; place-items: center; font: 700 22px/1 ui-monospace, 'SF Mono', Menlo, Consolas, monospace; }
+.hv-arc-ok { stroke: var(--ok); } .hv-arc-info { stroke: var(--reported); } .hv-arc-warn { stroke: var(--warn); } .hv-arc-neutral { stroke: var(--neutral-fill); }
+.hv-arc-err { stroke: var(--err); } .hv-arc-meta { stroke: var(--meta); } .hv-arc-active { stroke: var(--active); }
 .hv-s-ok { background: var(--ok); } .hv-s-info { background: var(--reported); } .hv-s-warn { background: var(--warn); }
 .hv-s-neutral { background: var(--neutral-fill); } .hv-s-err { background: var(--err); } .hv-s-meta { background: var(--meta); } .hv-s-active { background: var(--active); } .hv-s-empty { background: transparent; }
 .hv-legend { list-style: none; margin: 8px 0 0; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 2px 18px; font-size: var(--fs-secondary); }
@@ -771,7 +791,7 @@ button:disabled { opacity: 0.5; cursor: default; }
 }
 
 /* Handover passport: name, then four tiles. Status words sit in pills; colour only reinforces them. */
-.hv-passport { display: block; padding: 14px 16px; border: 1px solid var(--border); border-radius: 12px; background: var(--surface); min-width: 0; }
+.hv-passport { display: block; padding: 14px 16px; border: 1px solid var(--hv-frame-2); border-radius: 12px; background: var(--surface); min-width: 0; }
 .hv-pname { margin: 0; font-size: 22px; font-weight: 800; letter-spacing: 0.06em; line-height: 1.15; overflow-wrap: anywhere; }
 .hv-pkicker { margin: 2px 0 12px; font-size: var(--fs-label); letter-spacing: 0.14em; text-transform: uppercase; color: var(--muted); }
 .hv-tiles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }

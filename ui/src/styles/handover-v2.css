@@ -17,7 +17,7 @@
 /* gradient frame, pink to violet, drawn as a masked ring so the glass behind stays visible */
 .hv-v2::before {
   content: ""; position: absolute; inset: 0; padding: 1px; border-radius: inherit; pointer-events: none; z-index: 2;
-  background: linear-gradient(180deg, transparent 40%, color-mix(in srgb, var(--hv-violet) 45%, transparent) 78%, var(--hv-violet)), linear-gradient(135deg, color-mix(in srgb, var(--hv-pink) 75%, transparent), color-mix(in srgb, var(--hv-violet) 55%, transparent) 55%, color-mix(in srgb, var(--hv-sky) 30%, transparent));
+  background: linear-gradient(135deg, color-mix(in srgb, var(--hv-pink) 75%, transparent), color-mix(in srgb, var(--hv-violet) 55%, transparent) 55%, color-mix(in srgb, var(--hv-sky) 30%, transparent));
   -webkit-mask: linear-gradient(black 0 0) content-box, linear-gradient(black 0 0);
   -webkit-mask-composite: xor; mask-composite: exclude;
 }
@@ -98,21 +98,14 @@
   border-color: color-mix(in srgb, var(--k) 38%, var(--border)); box-shadow: none;
   background: linear-gradient(160deg, color-mix(in srgb, var(--k) 10%, transparent), transparent 55%), var(--surface-2);
 }
-/* Top accent line (thickest in the middle, fading towards the corners), soft glow under it and a glow in the upper-left corner. */
+/* accent line along the top edge: spans the card, thickest in the middle and fading out towards both corners */
 .hv-acard::before {
-  content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; z-index: 0;
+  content: ""; position: absolute; left: 0; right: 0; top: 0; height: 16px; pointer-events: none; z-index: 0;
   background:
     linear-gradient(90deg, transparent, color-mix(in srgb, var(--k) 55%, transparent) 14%, var(--k) 50%, color-mix(in srgb, var(--k) 55%, transparent) 86%, transparent) top / 100% 2px no-repeat,
-    radial-gradient(ellipse 60% 16px at 50% 0, color-mix(in srgb, var(--k) 30%, transparent), transparent 75%),
-    radial-gradient(circle 65px at 35px 35px, color-mix(in srgb, var(--k) 22%, transparent), transparent 70%);
+    radial-gradient(ellipse 60% 100% at 50% 0, color-mix(in srgb, var(--k) 30%, transparent), transparent 75%);
 }
-/* Rounded lower rim: the card's own border, brighter towards the bottom, following the corner radius. */
-.hv-acard::after, .hv-v2 .hv-passport::after {
-  content: ""; position: absolute; inset: 0; padding: 2px; border-radius: inherit; pointer-events: none; z-index: 0;
-  background: linear-gradient(180deg, transparent 35%, color-mix(in srgb, var(--k) 40%, transparent) 72%, var(--k));
-  -webkit-mask: linear-gradient(black 0 0) content-box, linear-gradient(black 0 0);
-  -webkit-mask-composite: xor; mask-composite: exclude;
-}
+.hv-acard::after { content: ""; position: absolute; left: -30px; top: -30px; width: 130px; height: 130px; border-radius: 50%; pointer-events: none; background: radial-gradient(circle, color-mix(in srgb, var(--k) 22%, transparent), transparent 70%); }
 .hv-acard > * { position: relative; z-index: 1; }
 .hv-acard:hover:not(:disabled) { border-color: var(--k); box-shadow: 0 0 22px -10px var(--k); }
 .hv-acard:focus-visible { outline: 2px solid var(--k); outline-offset: 2px; }
@@ -154,4 +147,3 @@
   .hv-attn { grid-template-columns: minmax(0, 1fr); }
   .hv-attn > li.hv-attn-main { grid-column: auto; }
 }
-

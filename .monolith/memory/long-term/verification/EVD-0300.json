@@ -1,0 +1,15 @@
+{
+  "schema": 1,
+  "id": "EVD-0300",
+  "storyId": "BETA-020",
+  "command": "bash docs/release/acceptance/managed-execution/upgrade.sh",
+  "result": "pass",
+  "exitCode": 0,
+  "provenance": "OBSERVED",
+  "source": "monolith evidence run",
+  "recordedAt": "2026-12-22T14:52:54.011Z",
+  "gitHead": "3cb510a3584835de05c37035bdd105e171cc2e03",
+  "dirty": false,
+  "note": null,
+  "durationMs": 32988
+}

@@ -3,8 +3,10 @@
  *
  * This is NOT a shell parser. File tools are classified by name; a Bash command is "read-only" only when it is a
  * single simple command (or a plain `|` pipeline, or a `;` / `&&` chain, of them, each element checked on its own) made of tokens that can be checked by exact comparison
- * against a short allowlist. Anything else — redirections, substitutions, `&&`, `;`, quoting, environment prefixes,
- * unknown programs — is UNCLASSIFIED and, in managed mode, treated as a potential write. False positives merely
+ * against a short allowlist. Literal quotes are accepted only in a pipeline that starts with `monolith` (mission
+ * summaries and reasons are prose; without them no mission could be finished with a summary). Anything else —
+ * redirections, substitutions, `||`, `&`, subshells, environment prefixes, unknown programs — is UNCLASSIFIED and, in
+ * managed mode, treated as a potential write. False positives merely
  * enrol a Mission earlier; a false negative is never produced for the shapes handled here.
  *
  * Boundary: only calls the host routes through the hook are classified. A write made by a program that a command
@@ -25,7 +27,13 @@ export interface Classification {
     action: ActionClass;
     reason: string;
 }
-export declare function classifyBashCommand(command: string): Classification;
+export interface BashContext {
+    /** Directory the command starts in; needed to resolve a relative script path. */
+    cwd?: string;
+    /** Test seam: the CLI treated as this build's own. */
+    ownCli?: string;
+}
+export declare function classifyBashCommand(command: string, context?: BashContext): Classification;
 /** True when `target` (resolved against `cwd`) lies inside `worktree`. Symlinks of existing ancestors are resolved. */
 export declare function isInsideWorktree(target: string, cwd: string, worktree: string): boolean;
 /**

@@ -80,6 +80,8 @@ write and blocks a controlled write that cannot be enrolled. Never checkpoint or
 via `monolith mission handoff <id> --reason "..."`. Details: `docs/reference/managed-execution.md`.
 
 This repository runs with `execution.mode: managed` (`monolith.config.json`) and a project-scoped hook (`.claude/settings.json`).
+To preview Mission Control, run `monolith ui --port N` with the Bash tool's background option and stop it with `TaskStop`
+(no `nohup`, `&` or `pkill`). A state lock problem is diagnosed with `monolith state lock`; `state lock recover` is the owner's.
 A denied write names its remedy: on a Story or session `CONFLICT`, finish the stale Mission (`monolith mission finish`) or hand
 it off explicitly; after a crash or restart, the same worktree reuses its Mission, so continue it. Do not disable the hook or
 edit the config to get past a denial; report it. `monolith hook status` shows whether enforcement is active.

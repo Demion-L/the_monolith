@@ -50,11 +50,24 @@
  *      never existed because of this attempt; only this process's own
  *      uniquely-named staging file is ever touched by its own cleanup. See
  *      `createAndPublish` below and ADR-008 for the full argument.
+ *
+ *   6. A reboot is proof of death only for this machine on a local filesystem.
+ *      Every process of an earlier boot is gone, but a different boot id alone
+ *      may also mean another host sharing the directory. `dead` therefore also
+ *      requires the same machine identity in the record and a local filesystem
+ *      type under the lock (see `isLocalFilesystem`). Anything else stays
+ *      `unknown`, and only an operator may clear it (`forceRecoverLock`).
  */
 
 import {
   writeSync,
   closeSync,
+  openSync,
+  readSync,
+  fstatSync,
+  readdirSync,
+  realpathSync,
+  constants as fsConstants,
   lstatSync,
   unlinkSync,
   fchmodSync,
@@ -63,7 +76,7 @@ import {
   readlinkSync,
 } from 'fs';
 import { basename, dirname } from 'path';
-import { randomBytes } from 'crypto';
+import { createHash, randomBytes } from 'crypto';
 import { performance } from 'perf_hooks';
 import { LockTimeoutError, LockUnsafeError, LockCreationError, ValidationError, type LockCreationPhase } from './errors.js';
 import {
@@ -188,6 +201,9 @@ export interface OwnerIdentity {
   pidns: string | null;
   /** Process start time in clock ticks since boot (`/proc/<pid>/stat`, field 22): detects PID reuse. */
   start: string | null;
+  /** Machine identity (a hash of `/etc/machine-id`): stable across reboots, so it tells a reboot of this machine
+   * from another host. Absent when it cannot be established, and in a `v:2` record. */
+  host?: string;
 }
 
 /** The OS probes liveness decisions rest on; injectable for tests only. */
@@ -215,6 +231,51 @@ const NO_IDENTITY: OwnerIdentity = { boot: null, pidns: null, start: null };
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 const PIDNS_RE = /^pid:\[[0-9]{1,20}\]$/;
 const START_RE = /^[0-9]{1,20}$/;
+const HOST_RE = /^[0-9a-f]{16}$/;
+const MACHINE_ID_RE = /^[0-9a-f]{32}$/;
+const MACHINE_ID_PATHS = ['/etc/machine-id', '/var/lib/dbus/machine-id'];
+
+/** The raw machine id never leaves this function: only an application-specific hash is recorded (machine-id(5)). */
+function machineIdentity(ops: ProcOps): string | undefined {
+  for (const path of MACHINE_ID_PATHS) {
+    try {
+      const id = ops.readText(path).trim();
+      if (MACHINE_ID_RE.test(id)) return createHash('sha256').update(`monolith-lock\n${id}`).digest('hex').slice(0, 16);
+    } catch {
+      // try the next location
+    }
+  }
+  return undefined;
+}
+
+/** Filesystems that cannot be mounted by two running kernels at once. Network, shared-folder, FUSE, cluster and
+ * overlay filesystems are deliberately absent: there a different boot id may belong to a live process elsewhere. */
+const LOCAL_FILESYSTEMS = new Set(['ext2', 'ext3', 'ext4', 'xfs', 'btrfs', 'f2fs', 'zfs', 'bcachefs', 'tmpfs']);
+
+/** Whether `dir` lives on a filesystem of the allowlist above, per `/proc/self/mountinfo`. Unknown means `false`. */
+export function isLocalFilesystem(dir: string, ops: ProcOps = realProcOps): boolean {
+  if (ops.platform !== 'linux') return false;
+  try {
+    const target = realpathSync(dir);
+    let best = -1;
+    let type: string | undefined;
+    for (const line of ops.readText('/proc/self/mountinfo').split('\n')) {
+      const sep = line.indexOf(' - ');
+      if (sep < 0) continue;
+      const mount = line.slice(0, sep).split(' ')[4]?.replace(/\\([0-7]{3})/g, (_, o: string) => String.fromCharCode(parseInt(o, 8)));
+      if (mount === undefined) continue;
+      if (mount !== '/' && target !== mount && !target.startsWith(`${mount}/`)) continue;
+      // `>=`: a later mount on the same point hides the earlier one.
+      if (mount.length >= best) {
+        best = mount.length;
+        type = line.slice(sep + 3).split(' ')[0];
+      }
+    }
+    return type !== undefined && LOCAL_FILESYSTEMS.has(type);
+  } catch {
+    return false;
+  }
+}
 
 /** State letter and start ticks from `/proc/<pid>/stat`. The command name is
  * parenthesised and may itself contain spaces and parentheses, so parsing
@@ -239,10 +300,12 @@ export function captureIdentity(ops: ProcOps = realProcOps): OwnerIdentity {
     const boot = ops.readText('/proc/sys/kernel/random/boot_id').trim();
     const pidns = ops.readlink('/proc/self/ns/pid');
     const stat = parseProcStat(ops.readText('/proc/self/stat'));
+    const host = machineIdentity(ops);
     return {
       boot: UUID_RE.test(boot) ? boot : null,
       pidns: PIDNS_RE.test(pidns) ? pidns : null,
       start: stat ? stat.start : null,
+      ...(host !== undefined ? { host } : {}),
     };
   } catch {
     return NO_IDENTITY;
@@ -278,10 +341,15 @@ export function judgeOwner(
   record: LockRecord,
   ours: OwnerIdentity,
   ops: ProcOps = realProcOps,
+  env: { localFilesystem: boolean } = { localFilesystem: false },
 ): { verdict: LivenessVerdict; reason: string } {
   if (ours.boot === null || ours.pidns === null) return { verdict: 'unknown', reason: 'no-local-identity' };
   if (record.boot === null || record.pidns === null) return { verdict: 'unknown', reason: 'weak-record' };
-  if (record.boot !== ours.boot) return { verdict: 'unknown', reason: 'boot-mismatch' };
+  if (record.boot !== ours.boot) {
+    // Invariant 6: the same machine booted again, so the recording process cannot exist any more.
+    const sameMachine = typeof record.host === 'string' && record.host === ours.host;
+    return sameMachine && env.localFilesystem ? { verdict: 'dead', reason: 'rebooted' } : { verdict: 'unknown', reason: 'boot-mismatch' };
+  }
   if (record.pidns !== ours.pidns) return { verdict: 'unknown', reason: 'pidns-mismatch' };
   if (record.pid === ops.pid) return { verdict: 'alive', reason: 'same-process' };
 
@@ -339,16 +407,18 @@ function makeOwnRecord(hooks: LockTestHooks = {}): LockRecord {
   return { pid: process.pid, nonce: randomBytes(8).toString('hex'), ...ownIdentity(hooks.procOps) };
 }
 
-/** The exact bytes written as a lock file's body. */
+/** The exact bytes written as a lock file's body. `v:3` adds `host`; a record without it keeps the `v:2` form, which
+ * is still read (a lock left by an earlier build), and an earlier build treats `v:3` as unrecognised and waits. */
 export function formatLockRecord(r: LockRecord): string {
-  return JSON.stringify({ v: 2, pid: r.pid, nonce: r.nonce, boot: r.boot, pidns: r.pidns, start: r.start });
+  const base = { pid: r.pid, nonce: r.nonce, boot: r.boot, pidns: r.pidns, start: r.start };
+  return JSON.stringify(r.host === undefined ? { v: 2, ...base } : { v: 3, ...base, host: r.host });
 }
 
 /** Content identity, not liveness. Used to detect whether a lock file has
  * changed (recovered by someone else, or released) between two reads. */
 function sameRecord(a: LockRecord | null, b: LockRecord | null): boolean {
   if (a === null || b === null) return a === b;
-  return a.pid === b.pid && a.nonce === b.nonce && a.boot === b.boot && a.pidns === b.pidns && a.start === b.start;
+  return a.pid === b.pid && a.nonce === b.nonce && a.boot === b.boot && a.pidns === b.pidns && a.start === b.start && a.host === b.host;
 }
 
 /**
@@ -365,18 +435,21 @@ function parseLockRecord(raw: string): LockRecord | null {
     return null;
   }
   if (typeof o !== 'object' || o === null || Array.isArray(o)) return null;
-  const keys = Object.keys(o);
-  if (keys.length !== RECORD_KEYS.length || !RECORD_KEYS.every((k) => keys.includes(k))) return null;
   const r = o as Record<string, unknown>;
+  const expected = r.v === 3 ? [...RECORD_KEYS, 'host'] : RECORD_KEYS;
+  const keys = Object.keys(o);
+  if (keys.length !== expected.length || !expected.every((k) => keys.includes(k))) return null;
   const optional = (v: unknown, re: RegExp): string | null | undefined =>
     v === null ? null : typeof v === 'string' && re.test(v) ? v : undefined;
   const boot = optional(r.boot, UUID_RE);
   const pidns = optional(r.pidns, PIDNS_RE);
   const start = optional(r.start, START_RE);
-  if (r.v !== 2 || !Number.isInteger(r.pid) || (r.pid as number) <= 0 || (r.pid as number) > 2 ** 31 - 1) return null;
+  const host = r.v === 3 && typeof r.host === 'string' && HOST_RE.test(r.host) ? r.host : undefined;
+  if ((r.v !== 2 && r.v !== 3) || (r.v === 3 && host === undefined) || !Number.isInteger(r.pid) || (r.pid as number) <= 0 || (r.pid as number) > 2 ** 31 - 1) return null;
   if (typeof r.nonce !== 'string' || !/^[0-9a-f]{16}$/.test(r.nonce)) return null;
   if (boot === undefined || pidns === undefined || start === undefined) return null;
   const parsed: LockRecord = { pid: r.pid as number, nonce: r.nonce, boot, pidns, start };
+  if (host !== undefined) parsed.host = host;
   // Canonical form only: `JSON.parse` silently accepts duplicate keys (last one
   // wins), whitespace, reordered keys and a trailing newline. A record is
   // exactly what `formatLockRecord` writes, byte for byte, or it is not a record.
@@ -398,7 +471,9 @@ function parseLockRecord(raw: string): LockRecord | null {
  */
 type LockInspection =
   | { kind: 'absent' }
-  | { kind: 'valid'; record: LockRecord }
+  /** `residue`: the publisher's staging name still links to the same file (it was interrupted between `link()` and
+   * removing its own temporary name, or is between those two calls right now). */
+  | { kind: 'valid'; record: LockRecord; residue?: string }
   | { kind: 'unsafe'; class: 'structural' | 'content'; fileCode: ProjectFileErrorCode; detail: string };
 
 function inspectLock(boundary: string, path: string): LockInspection {
@@ -413,14 +488,44 @@ function inspectLock(boundary: string, path: string): LockInspection {
   // Missing, or still being released/re-acquired after the retries: not
   // observed. The exclusive create attempt that follows is the arbiter.
   if (r.code === 'FILE_MISSING' || r.code === 'FILE_CHANGED') return { kind: 'absent' };
+  if (r.code === 'FILE_HARDLINKED') {
+    const published = readInterruptedPublication(path);
+    if (published) return { kind: 'valid', ...published };
+  }
   return { kind: 'unsafe', class: 'structural', fileCode: r.code, detail: r.detail };
 }
 
+/**
+ * A lock with exactly two names, the other being the staging name its own record implies, is this module's own
+ * publication caught between `link()` and `unlink()`. Its owner is judged like any other; every other hardlinked
+ * file stays `unsafe`.
+ */
+function readInterruptedPublication(path: string): { record: LockRecord; residue: string } | null {
+  let fd: number | undefined;
+  try {
+    fd = openSync(path, fsConstants.O_RDONLY | fsConstants.O_NOFOLLOW | fsConstants.O_NONBLOCK);
+    const st = fstatSync(fd, { bigint: true });
+    if (!st.isFile() || st.nlink !== 2n || st.size > BigInt(MAX_LOCK_BYTES)) return null;
+    const buffer = Buffer.alloc(Number(st.size));
+    if (readSync(fd, buffer, 0, buffer.length, 0) !== buffer.length) return null;
+    const record = parseLockRecord(buffer.toString('utf8'));
+    if (record === null) return null;
+    const residue = stagingPath(path, record);
+    return fileIdentity(residue) === `${st.dev}:${st.ino}` ? { record, residue } : null;
+  } catch {
+    return null;
+  } finally {
+    if (fd !== undefined) closeSync(fd);
+  }
+}
+
 /** Valid record or null. `unsafe` is deliberately collapsed to null here for
- * the two callers that must merely refuse to act on it (invariant 2). */
+ * the callers that must merely refuse to act on it (invariant 2). A lock that
+ * still has its publisher's second name is null too: release and publication
+ * confirmation stay fail-closed, only dead-owner recovery reads through it. */
 function readLockRecord(boundary: string, path: string): LockRecord | null {
   const i = inspectLock(boundary, path);
-  return i.kind === 'valid' ? i.record : null;
+  return i.kind === 'valid' && i.residue === undefined ? i.record : null;
 }
 
 /** Write `buffer` to `fd` in full, looping on short writes (a single
@@ -600,6 +705,8 @@ function recoveryMutexPath(lockPath: string): string {
 type RecoveryResult =
   | { outcome: 'recovered' }
   | { outcome: 'mutex-busy' }
+  /** A dead process had left the recovery mutex behind and it was removed; nothing else was touched yet. */
+  | { outcome: 'mutex-reclaimed' }
   /** The lock changed or its owner is no longer provably dead: nothing was touched. */
   | { outcome: 'aborted'; reason: string }
   /** The owner is dead but its lock could not be removed (EACCES/EROFS/EIO, …),
@@ -614,6 +721,50 @@ function fileIdentity(path: string): string | null | undefined {
     return `${st.dev}:${st.ino}`;
   } catch (err) {
     return errno(err) === 'ENOENT' ? null : undefined;
+  }
+}
+
+function judge(lockPath: string, record: LockRecord, hooks: LockTestHooks = {}): { verdict: LivenessVerdict; reason: string } {
+  const ops: ProcOps = { ...realProcOps, ...hooks.procOps };
+  return judgeOwner(record, ownIdentity(hooks.procOps), ops, { localFilesystem: isLocalFilesystem(dirname(lockPath), ops) });
+}
+
+/** Remove a dead publisher's leftover second name, and only if it is still the very file that was the lock. */
+function removeStagingResidue(lockPath: string, record: LockRecord, identity: string | null | undefined): void {
+  const staging = stagingPath(lockPath, record);
+  if (typeof identity !== 'string' || fileIdentity(staging) !== identity) return;
+  try {
+    unlinkSync(staging);
+  } catch {
+    // a harmless leftover: it no longer links to anything that is read
+  }
+}
+
+/**
+ * Remove a recovery mutex whose holder is provably dead. "Read, then delete" is not atomic, so the right to delete
+ * THAT mutex is first made exclusive: a claim file named after the dead holder's nonce, created like any lock. A new
+ * mutex has a new nonce, and the old one can only be removed by the claim's holder, so after re-reading under the
+ * claim nothing else can be deleted by mistake. A claim left by a second crash is never taken over (operator only),
+ * which ends the regress.
+ */
+async function reclaimDeadMutex(parent: ParentRef, mutexPath: string, fsyncMetadata: boolean, hooks: LockTestHooks): Promise<boolean> {
+  const boundary = boundaryPathOf(parent);
+  const seen = inspectLock(boundary, mutexPath);
+  if (seen.kind !== 'valid' || judge(mutexPath, seen.record, hooks).verdict !== 'dead') return false;
+  const claimPath = `${mutexPath}.claim.${seen.record.nonce}`;
+  const claim = makeOwnRecord(hooks);
+  if ((await createAndPublish(parent, claimPath, claim, fsyncMetadata, hooks)) === 'lost-race') return false;
+  try {
+    const current = inspectLock(boundary, mutexPath);
+    if (current.kind !== 'valid' || !sameRecord(current.record, seen.record)) return false;
+    const before = fileIdentity(mutexPath);
+    unlinkSync(mutexPath);
+    removeStagingResidue(mutexPath, current.record, before);
+    return true;
+  } catch {
+    return false;
+  } finally {
+    releaseIfOwned(boundary, claimPath, claim);
   }
 }
 
@@ -634,14 +785,10 @@ function fileIdentity(path: string): string | null | undefined {
  * without touching anything ('aborted'). Neither case ever deletes a lock
  * that belongs to a new owner — see ADR-008 for the full argument.
  *
- * The recovery mutex itself is NEVER taken from another process based on
- * age or liveness: if its holder crashes mid-recovery, the mutex simply
- * stays held, and every future recovery attempt for this lock reports
- * 'mutex-busy' until a human removes it by hand. This is a deliberate
- * safety-over-availability trade-off (no recursive stale-mutex recovery)
- * — it never corrupts state.json and never causes double ownership; it
- * only means automatic crash recovery for *this* lock is unavailable
- * until that's cleaned up.
+ * The recovery mutex is never taken because of its age. When its holder is
+ * PROVABLY dead it is removed by `reclaimDeadMutex`, which first takes an
+ * exclusive claim named after that dead holder's nonce; a holder that cannot be
+ * proven dead keeps it, and only an operator may clear it.
  */
 async function recoverDeadOwner(
   parent: ParentRef,
@@ -660,7 +807,7 @@ async function recoverDeadOwner(
   // liveness or age, see module doc) are unchanged; only how it is
   // physically created is shared code now.
   if ((await createAndPublish(parent, mutexPath, mutexRecord, fsyncMetadata, hooks)) === 'lost-race') {
-    return { outcome: 'mutex-busy' };
+    return (await reclaimDeadMutex(parent, mutexPath, fsyncMetadata, hooks)) ? { outcome: 'mutex-reclaimed' } : { outcome: 'mutex-busy' };
   }
 
   try {
@@ -668,11 +815,12 @@ async function recoverDeadOwner(
     // mutex — time has passed since the caller's own read, and this is
     // the check that actually matters: nothing but the mutex holder can
     // delete this specific stale record from here on.
-    const current = readLockRecord(boundaryPathOf(parent), lockPath);
+    const seen = inspectLock(boundaryPathOf(parent), lockPath);
+    const current = seen.kind === 'valid' ? seen.record : null;
     if (current === null || !sameRecord(current, observed)) {
       return { outcome: 'aborted', reason: 'lock changed or vanished while acquiring the recovery mutex' };
     }
-    const judged = judgeOwner(current, ownIdentity(hooks.procOps), { ...realProcOps, ...hooks.procOps });
+    const judged = judge(lockPath, current, hooks);
     if (judged.verdict !== 'dead') {
       return { outcome: 'aborted', reason: `owner no longer provably dead (${judged.verdict}: ${judged.reason})` };
     }
@@ -698,6 +846,7 @@ async function recoverDeadOwner(
     if (after !== null && after === before) {
       return { outcome: 'unlink-failed', cause: new Error('unlink reported success but the same lock file is still present') };
     }
+    removeStagingResidue(lockPath, current, before);
     return { outcome: 'recovered' };
   } finally {
     releaseIfOwned(boundaryPathOf(parent), mutexPath, mutexRecord);
@@ -754,8 +903,6 @@ export async function acquireLock(
   const started = now();
   const deadline = started + opts.timeoutMs;
   const own = makeOwnRecord(testHooks);
-  const ours = ownIdentity(testHooks.procOps);
-  const probeOps: ProcOps = { ...realProcOps, ...testHooks.procOps };
   const baseDelay = Math.max(1, opts.retryDelayMs);
   const maxDelay = baseDelay * BACKOFF_CAP_FACTOR;
 
@@ -800,11 +947,11 @@ export async function acquireLock(
       observation = `${inspection.detail}; the file was left untouched`;
     } else if (inspection.kind === 'valid') {
       key = `${inspection.record.pid}:${inspection.record.nonce}`;
-      const judged = judgeOwner(inspection.record, ours, probeOps);
+      const judged = judge(lockPath, inspection.record, testHooks);
       observation = `owner pid ${inspection.record.pid} is ${judged.verdict} (${judged.reason})`;
       if (judged.verdict === 'dead') {
         const result = await recoverDeadOwner(parent, lockPath, inspection.record, opts.fsyncMetadata, testHooks);
-        if (result.outcome === 'recovered') {
+        if (result.outcome === 'recovered' || result.outcome === 'mutex-reclaimed') {
           progressed = true;
           lastFailure = undefined;
           lastFailureText = '';
@@ -836,5 +983,104 @@ export async function acquireLock(
     const jittered = delay / 2 + random() * (delay / 2);
     await wait(Math.min(jittered, remaining));
     delay = Math.min(delay * 2, maxDelay);
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Diagnostics and operator recovery
+// ---------------------------------------------------------------------------
+
+export interface LockFileReport {
+  path: string;
+  /** `held`: a well-formed record. `unrecognised`: something that is not one. */
+  kind: 'held' | 'unrecognised';
+  pid?: number;
+  verdict: LivenessVerdict;
+  reason: string;
+  /** Names this exact file for `forceRecoverLock`: the record's nonce, else a digest of its bytes. */
+  token: string | null;
+}
+
+export interface LockReport {
+  lock: LockFileReport | null;
+  mutex: LockFileReport | null;
+  /** Leftovers of interrupted writes next to the state file. Reported only: nothing here is ever read as state. */
+  residue: string[];
+}
+
+function reportFile(path: string, hooks: LockTestHooks): LockFileReport | null {
+  if (fileIdentity(path) === null) return null;
+  const boundary = dirname(path);
+  const seen = inspectLock(boundary, path);
+  if (seen.kind === 'absent') return null;
+  if (seen.kind === 'valid') {
+    const judged = judge(path, seen.record, hooks);
+    return { path, kind: 'held', pid: seen.record.pid, ...judged, token: seen.record.nonce };
+  }
+  const bytes = readBoundedFileStable(path, 'lock file', { boundary, maxBytes: MAX_LOCK_BYTES, allowEmpty: true }, true);
+  const token = bytes.ok && 'content' in bytes ? createHash('sha256').update(bytes.content).digest('hex').slice(0, 16) : null;
+  return { path, kind: 'unrecognised', verdict: 'unknown', reason: seen.class === 'content' ? 'unrecognised-content' : seen.fileCode, token };
+}
+
+/** Read-only. Takes no lock and changes nothing, so it works while the state cannot be written. */
+export function inspectLockState(lockPath: string, hooks: LockTestHooks = {}): LockReport {
+  const dir = dirname(lockPath);
+  const stateName = basename(lockPath).replace(/\.lock$/, '');
+  let names: string[] = [];
+  try {
+    names = readdirSync(dir);
+  } catch {
+    // no directory, nothing left behind
+  }
+  const residue = names
+    .filter((n) => n.startsWith(`${stateName}.tmp.`) || n.startsWith(`${stateName}.lock.creating.`) || n.startsWith(`${stateName}.lock.recovery.`))
+    .sort();
+  return { lock: reportFile(lockPath, hooks), mutex: reportFile(recoveryMutexPath(lockPath), hooks), residue };
+}
+
+export interface ForcedRecovery {
+  removed: string[];
+}
+
+/**
+ * Operator recovery for a lock MONOLITH cannot prove dead (another boot without a machine identity, another PID
+ * namespace, an unrecognised record, a mutex left by a double crash). The caller names the exact file by the token
+ * `inspectLockState` showed; it is re-read and re-judged, and a holder that is ALIVE is never removed. The state file
+ * and its temporary files are not touched. Concurrent forced recoveries are serialized by an exclusive claim.
+ */
+export async function forceRecoverLock(lockPath: string, token: string, hooks: LockTestHooks = {}): Promise<ForcedRecovery> {
+  const dir = dirname(lockPath);
+  const parent = openParent(trustedDirectoryBoundary(dir), dir);
+  if (!/^[0-9a-f]{16}$/.test(token)) throw new ValidationError('the confirmation token is the 16-character value shown by `monolith state lock`');
+  const claimPath = `${lockPath}.recovery.force`;
+  const claim = makeOwnRecord(hooks);
+  if ((await createAndPublish(parent, claimPath, claim, false, hooks)) === 'lost-race') {
+    throw new ValidationError(`another forced recovery is running, or one was interrupted: check that no \`monolith state lock recover\` is active, then remove "${claimPath}" by hand. Nothing was changed.`);
+  }
+  try {
+    const before = inspectLockState(lockPath, hooks);
+    const targets = [before.lock, before.mutex].filter((f): f is LockFileReport => f !== null);
+    if (targets.length === 0) throw new ValidationError('there is no lock and no recovery mutex to recover; nothing was changed');
+    const alive = targets.find((f) => f.verdict === 'alive');
+    if (alive) throw new ValidationError(`"${alive.path}" is held by process ${alive.pid}, which is ALIVE (${alive.reason}); it is never removed. Nothing was changed.`);
+    if (!targets.some((f) => f.token === token)) {
+      throw new ValidationError('the token does not match the current lock: it changed since it was inspected. Nothing was changed; run `monolith state lock` again.');
+    }
+    const removed: string[] = [];
+    // The mutex first: while it exists no automatic recovery can delete the lock underneath us.
+    for (const file of [before.mutex, before.lock]) {
+      if (file === null) continue;
+      const now = reportFile(file.path, hooks);
+      if (now === null) continue;
+      if (now.token !== file.token || now.verdict === 'alive') throw new ValidationError(`"${file.path}" changed during recovery; it was left in place. Removed so far: ${removed.join(', ') || 'nothing'}.`);
+      const identity = fileIdentity(file.path);
+      const seen = inspectLock(dir, file.path);
+      unlinkSync(file.path);
+      if (seen.kind === 'valid') removeStagingResidue(file.path, seen.record, identity);
+      removed.push(file.path);
+    }
+    return { removed };
+  } finally {
+    releaseIfOwned(dir, claimPath, claim);
   }
 }

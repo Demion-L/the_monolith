@@ -5,8 +5,13 @@
 import { adoptState, formatPlan } from './adopt.js';
 import { resolveStateLocation, collectStateProvenance, describeFile, formatSplitBrain } from './state-location.js';
 import { reportWriteWarning } from '../root/index.js';
+import { forceRecoverLock, inspectLockState } from './lock.js';
 const STATE_USAGE = `Usage:
   monolith state status
+  monolith state lock [--json]        Read-only: who holds the state lock, and what an interrupted write left behind
+  monolith state lock recover --confirm <token>
+    Operator only: remove a lock that cannot be proven dead (run it in your own terminal, after checking that no
+    MONOLITH process still uses this repository). A live holder is never removed; state.json is not touched.
   monolith state adopt <source> [--upgrade-v2] [--apply]
     <source> is a state.json file or a directory containing one. Without --apply it only previews.`;
 export async function runStateStatus(args, targetDir = process.cwd()) {
@@ -59,11 +64,58 @@ export async function runStateAdopt(args, targetDir = process.cwd()) {
     if (!apply && !result.plan.canApply)
         process.exitCode = 1;
 }
+function formatLockFile(label, f) {
+    if (f === null)
+        return `  ${label.padEnd(16)}none`;
+    const who = f.kind === 'held' ? `pid ${f.pid}` : 'not a lock record';
+    return `  ${label.padEnd(16)}${who}: ${f.verdict} (${f.reason})${f.token ? `, token ${f.token}` : ''}\n    ${f.path}`;
+}
+function lockAdvice(f) {
+    if (f.verdict === 'alive')
+        return 'A running process holds it: wait for that command to finish.';
+    if (f.verdict === 'dead')
+        return 'Its holder is gone: the next command that writes state recovers it automatically.';
+    return `Its holder cannot be proven dead (${f.reason}). The owner confirms that no MONOLITH command is running on this repository (on this or any other machine or container that shares it), then runs in their own terminal: monolith state lock recover --confirm ${f.token ?? '<token>'}`;
+}
+export async function runStateLock(args, targetDir = process.cwd()) {
+    const lockPath = `${resolveStateLocation(targetDir).statePath}.lock`;
+    if (args[0] === 'recover') {
+        const [, flag, token, ...extra] = args;
+        if (flag !== '--confirm' || token === undefined || extra.length > 0)
+            throw new Error(STATE_USAGE);
+        const { removed } = await forceRecoverLock(lockPath, token);
+        for (const path of removed)
+            console.log(`Removed ${path}`);
+        console.log('state.json was not touched. Check with `monolith mission list`.');
+        return;
+    }
+    const json = args.length === 1 && args[0] === '--json';
+    if (args.length > 0 && !json)
+        throw new Error(STATE_USAGE);
+    const report = inspectLockState(lockPath);
+    if (json) {
+        console.log(JSON.stringify(report));
+        return;
+    }
+    console.log('State lock');
+    console.log(formatLockFile('lock:', report.lock));
+    console.log(formatLockFile('recovery mutex:', report.mutex));
+    const holder = report.lock ?? report.mutex;
+    if (holder !== null)
+        console.log(`  next step:      ${lockAdvice(report.mutex !== null && report.mutex.verdict !== 'dead' ? report.mutex : holder)}`);
+    if (report.residue.length > 0) {
+        console.log('  leftovers of interrupted writes (never read as state, never removed automatically):');
+        for (const name of report.residue)
+            console.log(`    ${name}`);
+    }
+}
 export async function runState(args, targetDir = process.cwd()) {
     const [sub, ...rest] = args;
     if (sub === 'status')
         return runStateStatus(rest, targetDir);
     if (sub === 'adopt')
         return runStateAdopt(rest, targetDir);
+    if (sub === 'lock')
+        return runStateLock(rest, targetDir);
     throw new Error(`Unknown state subcommand: ${sub ?? '(none)'}\n${STATE_USAGE}`);
 }

@@ -3,8 +3,10 @@
  *
  * This is NOT a shell parser. File tools are classified by name; a Bash command is "read-only" only when it is a
  * single simple command (or a plain `|` pipeline, or a `;` / `&&` chain, of them, each element checked on its own) made of tokens that can be checked by exact comparison
- * against a short allowlist. Anything else — redirections, substitutions, `&&`, `;`, quoting, environment prefixes,
- * unknown programs — is UNCLASSIFIED and, in managed mode, treated as a potential write. False positives merely
+ * against a short allowlist. Literal quotes are accepted only in a pipeline that starts with `monolith` (mission
+ * summaries and reasons are prose; without them no mission could be finished with a summary). Anything else —
+ * redirections, substitutions, `||`, `&`, subshells, environment prefixes, unknown programs — is UNCLASSIFIED and, in
+ * managed mode, treated as a potential write. False positives merely
  * enrol a Mission earlier; a false negative is never produced for the shapes handled here.
  *
  * Boundary: only calls the host routes through the hook are classified. A write made by a program that a command
@@ -12,6 +14,7 @@
  */
 import { existsSync, realpathSync } from 'fs';
 import { dirname, isAbsolute, relative, resolve } from 'path';
+import { fileURLToPath } from 'url';
 import { parseWorktreeAddArgs } from '../worktree/validate.js';
 const FILE_WRITE_TOOLS = new Set(['Write', 'Edit', 'MultiEdit', 'NotebookEdit']);
 const READ_TOOLS = new Set([
@@ -24,14 +27,98 @@ const READ_ONLY_GIT = new Set(['status', 'log', 'diff', 'show', 'rev-parse', 'ls
 /** `git worktree list` only: the one worktree subcommand that cannot change Git metadata. add/remove/move/prune/lock/repair are NOT read-only. */
 const WORKTREE_LIST_FLAGS = new Set(['--porcelain', '-v', '--verbose', '-z']);
 const FIND_WRITE_FLAGS = new Set(['-delete', '-exec', '-execdir', '-ok', '-okdir', '-fprint', '-fprint0', '-fprintf', '-fls']);
-/** Any of these makes a command un-analysable here. Quotes are included on purpose: no quoting rules are re-implemented. */
-const META = /[;&<>$`\\\n\r(){}*?~"'!#=]/;
+/** Unquoted, any of these makes a command un-analysable here. */
+const META = /[<>$`\\\n\r(){}*?~!#=]/;
+/** Inside double quotes these still expand (or escape). Inside single quotes nothing does. */
+const LIVE_IN_DOUBLE_QUOTES = /[$`\\!]/;
+function lex(command) {
+    const chain = [[[]]];
+    const quotedPipelines = new Set();
+    let word = null;
+    const segment = () => {
+        const pipeline = chain[chain.length - 1];
+        return pipeline[pipeline.length - 1];
+    };
+    const endWord = () => {
+        if (word !== null)
+            segment().push(word);
+        word = null;
+    };
+    for (let i = 0; i < command.length; i++) {
+        const c = command[i];
+        if (c === ' ' || c === '\t') {
+            endWord();
+        }
+        else if (c === "'" || c === '"') {
+            const end = command.indexOf(c, i + 1);
+            if (end < 0)
+                return null;
+            const body = command.slice(i + 1, end);
+            if (c === '"' && LIVE_IN_DOUBLE_QUOTES.test(body))
+                return null;
+            word = (word ?? '') + body;
+            quotedPipelines.add(chain[chain.length - 1]);
+            i = end;
+        }
+        else if (word === null && command.startsWith('2>&1', i) && (i + 4 === command.length || command[i + 4] === ' ' || command[i + 4] === '\t')) {
+            i += 3;
+        }
+        else if (c === ';' || (c === '&' && command[i + 1] === '&')) {
+            endWord();
+            chain.push([[]]);
+            if (c === '&')
+                i++;
+        }
+        else if (c === '|') {
+            if (command[i + 1] === '|')
+                return null;
+            endWord();
+            chain[chain.length - 1].push([]);
+        }
+        else if (c === '&' || META.test(c)) {
+            return null;
+        }
+        else {
+            word = (word ?? '') + c;
+        }
+    }
+    endWord();
+    return chain.some((pipeline) => pipeline.some((s) => s.length === 0)) ? null : { chain, quoted: quotedPipelines };
+}
+/** The CLI of the build this code belongs to: the one `monolith` entry point that is known by identity, not by name. */
+const OWN_CLI = resolve(dirname(fileURLToPath(import.meta.url)), '..', 'cli', 'index.js');
+const realOrNull = (p) => {
+    try {
+        return realpathSync(p);
+    }
+    catch {
+        return null;
+    }
+};
+/**
+ * The arguments of a MONOLITH invocation: `monolith ...`, or `node <this build's own cli/index.js> ...` (the documented
+ * fallback when the shell function is absent). A script that merely has that name or path elsewhere is not one.
+ */
+function monolithArgs(words, context, movedByCd) {
+    if (words[0] === 'monolith')
+        return words.slice(1);
+    const script = words[1];
+    if (words[0] !== 'node' || script === undefined || script.startsWith('-'))
+        return null;
+    if (!isAbsolute(script) && (context.cwd === undefined || movedByCd))
+        return null;
+    const actual = realOrNull(isAbsolute(script) ? script : resolve(context.cwd, script));
+    return actual !== null && actual === realOrNull(context.ownCli ?? OWN_CLI) ? words.slice(2) : null;
+}
 function isReadOnlySimple(tokens) {
     const [prog, ...rest] = tokens;
     if (prog === undefined)
         return false;
     if (rest.some((t) => t.startsWith('--output')))
         return false;
+    // Changes only the shell's directory; whatever follows in the chain is checked on its own.
+    if (prog === 'cd')
+        return rest.length <= 1 && !rest.some((t) => t.startsWith('-'));
     // Allowlisted programs that execute or write through their own flags (rg --pre/--hostname-bin run a command, tree -o and file -C write a file).
     if (prog === 'rg' && rest.some((t) => t.startsWith('--pre') || t.startsWith('--hostname-bin')))
         return false;
@@ -67,7 +154,7 @@ const GOVERNED_MONOLITH = {
     // Shared Agent Transport: executor-side operations on operational state only (ownership/lease-checked). Owner and
     // setup/reviewer operations (init, approve, feedback, accept, cancel, serve) are NOT governed, so an agent running them is enrolled.
     transport: new Set(['info', 'publish', 'get', 'list', 'claim', 'heartbeat', 'report', 'reports', 'review']),
-    state: new Set(['status']),
+    state: new Set(['status']), // plus `state lock [--json]`, see isGovernedMonolith; `state lock recover` is the operator's
     ui: true, // Mission Control is read-only
     // Bootstrap of an independent worktree (IDEA-006): ONLY the exact shape `worktree add <name> [--base <ref>]`, see isGovernedMonolith.
     worktree: new Set(['add']),
@@ -83,46 +170,46 @@ function isGovernedMonolith(args) {
         return parseWorktreeAddArgs(args.slice(1)) !== null || ((op === '--help' || op === '-h') && args.length === 2);
     if (rule === true)
         return true;
+    if (sub === 'state' && op === 'lock')
+        return args.length === 2 || (args.length === 3 && ['--json', '--help', '-h'].includes(args[2]));
     // Help only prints usage (it is handled before any state is touched), so it is available for every governed subcommand.
     if ((op === '--help' || op === '-h') && args.length === 2)
         return true;
     return op !== undefined && rule.has(op);
 }
-/** One pipeline of simple commands (no `;` / `&&` left in it). A governed `monolith` command may only START the pipeline; the filters after it must be allowlisted read-only. */
-function classifyPipeline(c) {
-    if (META.test(c))
-        return { action: 'implementation', reason: 'shell syntax this layer does not analyse (conservative)' };
-    const segments = c.split('|').map((s) => s.trim());
-    if (segments.some((s) => s === ''))
-        return { action: 'implementation', reason: 'unparsable pipeline (conservative)' };
-    const programs = segments.map((s) => s.split(/\s+/));
-    if (programs[0][0] === 'monolith') {
-        if (!isGovernedMonolith(programs[0].slice(1))) {
+/** One pipeline of simple commands. A governed `monolith` command may only START the pipeline; the filters after it must be allowlisted read-only. */
+function classifyPipeline(segments, context, movedByCd, quoted) {
+    const [first, ...filters] = segments;
+    const args = monolithArgs(first, context, movedByCd);
+    // Quoting is for prose arguments of MONOLITH; the worktree bootstrap keeps its exact unquoted shape (IDEA-006).
+    if (quoted && (args === null || args[0] === 'worktree'))
+        return { action: 'implementation', reason: 'quoting outside a MONOLITH command is not analysed (conservative)' };
+    if (args !== null) {
+        if (!isGovernedMonolith(args)) {
             return { action: 'implementation', reason: 'MONOLITH subcommand that can modify project files or run arbitrary commands (e.g. init, update, evidence run, state adopt): not governed' };
         }
-        return programs.slice(1).every(isReadOnlySimple)
+        return filters.every(isReadOnlySimple)
             ? { action: 'governed', reason: 'MONOLITH CLI: governed by its own contracts' }
             : { action: 'implementation', reason: 'a MONOLITH command may only be followed by allowlisted read-only filters (conservative)' };
     }
-    if (programs.every(isReadOnlySimple))
+    if (segments.every(isReadOnlySimple))
         return { action: 'read', reason: 'allowlisted read-only command' };
-    return { action: 'implementation', reason: `command not on the read-only allowlist (${programs[0][0]?.slice(0, 40) ?? '?'})` };
+    return { action: 'implementation', reason: `command not on the read-only allowlist (${first[0]?.slice(0, 40) ?? '?'})` };
 }
-/**
- * `2>&1` as a whole whitespace-delimited token only merges stderr into stdout: it names no file, so it is removed before
- * the metacharacter check. Any other redirection keeps failing that check.
- */
-const STDERR_MERGE = /(^|[ \t])2>&1(?=[ \t]|$)/g;
-export function classifyBashCommand(command) {
+export function classifyBashCommand(command, context = {}) {
     const c = command.trim();
     if (c === '')
         return { action: 'read', reason: 'empty command' };
-    // A chain (`;`, `&&`) is allowed only when EVERY element is, on its own, read-only or governed. There is no quoting here
-    // (quotes are metacharacters), so splitting on these separators is exact; a lone `&`, `||` or an empty element stays unclassified.
-    const parts = c.replace(STDERR_MERGE, '$1').split(/;|&&/).map((p) => p.trim());
-    if (parts.some((p) => p === ''))
-        return { action: 'implementation', reason: 'unparsable command chain (conservative)' };
-    const results = parts.map(classifyPipeline);
+    // A chain (`;`, `&&`) is allowed only when EVERY element is, on its own, read-only or governed.
+    const lexed = lex(c);
+    if (lexed === null)
+        return { action: 'implementation', reason: 'shell syntax this layer does not analyse (conservative)' };
+    let movedByCd = false;
+    const results = [];
+    for (const pipeline of lexed.chain) {
+        results.push(classifyPipeline(pipeline, context, movedByCd, lexed.quoted.has(pipeline)));
+        movedByCd ||= pipeline.some((s) => s[0] === 'cd');
+    }
     const bad = results.find((r) => r.action === 'implementation');
     if (bad !== undefined)
         return bad;
@@ -188,7 +275,7 @@ export function classifyToolUse(toolName, toolInput, cwd, worktree) {
             : { action: 'implementation', reason: 'apply_patch touching the worktree' };
     }
     if (toolName === 'Bash') {
-        return typeof input.command === 'string' ? classifyBashCommand(input.command) : { action: 'implementation', reason: 'Bash without a readable command (conservative)' };
+        return typeof input.command === 'string' ? classifyBashCommand(input.command, { cwd }) : { action: 'implementation', reason: 'Bash without a readable command (conservative)' };
     }
     if (READ_TOOLS.has(toolName))
         return { action: 'read', reason: `${toolName} does not modify the project` };

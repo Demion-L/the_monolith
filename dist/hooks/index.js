@@ -217,7 +217,7 @@ export async function handlePreToolUse(input, cwd = process.cwd(), opts = {}) {
             if (cfg.onEnrollmentFailure === 'allow') {
                 return { systemMessage: `MONOLITH Managed Execution: enrolment failed (${one(result.reason)}); the write proceeds because execution.onEnrollmentFailure is "allow". This write is NOT tracked by a mission.` };
             }
-            return deny(`MONOLITH Managed Execution: this ${one(input.tool_name ?? 'tool')} call was blocked because the work could not be enrolled in a mission (${one(result.reason)}). Nothing was written. ${stop}`);
+            return deny(`MONOLITH Managed Execution: this ${one(input.tool_name ?? 'tool')} call was blocked because the work could not be enrolled in a mission (${one(result.reason)}). Nothing was written.${/\bLock/.test(result.reason) ? ' Diagnose it (read-only, allowed): `monolith state lock`; it names the holder and, where only the owner may clear it, the exact command.' : ''} ${stop}`);
     }
 }
 export function handleStop(projectRoot, input, managedNote = null) {

@@ -90,6 +90,8 @@ Mission usage:
 
 Brief usage:
   monolith state status
+  monolith state lock [--json]                  (read-only lock diagnosis)
+  monolith state lock recover --confirm <token> (operator only)
   monolith state adopt <source> [--upgrade-v2] [--apply]   (preview unless --apply)
   monolith brief [--max-chars N] [--strict]
   monolith brief --reconcile [--max-chars N]   (read-only report: what the Freshness verdict rests on)

@@ -25,6 +25,14 @@
   --hv-frame: rgba(112, 143, 196, 0.5);
   --hv-frame-2: rgba(161, 154, 216, 0.42);
   --hv-glow: rgba(125, 211, 252, 0.16);
+  /* Handover v2 palette (top of the Handover page: verdict ring, reasons, attention cards). */
+  --hv-coral: #ff6b7a;
+  --hv-pink: #ff7ad9;
+  --hv-violet: #a98bff;
+  --hv-cyan: #5ee6ff;
+  --hv-mint: #3ee0a0;
+  --hv-sky: #6fb6ff;
+  --hv-indigo: #8c9bff;
   color-scheme: dark;
   /* Type scale (UI-003D). Small labels never go below 12px. */
   --fs-body: 16px;

@@ -77,10 +77,10 @@ describe('Handover panel', () => {
   it('shows the status reasons as separate chips, each with a text for its kind', () => {
     const w = mount(HandoverPanel, { props: { demoReport: demoHandover } });
     const chips = w.findAll('[data-testid="handover-reason"]');
-    expect(chips.map((c) => c.get('code').text())).toEqual(['COMPLETION_UNVERIFIED', 'EVIDENCE_STALE', 'MISSIONS_FAILED']);
-    expect(chips.map((c) => c.classes().find((x) => x.startsWith('hv-c-')))).toEqual(['hv-c-warn', 'hv-c-warn', 'hv-c-err']);
-    expect(chips[0].text()).toContain('unverified / stale');
-    expect(chips[2].text()).toContain('failure');
+    expect(chips.map((c) => c.get('code').text())).toEqual(['MISSIONS_FAILED', 'COMPLETION_UNVERIFIED', 'EVIDENCE_STALE']);
+    expect(chips.map((c) => c.classes().find((x) => x.startsWith('hv-c-')))).toEqual(['hv-c-err', 'hv-c-warn', 'hv-c-warn']);
+    expect(chips[0].text()).toContain('BLOCKING');
+    expect(chips[1].text()).toContain('NEEDS CHECK');
   });
 
   it('lists unverified completions, owner decisions and the story awaiting review', async () => {

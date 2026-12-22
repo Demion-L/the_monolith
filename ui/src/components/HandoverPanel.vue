@@ -4,10 +4,10 @@ import type { HandoverReport } from '../../../src/handover/types';
 import { fetchHandover } from '../live/handover';
 import type { HandoverLoadState } from '../live/handover';
 import {
-  adrSegments, attentionCards, classifyReason, evidenceSegments, evidenceStoryIds, evidenceTotal, groupEvidence, groupIssues, idRange, missionSegments,
-  storyHasNoWork, storySegments, TONE_LABEL,
+  adrSegments, attentionCards, classifyReason, CHART_DAYS, evidenceDayChart, evidenceSegments, evidenceStoryIds, evidenceTotal, groupEvidence, groupIssues, idRange, missionSegments,
+  storyHasNoWork, storySegments, LEVEL_LABEL, LEVEL_ORDER, reasonItems,
 } from '../handoverView';
-import type { AttentionTarget, DetailId, EvidenceFilter, IssueFilter } from '../handoverView';
+import type { AttentionTarget, DetailId, EvidenceFilter, IssueFilter, ReasonItem } from '../handoverView';
 import { readViewState, viewStateToParams } from '../handoverUrl';
 import HandoverBar from './HandoverBar.vue';
 import HandoverBlock from './HandoverBlock.vue';
@@ -45,7 +45,6 @@ const r = computed(() => (state.value.status === 'ready' ? state.value.data : nu
 
 const STATUS_TONE: Record<HandoverReport['status'], Tone> = { READY_FOR_REVIEW: 'info', REVIEW_WITH_ISSUES: 'warn', INCOMPLETE: 'warn', UNKNOWN: 'neutral' };
 const STATUS_LABEL: Record<HandoverReport['status'], string> = { READY_FOR_REVIEW: 'READY FOR REVIEW', REVIEW_WITH_ISSUES: 'REVIEW WITH ISSUES', INCOMPLETE: 'INCOMPLETE', UNKNOWN: 'UNKNOWN' };
-const STATUS_ICON: Record<HandoverReport['status'], string> = { READY_FOR_REVIEW: 'i', REVIEW_WITH_ISSUES: '!', INCOMPLETE: '!', UNKNOWN: '?' };
 const LEVEL_TONE: Record<string, Tone> = { VERIFIED: 'ok', REPORTED: 'info', STALE: 'warn', UNKNOWN: 'neutral', FAILED: 'err' };
 const ISSUE_TONE: Record<string, Tone> = { conflict: 'err', unverified: 'warn', attention: 'neutral' };
 const SQ_TONE: Record<string, string> = { VERIFIED: 'ok', REPORTED: 'info', STALE: 'warn', UNKNOWN: 'neutral', FAILED: 'err' };
@@ -110,7 +109,44 @@ async function reveal(t: AttentionTarget): Promise<void> {
 }
 
 const cards = computed(() => (r.value === null ? [] : attentionCards(r.value)));
-const reasons = computed(() => (r.value === null ? [] : r.value.statusReasons.map((code) => ({ code, meta: classifyReason(code, r.value!.outstanding.issues) }))));
+const reasonItemsList = computed<ReasonItem[]>(() => (r.value === null ? [] : reasonItems(r.value.statusReasons, r.value.outstanding.issues)));
+const reasonGroups = computed(() => LEVEL_ORDER.map((level) => ({ level, items: reasonItemsList.value.filter((i) => i.level === level) })).filter((g) => g.items.length > 0));
+// One equal segment per reason code (already ordered by level), with a small gap between segments.
+const ringArcs = computed(() => {
+  const n = reasonItemsList.value.length;
+  const seg = 100 / Math.max(n, 1);
+  const gap = n > 1 ? Math.min(2.2, seg * 0.3) : 0;
+  return reasonItemsList.value.map((c, i) => ({ code: c.code, level: c.level, dash: seg - gap, at: i * seg }));
+});
+const ringLabel = computed(() => {
+  const n = reasonItemsList.value.length;
+  if (n === 0) return 'No status reasons.';
+  return `${n} status reasons: ${reasonGroups.value.map((g) => `${g.items.length} ${LEVEL_LABEL[g.level].toLowerCase()}`).join(', ')}.`;
+});
+const CARD_COLOR: Record<string, string> = {
+  'failed-evidence': 'coral', conflicts: 'coral', 'failed-missions': 'coral', unverified: 'pink', untracked: 'pink', decisions: 'violet',
+  'stale-evidence': 'sky', governance: 'indigo', 'no-story': 'mint', 'no-checkpoint': 'cyan',
+};
+const CARD_ICON: Record<string, string> = {
+  'failed-evidence': '✕', conflicts: '≠', 'failed-missions': '✕', unverified: '?', untracked: '!', decisions: '⚑',
+  'stale-evidence': '◷', governance: '§', 'no-story': '⌁', 'no-checkpoint': '▶',
+};
+// The per-day chart exists only for the first card, only for evidence categories, and only when the dates support it.
+const mainChart = computed(() => {
+  const c = cards.value[0];
+  if (r.value === null || c === undefined || c.levels === undefined) return null;
+  return evidenceDayChart(r.value.verification.items, c.levels);
+});
+const mainChartMax = computed(() => Math.max(1, ...(mainChart.value?.bars.map((b) => b.count) ?? [1])));
+const mainChartCaption = computed(() => {
+  const c = cards.value[0];
+  const ch = mainChart.value;
+  if (c === undefined || ch === null) return '';
+  const what = c.id === 'failed-evidence' ? 'failed checks' : 'stale or unknown checks';
+  const part = ch.counted < c.count ? ` · ${ch.counted} of ${c.count} (newest ${r.value?.verification.items.length ?? 0} records)` : '';
+  return `${what} by day · ${CHART_DAYS} days to ${ch.to}${part}`;
+});
+const mainChartLabel = computed(() => `${mainChartCaption.value}. ${mainChart.value?.bars.filter((b) => b.count > 0).map((b) => `${b.date}: ${b.count}`).join('; ') ?? ''}`);
 function goReason(code: string): void {
   const meta = classifyReason(code, r.value?.outstanding.issues ?? []);
   void reveal({
@@ -178,18 +214,41 @@ const ids = (xs: { id: string }[], n = 3): string => xs.slice(0, n).map((x) => x
 
     <template v-else-if="r !== null">
       <!-- 2. Verdict -->
-      <div class="hv-verdict" :class="`hv-t-${STATUS_TONE[r.status]}`" data-testid="handover-status">
-        <div class="hv-icon" aria-hidden="true">{{ STATUS_ICON[r.status] }}</div>
+      <div class="hv-verdict hv-v2" :class="`hv-t-${STATUS_TONE[r.status]} hv-st-${r.status}`" data-testid="handover-status">
+        <div class="hv-ringcol">
+          <div class="hv-ring" role="img" :aria-label="ringLabel" data-testid="handover-ring">
+            <svg viewBox="0 0 60 60" aria-hidden="true" focusable="false">
+              <circle class="hv-ring-ticks" cx="30" cy="30" r="29" fill="none" pathLength="100" />
+              <circle class="hv-ring-dash" cx="30" cy="30" r="26.5" fill="none" />
+              <circle class="hv-ring-track" cx="30" cy="30" r="22" fill="none" />
+              <circle v-if="reasonItemsList.length === 0" class="hv-ring-seg hv-lv-ok" cx="30" cy="30" r="22" fill="none" pathLength="100" stroke-dasharray="100 0" transform="rotate(-90 30 30)" data-testid="handover-ring-seg" />
+              <circle v-for="(a, i) in ringArcs" :key="a.code" class="hv-ring-seg" :class="`hv-lv-${a.level}`" cx="30" cy="30" r="22" fill="none" pathLength="100"
+                :stroke-dasharray="`${a.dash} ${100 - a.dash}`" :stroke-dashoffset="-a.at" transform="rotate(-90 30 30)" data-testid="handover-ring-seg" @click="goReason(a.code)"><title>{{ a.code }} · {{ LEVEL_LABEL[a.level] }}</title></circle>
+            </svg>
+            <span class="hv-ring-n" data-testid="handover-ring-count">{{ reasonItemsList.length }}</span>
+            <span class="hv-ring-k">REASONS</span>
+          </div>
+        </div>
         <div class="hv-verdict-main">
+          <p class="hv-kicker">REVIEWABILITY STATUS</p>
           <p class="hv-verdict-title" data-testid="handover-verdict">{{ STATUS_LABEL[r.status] }}</p>
-          <p class="muted">A reviewability status. It does not say the project is correct or production-ready.</p>
-          <ul v-if="reasons.length > 0" class="hv-chips" data-testid="handover-reasons" aria-label="Status reasons; select one to open its details">
-            <li v-for="c in reasons" :key="c.code">
-              <button type="button" class="hv-chip" :class="`hv-c-${c.meta.tone}`" data-testid="handover-reason" @click="goReason(c.code)">
-                <code>{{ c.code }}</code><span class="sr-only"> — {{ TONE_LABEL[c.meta.tone] }}</span>
-              </button>
-            </li>
-          </ul>
+          <p class="hv-vnote">A reviewability status. It does not say the project is correct or production-ready.</p>
+          <div v-if="reasonItemsList.length > 0" class="hv-levels" data-testid="handover-reasons" aria-label="Status reasons by severity; select one to open its details">
+            <div v-for="g in reasonGroups" :key="g.level" class="hv-level" :class="`hv-lv-${g.level}`" role="group" :aria-label="LEVEL_LABEL[g.level]" :data-testid="`handover-level-${g.level}`">
+              <h4 class="hv-level-k"><span class="hv-level-dot" aria-hidden="true" />{{ LEVEL_LABEL[g.level] }}</h4>
+              <ul class="hv-chips">
+                <li v-for="c in g.items" :key="c.code">
+                  <button type="button" class="hv-chip" :class="`hv-c-${c.meta.tone}`" data-testid="handover-reason" @click="goReason(c.code)">
+                    <code>{{ c.code }}</code><span class="sr-only"> — {{ LEVEL_LABEL[c.level] }}{{ c.unclassified ? ', severity not defined' : '' }}</span>
+                  </button>
+                </li>
+              </ul>
+            </div>
+          </div>
+          <div class="hv-actions">
+            <button v-if="cards.length > 0" type="button" class="hv-act hv-act-main" data-testid="handover-start" @click="reveal(cards[0].target)">Start with {{ cards[0].title.toLowerCase() }} <span aria-hidden="true">→</span></button>
+            <button type="button" class="hv-act" data-testid="handover-diagnostics" @click="emit('navigate', 'diagnostics')">Diagnostics</button>
+          </div>
         </div>
         <aside class="hv-passport" data-testid="handover-passport" aria-label="Project passport">
           <p class="hv-pname">{{ r.project.name ?? 'UNKNOWN' }}</p>
@@ -203,8 +262,8 @@ const ids = (xs: { id: string }[], n = 3): string => xs.slice(0, n).map((x) => x
                 <template v-if="r.project.governance.result === 'NOT_CHECKED'"><StatusPill tone="neutral" label="NOT CHECKED" /></template>
                 <template v-else-if="r.project.governance.result === 'NO_ISSUES'"><span>no findings (not a proof of correctness)</span></template>
                 <template v-else>
-                  <StatusPill :tone="r.project.governance.errors > 0 ? 'err' : 'neutral'" :label="`${r.project.governance.errors} errors`" />
-                  <StatusPill :tone="r.project.governance.warnings > 0 ? 'warn' : 'neutral'" :label="`${r.project.governance.warnings} warnings`" />
+                  <StatusPill :tone="r.project.governance.errors > 0 ? 'err' : 'ok'" :label="`${r.project.governance.errors} errors`" />
+                  <StatusPill :tone="r.project.governance.warnings > 0 ? 'meta' : 'neutral'" :label="`${r.project.governance.warnings} warnings`" />
                 </template>
                 <button type="button" class="hv-plink" @click="emit('navigate', 'diagnostics')">Diagnostics →</button>
               </span>
@@ -215,7 +274,7 @@ const ids = (xs: { id: string }[], n = 3): string => xs.slice(0, n).map((x) => x
                 <template v-if="!r.verification.git.available"><StatusPill tone="neutral" label="UNAVAILABLE" /></template>
                 <template v-else>
                   <code>{{ r.verification.git.head?.slice(0, 12) ?? '(none)' }}</code>
-                  <StatusPill :tone="r.verification.git.dirty === null ? 'neutral' : r.verification.git.dirty ? 'warn' : 'ok'" :label="r.verification.git.dirty === null ? 'TREE UNKNOWN' : r.verification.git.dirty ? 'TREE DIRTY' : 'TREE CLEAN'" />
+                  <StatusPill :tone="r.verification.git.dirty === null ? 'neutral' : r.verification.git.dirty ? 'check' : 'ok'" :label="r.verification.git.dirty === null ? 'TREE UNKNOWN' : r.verification.git.dirty ? 'TREE DIRTY' : 'TREE CLEAN'" />
                 </template>
               </span>
             </div>
@@ -226,12 +285,24 @@ const ids = (xs: { id: string }[], n = 3): string => xs.slice(0, n).map((x) => x
       <!-- 3. Needs your attention -->
       <h3 class="hv-h">Needs your attention <span class="hv-hint">most important first · select to expand</span></h3>
       <ul v-if="cards.length > 0" class="hv-attn" data-testid="handover-attention-list">
-        <li v-for="c in cards" :key="c.id">
-          <button type="button" class="hv-acard" :class="`hv-t-${c.tone}`" data-testid="handover-attention" @click="reveal(c.target)">
-            <span class="hv-num">{{ c.count }}</span>
-            <span class="hv-atitle">{{ c.title }}</span>
-            <span class="hv-atext">{{ c.text }}</span>
+        <li v-for="(c, i) in cards" :key="c.id" :class="{ 'hv-attn-main': i === 0 }">
+          <button type="button" class="hv-acard" :class="[`hv-t-${c.tone}`, `hv-k-${CARD_COLOR[c.id] ?? 'indigo'}`, { 'hv-acard-main': i === 0 }]" data-testid="handover-attention" @click="reveal(c.target)">
+            <span class="hv-ahead">
+              <span class="hv-aicon" aria-hidden="true">{{ CARD_ICON[c.id] ?? '•' }}</span>
+              <span class="hv-num">{{ c.count }}</span>
+              <span v-if="i === 0" class="hv-amain"><span class="hv-atitle">{{ c.title }}</span><span class="hv-atext">{{ c.text }}</span></span>
+            </span>
+            <template v-if="i !== 0"><span class="hv-atitle">{{ c.title }}</span><span class="hv-atext">{{ c.text }}</span></template>
+            <span v-if="i === 0 && mainChart !== null" class="hv-chart" data-testid="handover-chart" role="img" :aria-label="mainChartLabel">
+              <span class="hv-cols">
+                <span v-for="b in mainChart.bars" :key="b.date" class="hv-col" :title="`${b.date}: ${b.count}`" data-testid="handover-chart-col">
+                  <span class="hv-colbar" :class="{ 'hv-colbar-0': b.count === 0 }" :style="{ height: b.count === 0 ? '' : `${Math.max(12, (b.count / mainChartMax) * 100)}%` }" />
+                </span>
+              </span>
+              <span class="hv-chart-cap" data-testid="handover-chart-caption">{{ mainChartCaption }}</span>
+            </span>
             <span v-if="c.ids.length > 0" class="hv-ids"><code v-for="id in c.ids" :key="id">{{ id }}</code><code v-if="c.more > 0">+{{ c.more }}</code></span>
+            <span v-if="c.id === 'decisions'" class="hv-alink">Review decisions <span aria-hidden="true">→</span></span>
           </button>
         </li>
       </ul>

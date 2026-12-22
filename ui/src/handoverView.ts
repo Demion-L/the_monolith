@@ -60,6 +60,30 @@ export function classifyReason(code: string, issues: readonly HandoverIssue[]): 
   return { tone: 'neutral', target: 'issues', basis: 'unclassified' };
 }
 
+// ---- Verdict v2: reasons by severity level ------------------------------------------------------------------------
+
+/** The four levels shown in the verdict. They are the existing REASON_TABLE tones renamed; nothing is re-decided here. */
+export type ReasonLevel = 'blocking' | 'check' | 'metadata' | 'info';
+export const LEVEL_ORDER: readonly ReasonLevel[] = ['blocking', 'check', 'metadata', 'info'];
+export const LEVEL_LABEL: Record<ReasonLevel, string> = { blocking: 'BLOCKING', check: 'NEEDS CHECK', metadata: 'METADATA', info: 'INFO' };
+export const LEVEL_OF_TONE: Record<ReasonTone, ReasonLevel> = { err: 'blocking', warn: 'check', meta: 'metadata', info: 'info', neutral: 'info' };
+
+export interface ReasonItem {
+  code: string;
+  level: ReasonLevel;
+  meta: ReasonMeta;
+  /** True when the code has no defined severity and was placed in INFO by default (never guessed upwards). */
+  unclassified: boolean;
+}
+/** Every reason code once, ordered blocking, needs check, metadata, info; the report's order is kept inside a level. */
+export function reasonItems(codes: readonly string[], issues: readonly HandoverIssue[]): ReasonItem[] {
+  const items = codes.map((code) => {
+    const meta = classifyReason(code, issues);
+    return { code, level: LEVEL_OF_TONE[meta.tone], meta, unclassified: meta.basis === 'unclassified' };
+  });
+  return LEVEL_ORDER.flatMap((l) => items.filter((i) => i.level === l));
+}
+
 export const TONE_LABEL: Record<ReasonTone, string> = {
   err: 'failure',
   warn: 'unverified / stale',
@@ -89,6 +113,8 @@ export interface AttentionTarget {
 }
 export interface AttentionCard {
   id: string;
+  /** Evidence levels this category counts, when it is made of evidence records (used for the per-day chart). */
+  levels?: EvidenceLevel[];
   tone: 'err' | 'warn' | 'meta' | 'info';
   count: number;
   title: string;
@@ -109,7 +135,7 @@ export function attentionCards(r: Report): AttentionCard[] {
     if (c.count > 0) out.push({ ...c, ...sample(ids, total) });
   };
   const ev = r.verification;
-  add({ id: 'failed-evidence', tone: 'err', count: ev.counts.failed, title: 'Failed evidence', text: 'Recorded checks that did not pass.', target: { block: 'evidence', evidence: 'failed' } },
+  add({ id: 'failed-evidence', tone: 'err', count: ev.counts.failed, levels: ['FAILED'], title: 'Failed evidence', text: 'Recorded checks that did not pass.', target: { block: 'evidence', evidence: 'failed' } },
     ev.items.filter((i) => i.level === 'FAILED').map((i) => i.id), ev.counts.failed);
   const conflicts = r.outstanding.issues.filter((i) => i.kind === 'conflict');
   add({ id: 'conflicts', tone: 'err', count: conflicts.length, title: 'Document conflicts', text: 'Project documents contradict each other.', target: { block: 'issues', issues: { type: 'kind', value: 'conflict' } } },
@@ -121,7 +147,7 @@ export function attentionCards(r: Report): AttentionCard[] {
   add({ id: 'untracked', tone: 'warn', count: r.execution?.untrackedImplementation === true ? 1 : 0, title: 'Untracked implementation', text: 'Uncommitted changes and no active mission owned by this worktree.', target: { block: 'execution' } }, [], 1);
   add({ id: 'decisions', tone: 'warn', count: r.outstanding.ownerDecisions.length, title: 'Owner decisions', text: 'Finalizations, proposed ADRs and conflicts that wait for you.', target: { block: 'issues', issues: null } },
     uniq(r.outstanding.ownerDecisions.map((d) => d.subject)), uniq(r.outstanding.ownerDecisions.map((d) => d.subject)).length);
-  add({ id: 'stale-evidence', tone: 'warn', count: ev.counts.stale + ev.counts.unknown, title: 'Stale or unknown evidence', text: 'Checks that predate later changes or cannot be tied to the current files.', target: { block: 'evidence', evidence: 'stale' } },
+  add({ id: 'stale-evidence', tone: 'warn', count: ev.counts.stale + ev.counts.unknown, levels: ['STALE', 'UNKNOWN'], title: 'Stale or unknown evidence', text: 'Checks that predate later changes or cannot be tied to the current files.', target: { block: 'evidence', evidence: 'stale' } },
     ev.items.filter((i) => i.level === 'STALE' || i.level === 'UNKNOWN').map((i) => i.id), ev.counts.stale + ev.counts.unknown);
   const gov = r.project.governance.result === 'NOT_CHECKED' ? 0 : r.project.governance.errors + r.project.governance.warnings;
   const govCodes = uniq(r.outstanding.issues.filter(isGovernanceIssue).map((i) => i.code));
@@ -130,6 +156,51 @@ export function attentionCards(r: Report): AttentionCard[] {
   add({ id: 'no-checkpoint', tone: 'info', count: r.missions.activeWithoutCheckpoint.length, title: 'Active without checkpoint', text: 'In-progress missions that never recorded progress.', target: { block: 'missions' } },
     r.missions.activeWithoutCheckpoint.map((m) => m.id), r.missions.activeWithoutCheckpoint.length);
   return out;
+}
+
+// ---- Per-day chart for an evidence category -----------------------------------------------------------------------
+
+export interface DayBar { date: string; count: number }
+export interface DayChart {
+  bars: DayBar[];
+  /** Records of the category that carry a date and are listed in the report (the report lists the newest records only). */
+  counted: number;
+  /** Days that have at least one record. */
+  activeDays: number;
+  /** Last day of the window (the newest dated record of the category). */
+  to: string;
+}
+export const CHART_DAYS = 14;
+export const CHART_MIN_DAYS = 3;
+const DAY_MS = 86_400_000;
+const dayKey = (t: number): string => new Date(t).toISOString().slice(0, 10);
+
+/**
+ * Records of the given levels by UTC day of `recordedAt`, over the 14 calendar days ending at the newest such record.
+ * Built only from dates the report carries; returns null (no chart) when fewer than 3 distinct days have a record or
+ * a date cannot be read. Zero days inside the window stay in the chart as empty bars.
+ */
+export function evidenceDayChart(items: readonly HandoverEvidenceItem[], levels: readonly EvidenceLevel[]): DayChart | null {
+  const times: number[] = [];
+  for (const i of items) {
+    if (!levels.includes(i.level)) continue;
+    const t = Date.parse(i.recordedAt);
+    if (Number.isNaN(t)) return null;
+    times.push(Math.floor(t / DAY_MS) * DAY_MS);
+  }
+  if (times.length === 0) return null;
+  const last = Math.max(...times);
+  const first = last - (CHART_DAYS - 1) * DAY_MS;
+  const inWindow = times.filter((t) => t >= first);
+  const byDay = new Map<string, number>();
+  for (const t of inWindow) byDay.set(dayKey(t), (byDay.get(dayKey(t)) ?? 0) + 1);
+  if (byDay.size < CHART_MIN_DAYS) return null;
+  const bars: DayBar[] = [];
+  for (let k = 0; k < CHART_DAYS; k += 1) {
+    const date = dayKey(first + k * DAY_MS);
+    bars.push({ date, count: byDay.get(date) ?? 0 });
+  }
+  return { bars, counted: inWindow.length, activeDays: byDay.size, to: dayKey(last) };
 }
 
 // ---- Segmented bars ---------------------------------------------------------------------------------------------

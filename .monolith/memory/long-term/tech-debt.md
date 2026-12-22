@@ -158,6 +158,10 @@ Gate: ADR-016 (`proposed`) may not start implementation until G-LOCK passes, whi
 
 ---
 
+**LOCK-RESIDUAL-001 update (2026-12-22):** on `main` (IDEA-027) an orphaned publication hardlink (H2) is read and recovered,
+and a recovery mutex left by a provably dead process (F-2) is reclaimed. A claim left by a second crash, zombie owners (F-3)
+and silent release errors (F-4, LOCK-RELEASE-001) remain open. The contract is ADR-028 (`proposed`); G-LOCK is not passed.
+
 ## Accepted Debt
 
 | ID | Description | Accepted in | Decision |

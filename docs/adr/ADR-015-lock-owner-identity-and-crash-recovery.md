@@ -55,6 +55,9 @@ tech_debt:
 > - мёртвый владелец `.recovery` снимается под исключительным claim-файлом, названным по его nonce (дополняет Q3);
 > - добавлены `monolith state lock` (read-only) и операторское `state lock recover --confirm` (Q5).
 > Действующий контракт: `docs/reference/managed-execution.md`.
+>
+> §3.2 требует для `v:3` нового ADR: это [ADR-028](ADR-028-lock-v3-recovery.md) (`proposed`). Он заменяет уточнение выше
+> и перечисляет, какие решения этого ADR реализация отменяет.
 
 ## 1. Контекст и подтверждённые дефекты
 

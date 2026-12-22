@@ -68,6 +68,8 @@ const READ_TOOLS = new Set([
 const READ_ONLY_PROGRAMS = new Set(['ls', 'cat', 'head', 'tail', 'wc', 'pwd', 'echo', 'grep', 'rg', 'which', 'whoami', 'stat', 'file', 'tree', 'diff', 'basename', 'dirname', 'realpath', 'uname', 'id', 'true', 'false', 'printf', 'test', 'type',
   // Process diagnostics: procps `ps` and `pgrep` have no option that writes a file or runs a program.
   'ps', 'pgrep']);
+/** Programs some of whose flags write, run a program or move a ref. */
+const FLAG_CHECKED = new Set(['find', 'tree', 'file', 'rg', 'git', 'printf', 'test']);
 /** `git branch` / `git remote` in their listing forms only: a name, or any other flag, can create, move or delete. */
 const BRANCH_LIST_FLAGS = new Set(['-a', '--all', '-r', '--remotes', '-v', '-vv', '--verbose', '--show-current']);
 /**
@@ -194,10 +196,14 @@ function isReadOnlySimple(tokens: string[]): boolean {
   if ((prog === 'printf' || prog === 'test') && rest.some((t) => t.startsWith('-v'))) return false;
   // Where a `cd` may lead is checked by the caller (`cdStaysInside`), which knows the worktree.
   if (prog === 'cd') return true;
+  // Flags are compared as literal text, but the shell globs: `[-]delete` or `^x` can turn into a file named like one.
+  if (FLAG_CHECKED.has(prog) && rest.some((t) => t.includes('[') || t.startsWith('^'))) return false;
   // Allowlisted programs that execute or write through their own flags (rg --pre/--hostname-bin run a command, tree -o and file -C write a file).
   if (prog === 'rg' && rest.some((t) => t.startsWith('--pre') || t.startsWith('--hostname-bin'))) return false;
-  if (prog === 'tree' && rest.some((t) => t === '-o' || /^-[A-Za-z]*o/.test(t))) return false;
-  if (prog === 'file' && rest.some((t) => t === '--compile' || (/^-[A-Za-z]+$/.test(t) && t.includes('C')))) return false;
+  // `-o` writes the listing to a file; `-R` writes `00Tree.html` files into the directories.
+  if (prog === 'tree' && rest.some((t) => /^-[A-Za-z]*[oR]/.test(t))) return false;
+  // Long options may be abbreviated (`--comp`), so every `--c…` is taken for `--compile`.
+  if (prog === 'file' && rest.some((t) => t.startsWith('--c') || (/^-[A-Za-z]+$/.test(t) && t.includes('C')))) return false;
   if (prog === 'git' && rest[0] === 'worktree') return rest[1] === 'list' && rest.slice(2).every((t) => WORKTREE_LIST_FLAGS.has(t));
   if (prog === 'git' && rest[0] === 'branch') return rest.slice(1).every((t) => BRANCH_LIST_FLAGS.has(t));
   if (prog === 'git' && rest[0] === 'remote') return rest.slice(1).every((t) => t === '-v' || t === '--verbose');

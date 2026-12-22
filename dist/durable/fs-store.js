@@ -155,6 +155,17 @@ export class FsEventStore {
     prunedMeanwhile(taskId, err) {
         return (err instanceof SafeWriteError || err instanceof StoreIoError) && this.derive(taskId).kind === 'committed';
     }
+    /** The directory of a task, created on demand; a prune that removes it meanwhile is reported as such. */
+    openTaskDir(taskId, dir) {
+        try {
+            return openParent(this.boundaryFor(true), dir, { create: true, ops: this.seams.ops });
+        }
+        catch (err) {
+            if (this.prunedMeanwhile(taskId, err))
+                throw new TaskPrunedError(taskId);
+            throw this.mapWriteError(err);
+        }
+    }
     // ----- version marker, bootstrap and diagnostic mode (Design A sections 13, 46.5) -----------------------------
     markerRead() {
         // The marker's own staging twin (a crash between link() and unlink(tmp) of its publication) may be repaired by whoever
@@ -1176,7 +1187,7 @@ export class FsEventStore {
                 throw this.refuseWrite(taskId, new LogCorruptError(taskId, seq, 'predecessor event is missing; refusing to publish past a hole'));
         }
         this.earlyCheck(taskId);
-        const parent = this.wrapSafe(() => openParent(this.boundaryFor(true), this.eventsDir(taskId), { create: true, ops: this.seams.ops }));
+        const parent = this.openTaskDir(taskId, this.eventsDir(taskId));
         await this.seams.beforePublish?.(event);
         let mode = 'own';
         let slot = line;
@@ -1212,11 +1223,12 @@ export class FsEventStore {
                         throw new StoreIoError(`slot ${seq} of task "${taskId}" kept changing; nothing was published or confirmed.`);
                     continue;
                 }
-                if (err instanceof SafeWriteError && err.publication === 'UNKNOWN')
-                    throw new AppendOutcomeUnknownError(taskId, seq, err);
-                // Nothing was published: if the task was pruned meanwhile, that is why, and that is the answer.
+                // A committed prune settles it whatever the publication did: an event that did land is removed with the log, and
+                // the same call answers "pruned" after a successful publication (G2 below).
                 if (this.prunedMeanwhile(taskId, err))
                     throw new TaskPrunedError(taskId);
+                if (err instanceof SafeWriteError && err.publication === 'UNKNOWN')
+                    throw new AppendOutcomeUnknownError(taskId, seq, err);
                 throw this.mapWriteError(err);
             }
         }
@@ -1304,7 +1316,7 @@ export class FsEventStore {
         }
         // K3: publish
         const name = `S${pad(first.seq)}-${pad(last.seq)}.jsonl`;
-        const parent = this.wrapSafe(() => openParent(this.boundaryFor(true), this.segmentsDir(taskId), { create: true, ops: this.seams.ops }));
+        const parent = this.openTaskDir(taskId, this.segmentsDir(taskId));
         try {
             const out = createFile(parent, name, data, { mode: 0o600, durability: this.opts.durability ?? 'full', maxBytes: MAX_SEGMENT_BYTES, ops: this.seams.ops });
             for (const w of out.warnings)
@@ -1415,7 +1427,8 @@ export class FsEventStore {
             return 'parent-missing';
         const name = `${childId}.json`;
         try {
-            const parent = this.wrapSafe(() => openParent(this.boundaryFor(true), this.refsDir(parentId), { create: true, ops: this.seams.ops }));
+            // not `openTaskDir`: the catch below asks the register and needs the raw write error
+            const parent = openParent(this.boundaryFor(true), this.refsDir(parentId), { create: true, ops: this.seams.ops });
             const out = createFile(parent, name, `${JSON.stringify({ v: 1, childId, at })}\n`, {
                 mode: 0o600, durability: this.opts.durability ?? 'full', maxBytes: 1024, ops: this.seams.ops,
             });

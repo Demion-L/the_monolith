@@ -1,7 +1,7 @@
 /**
  * DURABLE-PIN-RACE-001: the roll-forward of a committed prune removes the task's files, including the staging files of a
- * writer that is publishing into the same directory at that moment. Nothing is published by that writer, but it must be
- * told the domain fact (the task is pruned), not `STORE_IO` or "the log is corrupt".
+ * writer that is publishing into the same directory at that moment. Its write never becomes part of the log, and it must
+ * be told the domain fact (the task is pruned), not `STORE_IO` or "the log is corrupt".
  *
  * Deterministic: the write primitive is stopped at a chosen syscall and a REAL second process runs the whole prune there
  * (`spawnSync`), so there is no timing and nothing to retry.
@@ -68,12 +68,13 @@ async function finishedParent(): Promise<string> {
   return dir;
 }
 
-type Point = 'before-verify' | 'before-link' | 'after-link';
+type Point = 'checking-directory' | 'opening-directory' | 'before-verify' | 'before-link' | 'after-link';
 
 /** A store that runs the pruner in another process at `point` of its first write into `tasks/P/<sub>/`. */
-function interrupted(dir: string, sub: 'refs' | 'events' | 'segments', point: Point): { store: FsEventStore; pruned: () => boolean } {
+function interrupted(dir: string, sub: 'refs' | 'events' | 'segments', point: Point): { store: FsEventStore; pruned: () => boolean; arm: () => void } {
   let watched: number | null = null;
   let done = false;
+  let armed = false;
   const inSub = (p: unknown): boolean => String(p).includes(`/tasks/P/${sub}/`);
   const prune = (): void => {
     done = true;
@@ -81,6 +82,13 @@ function interrupted(dir: string, sub: 'refs' | 'events' | 'segments', point: Po
     if (r.stdout !== 'PRUNED') throw new Error(`the pruner did not prune: ${r.stdout}${r.stderr}`);
   };
   const ops: Partial<FsOps> = {
+    // `openParent`: the directory was seen (or just created) and is gone before anything is written into it.
+    lstatSync: ((p: fs.PathLike, o?: fs.StatSyncOptions) => {
+      if (armed && !done && point === 'checking-directory' && String(p).endsWith(`/tasks/P/${sub}`) && fs.existsSync(p)) prune();
+      const st = fs.lstatSync(p, o);
+      if (armed && !done && point === 'opening-directory' && String(p).endsWith(`/tasks/P/${sub}`)) prune();
+      return st;
+    }) as typeof fs.lstatSync,
     openSync: ((...a: Parameters<typeof fs.openSync>) => {
       const fd = fs.openSync(...a);
       if (watched === null && inSub(a[0]) && String(a[0]).includes('.tmp.')) watched = fd;
@@ -88,46 +96,52 @@ function interrupted(dir: string, sub: 'refs' | 'events' | 'segments', point: Po
     }) as typeof fs.openSync,
     fchmodSync: ((fd: number, mode: fs.Mode) => {
       fs.fchmodSync(fd, mode);
-      if (!done && point === 'before-verify' && fd === watched) prune();
+      if (armed && !done && point === 'before-verify' && fd === watched) prune();
     }) as typeof fs.fchmodSync,
     linkSync: ((from: fs.PathLike, to: fs.PathLike) => {
-      if (!done && point === 'before-link' && inSub(to)) prune();
+      if (armed && !done && point === 'before-link' && inSub(to)) prune();
       fs.linkSync(from, to);
     }) as typeof fs.linkSync,
     unlinkSync: ((p: fs.PathLike) => {
       fs.unlinkSync(p);
-      if (!done && point === 'after-link' && inSub(p) && String(p).includes('.tmp.')) prune();
+      if (armed && !done && point === 'after-link' && inSub(p) && String(p).includes('.tmp.')) prune();
     }) as typeof fs.unlinkSync,
   };
-  return { store: createFsStoreWithSeams({ target: { scope: 'trusted-directory', dir }, durability: 'file', ops }), pruned: () => done };
+  return { store: createFsStoreWithSeams({ target: { scope: 'trusted-directory', dir }, durability: 'file', ops }), pruned: () => done, arm: () => void (armed = true) };
 }
 
 describe('a writer interrupted by the roll-forward of a committed prune', () => {
-  it.each(['before-verify', 'before-link'] as const)('pinning a child reference (%s): the creation is refused as for a pruned parent', async (point) => {
+  it.each(['checking-directory', 'opening-directory', 'before-verify', 'before-link'] as const)('pinning a child reference (%s): the creation is refused as for a pruned parent', async (point) => {
     const dir = await finishedParent();
-    const { store, pruned } = interrupted(dir, 'refs', point);
+    const { store, pruned, arm } = interrupted(dir, 'refs', point);
     const rt = new DurableTasks({ store });
+    arm();
     await expect(rt.createTask({ taskId: 'C', kind: 'k', goal: 'g', parentTaskId: 'P' })).rejects.toBeInstanceOf(ValidationError);
     expect(pruned()).toBe(true);
     expect((await store.readLog('C')).exists).toBe(false);
   }, 60_000);
 
-  it.each(['before-verify', 'before-link', 'after-link'] as const)('compacting (%s): TASK_PRUNED, not STORE_IO or a corrupt log', async (point) => {
+  it.each(['checking-directory', 'opening-directory', 'before-verify', 'before-link', 'after-link'] as const)('compacting (%s): TASK_PRUNED, not STORE_IO or a corrupt log', async (point) => {
     const dir = await finishedParent();
-    const { store, pruned } = interrupted(dir, 'segments', point);
+    const { store, pruned, arm } = interrupted(dir, 'segments', point);
     const { events } = await store.readLog('P');
+    arm();
     await expect(store.compact('P', events.length, events)).rejects.toBeInstanceOf(TaskPrunedError);
     expect(pruned()).toBe(true);
   }, 60_000);
 
-  it('appending (before-verify): TASK_PRUNED and nothing published', async () => {
+  it.each(['checking-directory', 'opening-directory', 'before-verify', 'before-link'] as const)('appending (%s): TASK_PRUNED, and the log stays pruned', async (point) => {
     const dir = await finishedParent();
-    const { store, pruned } = interrupted(dir, 'events', 'before-verify');
+    const { store, pruned, arm } = interrupted(dir, 'events', point);
     const { events } = await store.readLog('P');
     const last = events[events.length - 1]!;
     const next = stampEvent('P', last.seq + 1, new Date().toISOString(), last.hash, { type: 'task.cancelled', actor: null, data: { reason: 'late writer' } });
+    arm();
     await expect(store.append(next)).rejects.toBeInstanceOf(TaskPrunedError);
     expect(pruned()).toBe(true);
-    expect(fs.existsSync(join(dir, 'tasks', 'P', 'events'))).toBe(false);
+    // A writer that re-created the directory may leave a file behind; it is not part of the pruned log.
+    const after = await store.readLog('P');
+    expect(after.tombstone).toBeTruthy();
+    expect(after.events).toEqual([]);
   }, 60_000);
 });

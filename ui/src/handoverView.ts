@@ -205,7 +205,7 @@ export function evidenceDayChart(items: readonly HandoverEvidenceItem[], levels:
 
 // ---- Segmented bars ---------------------------------------------------------------------------------------------
 
-export type SegTone = 'ok' | 'info' | 'warn' | 'neutral' | 'err' | 'meta' | 'active';
+export type SegTone = 'ok' | 'info' | 'warn' | 'neutral' | 'err' | 'meta' | 'active' | 'stale' | 'listed' | 'superseded';
 export interface Segment {
   key: string;
   label: string;
@@ -220,7 +220,7 @@ export function evidenceSegments(c: Report['verification']['counts']): Segment[]
   return [
     { key: 'verified', label: 'Verified', count: c.verified, tone: 'ok' },
     { key: 'reported', label: 'Reported', count: c.reported, tone: 'info' },
-    { key: 'stale', label: 'Stale', count: c.stale, tone: 'warn' },
+    { key: 'stale', label: 'Stale', count: c.stale, tone: 'stale' },
     { key: 'unknown', label: 'Unknown', count: c.unknown, tone: 'neutral' },
     { key: 'failed', label: 'Failed', count: c.failed, tone: 'err' },
   ];
@@ -239,7 +239,7 @@ export function storySegments(p: Report['progress']): Segment[] {
     { key: 'active', label: 'Active', count: p.active, tone: 'active' },
     { key: 'unclassified', label: 'Unclassified', count: p.unknown, tone: 'neutral' },
     { key: 'planned', label: 'Planned', count: p.planned, tone: 'meta' },
-    { key: 'listed', label: 'Listed, not final', count: p.listedNotFinal, tone: 'warn' },
+    { key: 'listed', label: 'Listed, not final', count: p.listedNotFinal, tone: 'listed' },
   ];
 }
 export function adrSegments(a: Report['architecture']): Segment[] {
@@ -250,7 +250,7 @@ export function adrSegments(a: Report['architecture']): Segment[] {
     { key: 'accepted', label: 'Accepted', count: a.accepted, tone: 'ok' },
     { key: 'proposed', label: 'Proposed', count: a.proposed, tone: 'meta' },
     { key: 'deferred', label: 'Deferred', count: other('deferred'), tone: 'neutral' },
-    { key: 'superseded', label: 'Superseded', count: other('superseded'), tone: 'neutral' },
+    { key: 'superseded', label: 'Superseded', count: other('superseded'), tone: 'superseded' },
   ];
   if (rest > 0) segs.push({ key: 'other', label: 'Other status', count: rest, tone: 'neutral' });
   return segs;
@@ -366,3 +366,28 @@ export function evidenceTotal(c: Report['verification']['counts']): number {
 
 export const storyHasNoWork = (s: Report['progress']['stories'][number]): boolean =>
   s.missions.total === 0 && s.evidence.verified + s.evidence.reported + s.evidence.stale + s.evidence.unknown + s.evidence.failed === 0;
+
+// ---- Project state: one-line insights, computed from the same counts -----------------------------------------------
+
+export interface Insight {
+  /** The number that is highlighted, or null when there is nothing to highlight. */
+  hl: string | null;
+  tone: 'pink' | 'mint' | 'cyan' | 'plain';
+  text: string;
+}
+/** "<verified> of <total> records are verified". Pink while some record is not verified, mint when all are. */
+export function evidenceInsight(c: Report['verification']['counts']): Insight {
+  const total = c.verified + c.reported + c.stale + c.unknown + c.failed;
+  if (total === 0) return { hl: null, tone: 'plain', text: 'No evidence records.' };
+  return { hl: String(c.verified), tone: c.verified < total ? 'pink' : 'mint', text: ` of ${total} records are verified` };
+}
+/** "<completed> of <total> completed", plus "· <active> in progress" only while something is active. */
+export function missionInsight(m: Report['missions']): Insight {
+  if (m.total === 0) return { hl: null, tone: 'plain', text: 'No missions recorded.' };
+  return { hl: String(m.completed), tone: 'mint', text: ` of ${m.total} completed${m.inProgress > 0 ? ` · ${m.inProgress} in progress` : ''}` };
+}
+/** Accent colour of a Project state card, by its main signal. */
+export const evidenceAccent = (c: Report['verification']['counts']): 'pink' | 'mint' => (c.verified < evidenceTotal(c) ? 'pink' : 'mint');
+export const missionAccent = (m: Report['missions']): 'coral' | 'cyan' => (m.failed > 0 ? 'coral' : 'cyan');
+export const executionPillLabel = (e: NonNullable<Report['execution']>): string =>
+  `${e.mode} · ${e.enforcement === 'configured-hook-found' ? 'hook found' : e.enforcement.replace(/-/g, ' ')}`;

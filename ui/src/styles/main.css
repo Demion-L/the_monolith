@@ -21,7 +21,6 @@
   --active: #4cc2ff;
   --neutral-fill: #7d8798;
   /* Handover frames and muted amber: cool translucent Cosmic Blue / Violet / Ice Cyan; amber only for Warning / Stale. */
-  --hv-warn: #d6ad68;
   --hv-frame: rgba(112, 143, 196, 0.5);
   --hv-frame-2: rgba(161, 154, 216, 0.42);
   --hv-glow: rgba(125, 211, 252, 0.16);
@@ -33,6 +32,9 @@
   --hv-mint: #3ee0a0;
   --hv-sky: #6fb6ff;
   --hv-indigo: #8c9bff;
+  --hv-stale: #6f8cff;
+  --hv-grey: #6b7390;
+  --hv-grey-dark: #4a5070;
   color-scheme: dark;
   /* Type scale (UI-003D). Small labels never go below 12px. */
   --fs-body: 16px;
@@ -680,7 +682,7 @@ button:disabled { opacity: 0.5; cursor: default; }
    the dashboard only, so other pages keep the global palette. Failed stays coral (--err), Verified green (--ok),
    Active cyan (--active), Unknown neutral grey (--muted). */
 .hv {
-  --warn: var(--hv-warn);
+  --warn: var(--hv-pink);
 }
 .hv-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; flex-wrap: wrap; }
 .hv-head > div { flex: 1 1 320px; min-width: 0; }

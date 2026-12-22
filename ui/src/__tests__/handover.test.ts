@@ -38,7 +38,7 @@ describe('Handover panel', () => {
     expect(tone(1)).toContain('pill-info'); // REPORTED: not green
     expect(tone(2)).toContain('pill-neutral'); // UNKNOWN (dirty)
     expect(tone(3)).toContain('pill-err'); // FAILED
-    expect(tone(4)).toContain('pill-warn'); // STALE
+    expect(tone(4)).toContain('pill-stale'); // STALE
     expect(items.filter((_, i) => tone(i).includes('pill-ok'))).toHaveLength(1);
     expect(w.get('[data-testid="handover-status"]').classes().join(' ')).not.toContain('hv-t-ok');
     expect(w.text()).toContain('does not say the project is correct');

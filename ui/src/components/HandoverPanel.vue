@@ -4,13 +4,14 @@ import type { HandoverReport } from '../../../src/handover/types';
 import { fetchHandover } from '../live/handover';
 import type { HandoverLoadState } from '../live/handover';
 import {
-  adrSegments, attentionCards, classifyReason, CHART_DAYS, evidenceDayChart, evidenceSegments, evidenceStoryIds, evidenceTotal, groupEvidence, groupIssues, idRange, missionSegments,
+  adrSegments, attentionCards, classifyReason, CHART_DAYS, evidenceAccent, evidenceDayChart, evidenceInsight, evidenceSegments, executionPillLabel, missionAccent, missionInsight, evidenceStoryIds, evidenceTotal, groupEvidence, groupIssues, idRange, missionSegments,
   storyHasNoWork, storySegments, LEVEL_LABEL, LEVEL_ORDER, reasonItems,
 } from '../handoverView';
 import type { AttentionTarget, DetailId, EvidenceFilter, IssueFilter, ReasonItem } from '../handoverView';
 import { readViewState, viewStateToParams } from '../handoverUrl';
 import HandoverBar from './HandoverBar.vue';
 import HandoverBlock from './HandoverBlock.vue';
+import HandoverRing from './HandoverRing.vue';
 import StatusPill from './StatusPill.vue';
 import type { Tone } from './StatusPill.vue';
 
@@ -45,9 +46,9 @@ const r = computed(() => (state.value.status === 'ready' ? state.value.data : nu
 
 const STATUS_TONE: Record<HandoverReport['status'], Tone> = { READY_FOR_REVIEW: 'info', REVIEW_WITH_ISSUES: 'warn', INCOMPLETE: 'warn', UNKNOWN: 'neutral' };
 const STATUS_LABEL: Record<HandoverReport['status'], string> = { READY_FOR_REVIEW: 'READY FOR REVIEW', REVIEW_WITH_ISSUES: 'REVIEW WITH ISSUES', INCOMPLETE: 'INCOMPLETE', UNKNOWN: 'UNKNOWN' };
-const LEVEL_TONE: Record<string, Tone> = { VERIFIED: 'ok', REPORTED: 'info', STALE: 'warn', UNKNOWN: 'neutral', FAILED: 'err' };
+const LEVEL_TONE: Record<string, Tone> = { VERIFIED: 'ok', REPORTED: 'info', STALE: 'stale', UNKNOWN: 'neutral', FAILED: 'err' };
 const ISSUE_TONE: Record<string, Tone> = { conflict: 'err', unverified: 'warn', attention: 'neutral' };
-const SQ_TONE: Record<string, string> = { VERIFIED: 'ok', REPORTED: 'info', STALE: 'warn', UNKNOWN: 'neutral', FAILED: 'err' };
+const SQ_TONE: Record<string, string> = { VERIFIED: 'ok', REPORTED: 'info', STALE: 'stale', UNKNOWN: 'neutral', FAILED: 'err' };
 
 function storyLabel(s: HandoverReport['progress']['stories'][number]): string {
   if (s.finalization === 'FINALIZED') return 'FINALIZED';
@@ -161,6 +162,10 @@ const missionSegs = computed(() => (r.value === null ? [] : missionSegments(r.va
 const storySegs = computed(() => (r.value === null ? [] : storySegments(r.value.progress)));
 const adrSegs = computed(() => (r.value === null ? [] : adrSegments(r.value.architecture)));
 const storyOptions = computed(() => (r.value === null ? [] : evidenceStoryIds(r.value.verification)));
+const evInsight = computed(() => (r.value === null ? null : evidenceInsight(r.value.verification.counts)));
+const msInsight = computed(() => (r.value === null ? null : missionInsight(r.value.missions)));
+const evAccent = computed(() => (r.value === null ? 'pink' : evidenceAccent(r.value.verification.counts)));
+const msAccent = computed(() => (r.value === null ? 'cyan' : missionAccent(r.value.missions)));
 const evTotal = computed(() => (r.value === null ? 0 : evidenceTotal(r.value.verification.counts)));
 const evGroups = computed(() => (r.value === null ? [] : groupEvidence(r.value.verification, evidenceFilter.value, evidenceStory.value)));
 const issueGroups = computed(() => (r.value === null ? [] : groupIssues(r.value.outstanding.issues, issueFilter.value)));
@@ -312,34 +317,36 @@ const ids = (xs: { id: string }[], n = 3): string => xs.slice(0, n).map((x) => x
       <!-- 4. Project state -->
       <h3 class="hv-h">Project state <span class="hv-hint">as reported by documents and records</span></h3>
       <div class="hv-state">
-        <article class="hv-glass" data-testid="handover-state-evidence">
-          <header><h4>Verification evidence</h4><span class="hv-big">{{ evTotal }}</span></header>
-          <HandoverBar title="Verification evidence" :segments="evidenceSegs" />
-          <p class="hv-note"><span aria-hidden="true">ⓘ </span>VERIFIED: MONOLITH ran it, it passed, and HEAD is unchanged on a clean tree. REPORTED is a statement, not verification.</p>
+        <article class="hv-glass hv-sc" :class="`hv-k-${evAccent}`" data-testid="handover-state-evidence">
+          <header><h4>Verification evidence</h4></header>
+          <p v-if="evInsight" class="hv-insight" data-testid="handover-insight-evidence"><strong v-if="evInsight.hl !== null" :class="`hv-hl hv-hl-${evInsight.tone}`">{{ evInsight.hl }}</strong>{{ evInsight.text }}</p>
+          <HandoverRing title="Verification evidence" :segments="evidenceSegs" center-sub="RECORDS" :center-main="String(evTotal)" />
+          <p class="hv-note hv-notei"><span aria-hidden="true">ⓘ </span>VERIFIED: MONOLITH ran it, it passed, and HEAD is unchanged on a clean tree. REPORTED is a statement, not verification.</p>
         </article>
-        <article class="hv-glass" data-testid="handover-state-missions">
-          <header><h4>Missions</h4><span class="hv-big">{{ r.missions.total }}</span></header>
-          <HandoverBar title="Missions" :segments="missionSegs" />
-          <p class="hv-note"><code>{{ r.missions.checkpoints }}</code> checkpoints ·
-            <template v-if="r.execution">Managed Execution <strong>{{ r.execution.mode }}</strong> ({{ r.execution.enforcement.replace(/-/g, ' ') }})</template>
-            <template v-else>Managed Execution not reported</template>
+        <article class="hv-glass hv-sc" :class="`hv-k-${msAccent}`" data-testid="handover-state-missions">
+          <header><h4>Missions</h4></header>
+          <p v-if="msInsight" class="hv-insight" data-testid="handover-insight-missions"><strong v-if="msInsight.hl !== null" :class="`hv-hl hv-hl-${msInsight.tone}`">{{ msInsight.hl }}</strong>{{ msInsight.text }}</p>
+          <HandoverRing title="Missions" :segments="missionSegs" center-sub="MISSIONS" :center-main="String(r.missions.total)" />
+          <p class="hv-note hv-notei hv-foot"><code>{{ r.missions.checkpoints }}</code> checkpoints
+            <span v-if="r.execution" class="hv-xpill" :class="r.execution.enforcement === 'configured-hook-found' ? 'hv-xp-ok' : r.execution.enforcement === 'inactive-off' ? 'hv-xp-grey' : 'hv-xp-attn'" data-testid="handover-state-execution"><span class="sr-only">Managed Execution </span>{{ executionPillLabel(r.execution) }}</span>
+            <span v-else class="hv-xpill hv-xp-grey">Managed Execution not reported</span>
           </p>
         </article>
-        <article class="hv-glass" data-testid="handover-state-stories">
+        <article class="hv-glass hv-sc hv-k-violet" data-testid="handover-state-stories">
           <header><h4>Stories &amp; decisions</h4><span class="hv-tag">reported</span></header>
-          <p class="hv-sub">Stories · <code>{{ r.progress.stories.length }}</code></p>
-          <HandoverBar title="Stories" :segments="storySegs" />
-          <p class="hv-sub">ADRs · <code>{{ r.architecture.total }}</code><template v-if="!r.architecture.available"> (docs/adr not available)</template></p>
-          <HandoverBar title="Architecture decisions" :segments="adrSegs" />
-          <p v-if="r.architecture.unrecognized + r.architecture.missingMetadata > 0" class="hv-note">Not in the bar: <code>{{ r.architecture.unrecognized }}</code> unrecognised, <code>{{ r.architecture.missingMetadata }}</code> with missing metadata.</p>
+          <p class="hv-sub hv-seclabel">Stories · <code>{{ r.progress.stories.length }}</code></p>
+          <HandoverRing size="sm" title="Stories" :segments="storySegs" center-sub="FINALIZED" :center-main="`${r.progress.finalized}/${r.progress.stories.length}`" />
+          <p class="hv-sub hv-seclabel">Architecture decisions · <code>{{ r.architecture.total }}</code><template v-if="!r.architecture.available"> (docs/adr not available)</template></p>
+          <HandoverRing size="sm" title="Architecture decisions" :segments="adrSegs" center-sub="ACCEPTED" :center-main="`${r.architecture.accepted}/${r.architecture.total}`" />
+          <p v-if="r.architecture.unrecognized + r.architecture.missingMetadata > 0" class="hv-note hv-notei"><span aria-hidden="true">ⓘ </span>Not in the ring: <code>{{ r.architecture.unrecognized }}</code> unrecognised, <code>{{ r.architecture.missingMetadata }}</code> with missing metadata.</p>
         </article>
       </div>
 
       <!-- 5. Details -->
       <h3 class="hv-h">Details <span class="hv-hint">everything stays available — collapsed by default</span></h3>
 
-      <HandoverBlock id="issues" title="Outstanding issues" :summary="allIssueGroups.slice(0, 3).map((g) => g.code + (g.items.length > 1 ? ` ×${g.items.length}` : '')).join(' · ') + (allIssueGroups.length > 3 ? ' · …' : '')" :open="open.has('issues')" nav-label="Diagnostics" @toggle="toggle('issues')" @nav="emit('navigate', 'diagnostics')">
-        <template #badges><span class="hv-badge" :class="r.outstanding.issues.length > 0 ? 'hv-b-warn' : ''">{{ r.outstanding.issues.length > 0 ? 'attention' : 'none listed' }}</span></template>
+      <HandoverBlock id="issues" color="pink" icon="!" title="Outstanding issues" :summary="allIssueGroups.slice(0, 3).map((g) => g.code + (g.items.length > 1 ? ` ×${g.items.length}` : '')).join(' · ') + (allIssueGroups.length > 3 ? ' · …' : '')" :open="open.has('issues')" nav-label="Diagnostics" @toggle="toggle('issues')" @nav="emit('navigate', 'diagnostics')">
+        <template #badges><span class="hv-badge" :class="r.outstanding.issues.length > 0 ? 'hv-b-attn' : ''">{{ r.outstanding.issues.length > 0 ? 'attention' : 'none listed' }}</span></template>
         <p v-if="issueFilter !== null" class="hv-filterbar">Showing {{ filterLabel }} <button type="button" class="link" data-testid="handover-clear-issues" @click="issueFilter = null">Show all issues</button></p>
         <p v-if="r.outstanding.issues.length === 0" class="empty" data-testid="handover-no-issues">None listed. This does not mean the project is correct.</p>
         <p v-else-if="issueGroups.length === 0" class="empty">No issue matches this filter.</p>
@@ -363,10 +370,10 @@ const ids = (xs: { id: string }[], n = 3): string => xs.slice(0, n).map((x) => x
         </ul>
       </HandoverBlock>
 
-      <HandoverBlock id="evidence" title="Verification evidence" :summary="`${evTotal} records, grouped by command`" :open="open.has('evidence')" @toggle="toggle('evidence')">
+      <HandoverBlock id="evidence" color="coral" icon="✓" title="Verification evidence" :summary="`${evTotal} records, grouped by command`" :open="open.has('evidence')" @toggle="toggle('evidence')">
         <template #badges>
           <span v-if="r.verification.counts.failed > 0" class="hv-badge hv-b-err">{{ r.verification.counts.failed }} failed</span>
-          <span v-if="r.verification.counts.stale > 0" class="hv-badge hv-b-warn">{{ r.verification.counts.stale }} stale</span>
+          <span v-if="r.verification.counts.stale > 0" class="hv-badge hv-b-stale">{{ r.verification.counts.stale }} stale</span>
         </template>
         <p v-if="r.verification.storiesWithoutVerifiedEvidence.length > 0" data-testid="handover-unverified">
           <span class="unknown">UNVERIFIED</span> Completed missions without VERIFIED evidence: {{ r.verification.storiesWithoutVerifiedEvidence.join(', ') }}
@@ -379,7 +386,7 @@ const ids = (xs: { id: string }[], n = 3): string => xs.slice(0, n).map((x) => x
         <p data-testid="handover-evidence-counts">
           <StatusPill tone="ok" :label="`VERIFIED ${r.verification.counts.verified}`" />
           <StatusPill tone="info" :label="`REPORTED ${r.verification.counts.reported}`" />
-          <StatusPill tone="warn" :label="`STALE ${r.verification.counts.stale}`" />
+          <StatusPill tone="stale" :label="`STALE ${r.verification.counts.stale}`" />
           <StatusPill tone="neutral" :label="`UNKNOWN ${r.verification.counts.unknown}`" />
           <StatusPill tone="err" :label="`FAILED ${r.verification.counts.failed}`" />
         </p>
@@ -422,7 +429,7 @@ const ids = (xs: { id: string }[], n = 3): string => xs.slice(0, n).map((x) => x
         </template>
       </HandoverBlock>
 
-      <HandoverBlock id="stories" title="Stories" :summary="`${r.progress.stories.length} · ${quietStories.length} with no missions or evidence`" :open="open.has('stories')" nav-label="Roadmap" @toggle="toggle('stories')" @nav="emit('navigate', 'roadmap')">
+      <HandoverBlock id="stories" color="violet" icon="◇" title="Stories" :summary="`${r.progress.stories.length} · ${quietStories.length} with no missions or evidence`" :open="open.has('stories')" nav-label="Roadmap" @toggle="toggle('stories')" @nav="emit('navigate', 'roadmap')">
         <template #badges><span v-if="r.progress.awaitingReview.length > 0" class="hv-badge hv-b-info">{{ r.progress.awaitingReview.length }} awaiting review</span></template>
         <p class="hv-sub"><span class="hv-tag">REPORTED by the project documents</span></p>
         <p data-testid="handover-progress">
@@ -457,7 +464,7 @@ const ids = (xs: { id: string }[], n = 3): string => xs.slice(0, n).map((x) => x
         <p v-if="r.progress.storiesTruncated" class="empty" role="status"><span class="unknown">INCOMPLETE</span> The story list was cut.</p>
       </HandoverBlock>
 
-      <HandoverBlock id="missions" title="Mission history" :summary="`${r.missions.total} missions · ${ids(r.missions.active) || 'none active'}`" :open="open.has('missions')" nav-label="Development History" @toggle="toggle('missions')" @nav="emit('navigate', 'history')">
+      <HandoverBlock id="missions" color="cyan" icon="▶" title="Mission history" :summary="`${r.missions.total} missions · ${ids(r.missions.active) || 'none active'}`" :open="open.has('missions')" nav-label="Development History" @toggle="toggle('missions')" @nav="emit('navigate', 'history')">
         <template #badges><span v-if="r.missions.inProgress > 0" class="hv-badge hv-b-info">{{ r.missions.inProgress }} active</span><span v-if="r.missions.failed > 0" class="hv-badge hv-b-err">{{ r.missions.failed }} failed</span></template>
         <p data-testid="handover-missions">
           {{ r.missions.total }} total: {{ r.missions.completed }} completed · {{ r.missions.failed }} failed · {{ r.missions.cancelled }} cancelled · {{ r.missions.inProgress }} active ·
@@ -477,7 +484,7 @@ const ids = (xs: { id: string }[], n = 3): string => xs.slice(0, n).map((x) => x
         </template>
       </HandoverBlock>
 
-      <HandoverBlock v-if="r.execution" id="execution" title="Execution discipline" :summary="`${r.execution.mode} · ${r.execution.enforcement.replace(/-/g, ' ')} · ${r.execution.activeContexts.length} owner(s)`" :open="open.has('execution')" @toggle="toggle('execution')">
+      <HandoverBlock v-if="r.execution" id="execution" color="mint" icon="⚙" title="Execution discipline" :summary="`${r.execution.mode} · ${r.execution.enforcement.replace(/-/g, ' ')} · ${r.execution.activeContexts.length} owner(s)`" :open="open.has('execution')" @toggle="toggle('execution')">
         <template #badges><span class="hv-badge" :class="r.execution.enforcement === 'configured-hook-found' ? 'hv-b-ok' : r.execution.enforcement === 'inactive-off' ? '' : 'hv-b-warn'">{{ r.execution.enforcement === 'configured-hook-found' ? 'hook found' : r.execution.enforcement.replace(/-/g, ' ') }}</span></template>
         <p data-testid="handover-execution">
           <StatusPill :tone="r.execution.enforcement === 'configured-hook-found' ? 'info' : r.execution.enforcement === 'inactive-off' ? 'neutral' : 'warn'" :label="`${r.execution.mode.toUpperCase()} · ${r.execution.enforcement}`" />
@@ -493,7 +500,7 @@ const ids = (xs: { id: string }[], n = 3): string => xs.slice(0, n).map((x) => x
         <p v-if="r.execution.untrackedImplementation === true" class="muted" data-testid="handover-untracked">UNTRACKED IMPLEMENTATION: uncommitted changes exist and no active mission is owned by this worktree.</p>
       </HandoverBlock>
 
-      <HandoverBlock id="architecture" title="Architecture decisions" :summary="r.architecture.available ? `${r.architecture.total} ADRs${r.architecture.missingMetadata > 0 ? ` · ${r.architecture.missingMetadata} with missing metadata` : ''}` : 'UNKNOWN'" :open="open.has('architecture')" nav-label="Architecture Decisions" @toggle="toggle('architecture')" @nav="emit('navigate', 'decisions')">
+      <HandoverBlock id="architecture" color="indigo" icon="§" title="Architecture decisions" :summary="r.architecture.available ? `${r.architecture.total} ADRs${r.architecture.missingMetadata > 0 ? ` · ${r.architecture.missingMetadata} with missing metadata` : ''}` : 'UNKNOWN'" :open="open.has('architecture')" nav-label="Architecture Decisions" @toggle="toggle('architecture')" @nav="emit('navigate', 'decisions')">
         <template #badges><span v-if="r.architecture.available && !r.architecture.complete" class="hv-badge hv-b-meta">list incomplete</span></template>
         <p data-testid="handover-adr">
           <template v-if="!r.architecture.available"><span class="unknown">UNKNOWN</span> docs/adr is not available.</template>
@@ -505,7 +512,7 @@ const ids = (xs: { id: string }[], n = 3): string => xs.slice(0, n).map((x) => x
         </p>
       </HandoverBlock>
 
-      <HandoverBlock id="limits" title="Not established by this report" :summary="`${r.limitations.length} statements`" :open="open.has('limits')" @toggle="toggle('limits')">
+      <HandoverBlock id="limits" color="grey" icon="ⓘ" title="Not established by this report" :summary="`${r.limitations.length} statements`" :open="open.has('limits')" @toggle="toggle('limits')">
         <ul class="muted" data-testid="handover-limitations">
           <li v-for="(l, n) in r.limitations" :key="n">{{ l }}</li>
         </ul>

@@ -139,3 +139,91 @@ describe('stylesheet', () => {
     expect(after).toContain('transition:');
   });
 });
+
+// ---- Project state and Details ------------------------------------------------------------------------------------
+import { evidenceAccent, evidenceInsight, executionPillLabel, missionAccent, missionInsight, adrSegments, evidenceSegments, storySegments } from '../handoverView';
+
+describe('Project state insights (same counts as the rings)', () => {
+  const c = (o: Partial<HandoverReport['verification']['counts']>) => ({ verified: 0, reported: 0, stale: 0, unknown: 0, failed: 0, ...o });
+  it('evidence: pink while something is not verified, mint when all are, plain when there are no records', () => {
+    expect(evidenceInsight(c({ stale: 123, unknown: 3, failed: 12 }))).toEqual({ hl: '0', tone: 'pink', text: ' of 138 records are verified' });
+    expect(evidenceInsight(c({ verified: 5, stale: 1 })).tone).toBe('pink');
+    expect(evidenceInsight(c({ verified: 5 }))).toEqual({ hl: '5', tone: 'mint', text: ' of 5 records are verified' });
+    expect(evidenceInsight(c({}))).toEqual({ hl: null, tone: 'plain', text: 'No evidence records.' });
+    expect(evidenceAccent(c({ verified: 2 }))).toBe('mint');
+    expect(evidenceAccent(c({ verified: 1, failed: 1 }))).toBe('pink');
+  });
+  it('missions: the in-progress part only while something is active; coral accent only with failures', () => {
+    const m = { ...base().missions, total: 40, completed: 27, inProgress: 4, failed: 0 };
+    expect(missionInsight(m).text).toBe(' of 40 completed · 4 in progress');
+    expect(missionInsight({ ...m, inProgress: 0 }).text).toBe(' of 40 completed');
+    expect(missionInsight({ ...m, total: 0, completed: 0, inProgress: 0 })).toEqual({ hl: null, tone: 'plain', text: 'No missions recorded.' });
+    expect(missionAccent(m)).toBe('cyan');
+    expect(missionAccent({ ...m, failed: 1 })).toBe('coral');
+  });
+  it('execution pill keeps the report words, shortening only "configured hook found"', () => {
+    expect(executionPillLabel({ ...base().execution!, mode: 'managed', enforcement: 'configured-hook-found' })).toBe('managed · hook found');
+    expect(executionPillLabel({ ...base().execution!, mode: 'managed', enforcement: 'configured-hook-not-found' })).toBe('managed · configured hook not found');
+  });
+  it('stale, listed and superseded have their own tones (no amber), every status keeps a legend row', () => {
+    expect(evidenceSegments({ verified: 0, reported: 0, stale: 1, unknown: 0, failed: 0 }).find((s) => s.key === 'stale')?.tone).toBe('stale');
+    expect(storySegments(base().progress).find((s) => s.key === 'listed')?.tone).toBe('listed');
+    const a = { ...base().architecture, other: [{ status: 'superseded', count: 1 }, { status: 'deferred', count: 1 }] };
+    expect(adrSegments(a).map((s) => s.key)).toEqual(['accepted', 'proposed', 'deferred', 'superseded']);
+    expect(adrSegments(a).find((s) => s.key === 'superseded')?.tone).toBe('superseded');
+  });
+});
+
+describe('Project state cards and Details rows render', () => {
+  it('evidence card: insight, ring centre, note; missions card: insight, checkpoints and execution pill', () => {
+    const w = mountR(base());
+    expect(w.get('[data-testid="handover-insight-evidence"]').text()).toBe('1 of 5 records are verified');
+    expect(w.get('[data-testid="handover-state-evidence"] .hv-rb-n').text()).toBe('5');
+    expect(w.get('[data-testid="handover-state-evidence"] .hv-rb-k').text()).toBe('RECORDS');
+    expect(w.get('[data-testid="handover-state-evidence"] .hv-note').text()).toContain('REPORTED is a statement');
+    expect(w.get('[data-testid="handover-state-missions"]').text()).toContain('checkpoints');
+    expect(w.get('[data-testid="handover-state-execution"]').text()).toContain('off');
+  });
+  it('stories card: both rings show a share, the "not in the ring" note stays', () => {
+    const r = base();
+    r.architecture = { ...r.architecture, unrecognized: 2, missingMetadata: 1 };
+    const w = mountR(r);
+    const centres = w.findAll('[data-testid="handover-state-stories"] .hv-rb-n').map((n) => n.text());
+    expect(centres).toEqual([`${r.progress.finalized}/${r.progress.stories.length}`, `${r.architecture.accepted}/${r.architecture.total}`]);
+    expect(w.get('[data-testid="handover-state-stories"]').text()).toContain('Not in the ring');
+  });
+  it('legend keeps every status; zero rows are marked dimmed', () => {
+    const r = base();
+    r.verification.counts = { verified: 0, reported: 0, stale: 3, unknown: 0, failed: 1 };
+    const w = mountR(r);
+    const rows = w.findAll('[data-testid="handover-state-evidence"] [data-testid^="legend-"]');
+    expect(rows).toHaveLength(5);
+    expect(rows.filter((x) => x.classes().includes('hv-zero'))).toHaveLength(3);
+  });
+  it('every Details row has a category colour and icon; the last one is grey', () => {
+    const w = mountR(base());
+    const rows = w.findAll('.hv-block');
+    expect(rows.length).toBeGreaterThanOrEqual(6);
+    expect(rows.every((x) => x.find('.hv-bicon').exists() && x.classes().some((c) => c.startsWith('hv-k-')))).toBe(true);
+    expect(w.get('[data-testid="handover-block-limits"]').classes()).toContain('hv-k-grey');
+    expect(w.get('[data-testid="handover-toggle-issues"]').attributes('aria-expanded')).toBe('false');
+  });
+  it('empty project: no records and no missions say so instead of "0 of 0"', () => {
+    const r = calm();
+    r.verification.counts = { verified: 0, reported: 0, stale: 0, unknown: 0, failed: 0 };
+    r.missions = { ...r.missions, total: 0, completed: 0, inProgress: 0, cancelled: 0, failed: 0 };
+    const w = mountR(r);
+    expect(w.get('[data-testid="handover-insight-evidence"]').text()).toBe('No evidence records.');
+    expect(w.get('[data-testid="handover-insight-missions"]').text()).toBe('No missions recorded.');
+  });
+});
+
+describe('stylesheet (Project state and Details)', () => {
+  const css2 = readFileSync(join(__dirname, '../styles/handover-v2.css'), 'utf8');
+  const main = readFileSync(join(__dirname, '../styles/main.css'), 'utf8');
+  it('the Handover scope maps warn to pink, so no amber token is left in it', () => {
+    expect(main).toMatch(/\.hv \{[^}]*--warn: var\(--hv-pink\)/);
+    expect(main).not.toContain('--hv-warn');
+    expect(css2).not.toContain('var(--warn)');
+  });
+});

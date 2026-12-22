@@ -33,6 +33,7 @@ export type HookHost = 'claude-code' | 'codex' | 'qwen-code' | 'kiro';
 export declare const HOOK_HOSTS: readonly HookHost[];
 /** `--host <name>` of a hook command; Claude Code when absent. An unknown name is an error, never silently another host. */
 export declare function hostOfArgs(args: string[]): HookHost | null;
+/** Larger than any real tool call (a whole file travels in a `Write`). Beyond it the call cannot be judged: managed projects deny. */
 export declare const MAX_STDIN_BYTES: number;
 export interface HookInput {
     hook_event_name?: string;

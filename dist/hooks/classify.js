@@ -25,6 +25,15 @@ const isOperatorOnly = (args) => args[0] === 'state' && args[1] === 'lock' && ar
  * quadratic and can outlast the hook timeout.
  */
 const OPERATOR_COMMAND = /(?:^|[;&|(\n]|\b(?:env|nohup|exec|command)\s)[ \t]*(?:monolith|node\s+\S*cli\/index\.js)["']?\s+["']?state["']?\s+["']?lock["']?\s+["']?recover\b/;
+/**
+ * Analysis walks paths and tokens, partly once per path component. Input beyond these sizes is not analysed (and so
+ * needs a Mission): a hook that outlasts the host's timeout refuses nothing.
+ */
+const MAX_ANALYSED_COMMAND = 64 * 1024;
+const MAX_ANALYSED_PATH = 4096;
+const MAX_ANALYSED_DEPTH = 64;
+const MAX_PATCH_PATHS = 1000;
+const isAnalysablePath = (p) => p.length <= MAX_ANALYSED_PATH && p.split('/').length <= MAX_ANALYSED_DEPTH;
 const FILE_WRITE_TOOLS = new Set(['Write', 'Edit', 'MultiEdit', 'NotebookEdit']);
 const READ_TOOLS = new Set([
     'Read', 'Glob', 'Grep', 'LS', 'WebFetch', 'WebSearch', 'TodoWrite', 'Task', 'Agent', 'ToolSearch', 'AskUserQuestion',
@@ -199,7 +208,7 @@ function isGovernedMonolith(args) {
 function cdStaysInside(words, context, moved) {
     const [, target, ...extra] = words;
     // `[` and `^` are glob syntax: the shell would go somewhere else than the literal path checked here.
-    if (target === undefined || extra.length > 0 || target.startsWith('-') || /[\[\]^]/.test(target) || context.worktree === undefined)
+    if (target === undefined || extra.length > 0 || target.startsWith('-') || /[\[\]^]/.test(target) || !isAnalysablePath(target) || context.worktree === undefined)
         return false;
     if (!isAbsolute(target) && (moved || context.cwd === undefined || !/^\.\.?(\/|$)/.test(target)))
         return false;
@@ -247,6 +256,8 @@ export function classifyBashCommand(command, context = {}) {
         return { action: 'read', reason: 'empty command' };
     // A chain (`;`, `&&`) is allowed only when EVERY element is, on its own, read-only or governed.
     const operator = OPERATOR_COMMAND.test(c) ? { operatorOnly: true } : {};
+    if (c.length > MAX_ANALYSED_COMMAND)
+        return { action: 'implementation', reason: 'command too long to analyse (conservative)', ...operator };
     const lexed = lex(c);
     if (lexed === null)
         return { action: 'implementation', reason: 'shell syntax this layer does not analyse (conservative)', ...operator };
@@ -292,9 +303,9 @@ export function isInsideWorktree(target, cwd, worktree) {
 export function applyPatchPaths(patch) {
     const paths = [];
     for (const line of patch.split(/\r?\n/)) {
-        const m = /^\*\*\* (?:Add File|Update File|Delete File|Move to): (.+?)\s*$/.exec(line);
+        const m = /^\*\*\* (?:Add File|Update File|Delete File|Move to): (.+)$/.exec(line);
         if (m !== null)
-            paths.push(m[1]);
+            paths.push(m[1].trimEnd());
     }
     return /^\*\*\* Begin Patch/m.test(patch) && paths.length > 0 ? paths : null;
 }
@@ -304,7 +315,7 @@ export function classifyToolUse(toolName, toolInput, cwd, worktree) {
     const input = typeof toolInput === 'object' && toolInput !== null ? toolInput : {};
     if (FILE_WRITE_TOOLS.has(toolName)) {
         const p = input.file_path ?? input.notebook_path;
-        if (typeof p !== 'string' || p === '')
+        if (typeof p !== 'string' || p === '' || !isAnalysablePath(p))
             return { action: 'implementation', reason: `${toolName} without a readable path (conservative)` };
         return isInsideWorktree(p, cwd, worktree)
             ? { action: 'implementation', reason: `${toolName} inside the worktree` }
@@ -314,6 +325,8 @@ export function classifyToolUse(toolName, toolInput, cwd, worktree) {
         // Codex's file-editing tool: the patch text is in `tool_input.command` (observed on codex-cli 0.167.2).
         const patch = typeof input.command === 'string' ? input.command : typeof input.input === 'string' ? input.input : undefined;
         const paths = patch === undefined ? null : applyPatchPaths(patch);
+        if (paths !== null && (paths.length > MAX_PATCH_PATHS || !paths.every(isAnalysablePath)))
+            return { action: 'implementation', reason: 'apply_patch too large to analyse (conservative)' };
         if (paths === null)
             return { action: 'implementation', reason: 'apply_patch without a readable patch (conservative)' };
         return paths.every((p) => !isInsideWorktree(p, cwd, worktree))

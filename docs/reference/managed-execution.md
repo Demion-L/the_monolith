@@ -154,6 +154,9 @@ monolith hook status                   # honest status: mode + whether the proje
 | file write inside the worktree, or any other `Bash` | **Core enrollment**; the agent is told the Mission ID on `CREATED` |
 | tools the layer does not understand (e.g. MCP tools) | nothing — *not controlled*, not claimed to be covered |
 
+Size limits: a Bash command over 64 KiB, a path over 4096 characters or 64 levels, or a patch naming over 1000 files is
+not analysed and counts as implementation. A tool call over 16 MiB cannot be read at all: a managed project denies it.
+
 `CONFLICT` or `UNAVAILABLE` → the call is **denied** (`permissionDecision: "deny"`, verified against Claude Code 2.1.330)
 unless `onEnrollmentFailure` is `"allow"` (then it proceeds with a visible "NOT tracked" warning — not enforcement). The
 hook never answers `allow`, so it cannot override the user's own permission rules. There is no regex shell parser: a command

@@ -48,6 +48,16 @@ const isOperatorOnly = (args: string[]): boolean => args[0] === 'state' && args[
  */
 const OPERATOR_COMMAND = /(?:^|[;&|(\n]|\b(?:env|nohup|exec|command)\s)[ \t]*(?:monolith|node\s+\S*cli\/index\.js)["']?\s+["']?state["']?\s+["']?lock["']?\s+["']?recover\b/;
 
+/**
+ * Analysis walks paths and tokens, partly once per path component. Input beyond these sizes is not analysed (and so
+ * needs a Mission): a hook that outlasts the host's timeout refuses nothing.
+ */
+const MAX_ANALYSED_COMMAND = 64 * 1024;
+const MAX_ANALYSED_PATH = 4096;
+const MAX_ANALYSED_DEPTH = 64;
+const MAX_PATCH_PATHS = 1000;
+const isAnalysablePath = (p: string): boolean => p.length <= MAX_ANALYSED_PATH && p.split('/').length <= MAX_ANALYSED_DEPTH;
+
 const FILE_WRITE_TOOLS = new Set(['Write', 'Edit', 'MultiEdit', 'NotebookEdit']);
 const READ_TOOLS = new Set([
   'Read', 'Glob', 'Grep', 'LS', 'WebFetch', 'WebSearch', 'TodoWrite', 'Task', 'Agent', 'ToolSearch', 'AskUserQuestion',
@@ -221,7 +231,7 @@ function isGovernedMonolith(args: string[]): boolean {
 function cdStaysInside(words: string[], context: BashContext, moved: boolean): boolean {
   const [, target, ...extra] = words;
   // `[` and `^` are glob syntax: the shell would go somewhere else than the literal path checked here.
-  if (target === undefined || extra.length > 0 || target.startsWith('-') || /[\[\]^]/.test(target) || context.worktree === undefined) return false;
+  if (target === undefined || extra.length > 0 || target.startsWith('-') || /[\[\]^]/.test(target) || !isAnalysablePath(target) || context.worktree === undefined) return false;
   if (!isAbsolute(target) && (moved || context.cwd === undefined || !/^\.\.?(\/|$)/.test(target))) return false;
   const from = context.cwd ?? context.worktree;
   return isInsideWorktree(target, from, context.worktree) && !entersNestedRepository(resolve(from, target), context.worktree);
@@ -266,6 +276,7 @@ export function classifyBashCommand(command: string, context: BashContext = {}):
   if (c === '') return { action: 'read', reason: 'empty command' };
   // A chain (`;`, `&&`) is allowed only when EVERY element is, on its own, read-only or governed.
   const operator = OPERATOR_COMMAND.test(c) ? { operatorOnly: true } : {};
+  if (c.length > MAX_ANALYSED_COMMAND) return { action: 'implementation', reason: 'command too long to analyse (conservative)', ...operator };
   const lexed = lex(c);
   if (lexed === null) return { action: 'implementation', reason: 'shell syntax this layer does not analyse (conservative)', ...operator };
   let movedByCd = false;
@@ -310,8 +321,8 @@ export function isInsideWorktree(target: string, cwd: string, worktree: string):
 export function applyPatchPaths(patch: string): string[] | null {
   const paths: string[] = [];
   for (const line of patch.split(/\r?\n/)) {
-    const m = /^\*\*\* (?:Add File|Update File|Delete File|Move to): (.+?)\s*$/.exec(line);
-    if (m !== null) paths.push(m[1]);
+    const m = /^\*\*\* (?:Add File|Update File|Delete File|Move to): (.+)$/.exec(line);
+    if (m !== null) paths.push(m[1].trimEnd());
   }
   return /^\*\*\* Begin Patch/m.test(patch) && paths.length > 0 ? paths : null;
 }
@@ -321,7 +332,7 @@ export function classifyToolUse(toolName: string | undefined, toolInput: unknown
   const input = typeof toolInput === 'object' && toolInput !== null ? (toolInput as Record<string, unknown>) : {};
   if (FILE_WRITE_TOOLS.has(toolName)) {
     const p = input.file_path ?? input.notebook_path;
-    if (typeof p !== 'string' || p === '') return { action: 'implementation', reason: `${toolName} without a readable path (conservative)` };
+    if (typeof p !== 'string' || p === '' || !isAnalysablePath(p)) return { action: 'implementation', reason: `${toolName} without a readable path (conservative)` };
     return isInsideWorktree(p, cwd, worktree)
       ? { action: 'implementation', reason: `${toolName} inside the worktree` }
       : { action: 'external', reason: `${toolName} outside the worktree` };
@@ -330,6 +341,7 @@ export function classifyToolUse(toolName: string | undefined, toolInput: unknown
     // Codex's file-editing tool: the patch text is in `tool_input.command` (observed on codex-cli 0.167.2).
     const patch = typeof input.command === 'string' ? input.command : typeof input.input === 'string' ? input.input : undefined;
     const paths = patch === undefined ? null : applyPatchPaths(patch);
+    if (paths !== null && (paths.length > MAX_PATCH_PATHS || !paths.every(isAnalysablePath))) return { action: 'implementation', reason: 'apply_patch too large to analyse (conservative)' };
     if (paths === null) return { action: 'implementation', reason: 'apply_patch without a readable patch (conservative)' };
     return paths.every((p) => !isInsideWorktree(p, cwd, worktree))
       ? { action: 'external', reason: 'apply_patch entirely outside the worktree' }

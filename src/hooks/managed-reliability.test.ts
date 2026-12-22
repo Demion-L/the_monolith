@@ -58,7 +58,8 @@ function twoMissions(): string {
   return handoff.out;
 }
 
-import { classifyBashCommand } from './classify.js';
+import { applyPatchPaths, classifyBashCommand } from './classify.js';
+import { MAX_STDIN_BYTES } from './index.js';
 
 describe('IDEA-025: a context with two active missions can still be administered', () => {
   it('the handoff that creates the ambiguity says so and names the way out', () => {
@@ -212,4 +213,38 @@ describe('the operator-only guard stays linear (a slow hook times out instead of
       expect(classifyBashCommand(c).operatorOnly, c).toBe(true);
     }
   });
+});
+
+describe('oversized input never slips past the hook', () => {
+  const quick = (fn: () => void) => {
+    const started = Date.now();
+    fn();
+    expect(Date.now() - started).toBeLessThan(5_000);
+  };
+
+  it('a deeply padded cd, a huge command and a padded patch line are judged quickly', () => {
+    const context = { cwd: tmpdir(), worktree: tmpdir() };
+    quick(() => expect(classifyBashCommand(`cd ./${'a/'.repeat(32_000)}`, context).action).toBe('implementation'));
+    quick(() => expect(classifyBashCommand(`echo ${'x'.repeat(200_000)}`, context).action).toBe('implementation'));
+    quick(() => expect(applyPatchPaths(`*** Begin Patch\n*** Add File: a${' '.repeat(200_000)}x\n`)).toHaveLength(1));
+    expect(classifyBashCommand(`echo $(x) ${'x'.repeat(200_000)}; monolith state lock recover`, context).operatorOnly).toBe(true);
+  });
+
+  it('a large Write is judged, and input beyond the cap is denied in a managed repository', () => {
+    const repo = mkdtempSync(join(tmpdir(), 'oversize-'));
+    try {
+      execFileSync('git', ['init', '-q'], { cwd: repo });
+      writeFileSync(join(repo, 'monolith.config.json'), '{"execution":{"mode":"managed"}}');
+      const run = (size: number) =>
+        spawnSync('node', [CLI, 'hook', 'pre-tool-use', '--require-managed'], {
+          cwd: repo,
+          input: JSON.stringify({ session_id: 's', cwd: repo, tool_name: 'Write', tool_input: { file_path: join(repo, 'big'), content: 'x'.repeat(size) } }),
+          encoding: 'utf8',
+        }).stdout;
+      expect(run(MAX_STDIN_BYTES + 1)).toContain('"permissionDecision":"deny"');
+      expect(run(300 * 1024)).toContain('MIS-0001');
+    } finally {
+      rmSync(repo, { recursive: true, force: true });
+    }
+  }, 60_000);
 });

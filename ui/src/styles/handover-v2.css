@@ -25,6 +25,8 @@
 .hv-v2::after {
   content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; z-index: 0;
   background:
+    linear-gradient(90deg, transparent, color-mix(in srgb, var(--hv-pink) 55%, transparent) 14%, var(--hv-pink) 50%, color-mix(in srgb, var(--hv-violet) 55%, transparent) 86%, transparent) top / 100% 2px no-repeat,
+    radial-gradient(ellipse 55% 60px at 50% 0, color-mix(in srgb, var(--hv-pink) 28%, transparent), transparent 75%),
     radial-gradient(circle at 13% 50%, color-mix(in srgb, var(--hv-pink) 16%, transparent), transparent 42%),
     repeating-linear-gradient(0deg, color-mix(in srgb, var(--text) 2%, transparent) 0 1px, transparent 1px 4px);
 }
@@ -67,6 +69,16 @@
 .hv-act { min-height: 40px; padding: 8px 18px; border-radius: 8px; font-weight: 600; cursor: pointer; }
 .hv-act-main { border-color: var(--hv-violet); background: color-mix(in srgb, var(--hv-violet) 22%, transparent); color: var(--text); }
 .hv-act-main:hover:not(:disabled) { background: color-mix(in srgb, var(--hv-violet) 34%, transparent); border-color: var(--hv-violet); }
+
+/* ---- passport: same top accent line as the cards, in violet ---- */
+.hv-v2 .hv-passport { --k: var(--hv-violet); position: relative; overflow: hidden; }
+.hv-v2 .hv-passport::before {
+  content: ""; position: absolute; left: 0; right: 0; top: 0; height: 16px; pointer-events: none;
+  background:
+    linear-gradient(90deg, transparent, color-mix(in srgb, var(--k) 55%, transparent) 14%, var(--k) 50%, color-mix(in srgb, var(--k) 55%, transparent) 86%, transparent) top / 100% 2px no-repeat,
+    radial-gradient(ellipse 60% 100% at 50% 0, color-mix(in srgb, var(--k) 30%, transparent), transparent 75%);
+}
+.hv-v2 .hv-passport > * { position: relative; }
 
 /* ---- passport pills in the new palette ---- */
 .hv-v2 .pill-ok { color: var(--hv-mint); }

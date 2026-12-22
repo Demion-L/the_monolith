@@ -163,8 +163,9 @@ function isReadOnlySimple(tokens) {
     // Where a `cd` may lead is checked by the caller (`cdStaysInside`), which knows the worktree.
     if (prog === 'cd')
         return true;
-    // Flags are compared as literal text, but the shell globs: `[-]delete` or `^x` can turn into a file named like one.
-    if (FLAG_CHECKED.has(prog) && rest.some((t) => t.includes('[') || t.startsWith('^')))
+    // Flags are compared as literal text, but the shell globs: `[-]delete`, or zsh's `-dele^x`, can turn into a file
+    // named like one. `HEAD^` stays readable: `^` matters only where a word starts or a flag is being spelled.
+    if (FLAG_CHECKED.has(prog) && rest.some((t) => t.includes('[') || t.startsWith('^') || (t.startsWith('-') && t.includes('^'))))
         return false;
     // Allowlisted programs that execute or write through their own flags (rg --pre/--hostname-bin run a command, tree -o and file -C write a file).
     if (prog === 'rg' && rest.some((t) => t.startsWith('--pre') || t.startsWith('--hostname-bin')))
@@ -173,7 +174,7 @@ function isReadOnlySimple(tokens) {
     if (prog === 'tree' && rest.some((t) => /^-[A-Za-z]*[oR]/.test(t)))
         return false;
     // Long options may be abbreviated (`--comp`), so every `--c…` is taken for `--compile`.
-    if (prog === 'file' && rest.some((t) => t.startsWith('--c') || (/^-[A-Za-z]+$/.test(t) && t.includes('C'))))
+    if (prog === 'file' && rest.some((t) => t.startsWith('--c') || /^-[A-Za-z]*C/.test(t)))
         return false;
     if (prog === 'git' && rest[0] === 'worktree')
         return rest[1] === 'list' && rest.slice(2).every((t) => WORKTREE_LIST_FLAGS.has(t));

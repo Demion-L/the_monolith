@@ -27,7 +27,7 @@ describe('diagnostic commands', () => {
     // `=` and quoting stay unanalysed elsewhere
     'FOO=1 ps', '=ps', 'ps =ls', 'ps "$(id)"', 'ps `id`', 'ls a=b', 'ps; rm x', 'ps | tee out', 'kill 1', 'pkill node',
     // flags that write, reached through an abbreviation, a second option or a glob that names them
-    'file --comp -m m', 'file --c -m m', 'tree -R -H . -L 1', 'tree -aR', 'find victim [-]delete', 'find . -[d]elete',
+    'file --comp -m m', 'file --c -m m', 'file -Cm./m', 'file -bCm/tmp/m', 'find v -dele^zz', 'tree -^z .', 'tree -R -H . -L 1', 'tree -aR', 'find victim [-]delete', 'find . -[d]elete',
     'tree [-]o out', 'file [-]C', 'printf [-]v x y', 'git branch [-]d x',
     'printf "%s" x', "find . -name 'x' -delete", "rg 'x' --pre=sh",
   ])('needs a Mission: %s', (c) => expect(action(c)).toBe('implementation'));

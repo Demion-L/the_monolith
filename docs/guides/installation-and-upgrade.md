@@ -59,6 +59,33 @@ Notes:
 - A managed block you edited is never overwritten; on a conflict the command writes nothing to that file and tells you.
 - Durable State schema and Mission state schema are unchanged from Beta 4; no migration is required.
 
+## Upgrading where MONOLITH is in use (beta.5 → beta.6)
+
+Beta 6 writes a new state-lock record (`v:3`). Beta 5 can wait on it but cannot recover it, so update everything that
+shares one repository in one go. `state.json` does not change.
+
+1. **Inventory.** `which -a monolith`; `monolith --version` for each copy; `git worktree list`; which hooks call a global
+   `monolith` and which call a tracked `dist/`; running `monolith transport serve` / `monolith ui` processes and services.
+   A service that starts the global package for **another** project picks up the new version at its next restart (including
+   a reboot). Decide that before upgrading, or point the service at its own pinned install.
+2. **Quiesce.** Finish or checkpoint running agent work. `monolith state lock` (beta.6) or the absence of
+   `.git/monolith/state.json.lock` shows that no lock is held. Keep a copy of `.git/monolith/` and `.monolith/`.
+3. **Global CLI first**, so a command that can recover `v:3` exists before anything writes it:
+   `npm install -g @latysh-development/monolith@beta`. A managed `PreToolUse` hook denies writes while `monolith` is
+   missing from `PATH`, so do not leave this step half done.
+4. **Tracked builds.** In every worktree whose hooks run its own `dist/`, merge the new code and rebuild.
+5. **Restart** `transport serve` and `ui`. Start new agent sessions.
+6. **Project files.** `monolith update` (preview), then `monolith update --apply`. Claude Code hook settings written for
+   beta.5 need no change. Codex: `monolith hook install --host codex [--managed]`, then trust the hooks in `/hooks`.
+7. **Check** in each project: `monolith --version`, `monolith state lock`, `monolith mission list`, `monolith hook status`.
+
+**A command times out on the lock after the upgrade.** An older copy usually reports only *"lock content is empty,
+malformed or of an unrecognised format"*: it does not say that the versions differ. Run `monolith state lock` from a
+beta.6 copy. It names the holder and the next step; a dead `v:3` holder is cleared by the next beta.6 write.
+
+**Rollback** to beta.5: first make sure `monolith state lock` shows no lock, then
+`npm install -g @latysh-development/monolith@0.2.0-beta.5`.
+
 ## Uninstall
 
 `npm uninstall -g @latysh-development/monolith`. Your `.monolith/` directory and `monolith.config.json` are plain files

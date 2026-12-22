@@ -12,6 +12,8 @@ export declare const MAX_HANDOVER_STORIES = 200;
 export declare const MAX_HANDOVER_ISSUES = 50;
 export declare const MAX_HANDOVER_EVIDENCE = 100;
 export declare const MAX_HANDOVER_REFS = 20;
+export declare const MAX_HANDOVER_GROUPS = 200;
+export declare const MAX_GROUP_SEQUENCE = 60;
 export interface HandoverDeps {
     model?: DashboardReadModel;
     git?: GitView;

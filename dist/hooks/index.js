@@ -58,7 +58,8 @@ export function hostOfArgs(args) {
     const v = args[i + 1];
     return HOOK_HOSTS.includes(v) ? v : null;
 }
-export const MAX_STDIN_BYTES = 256 * 1024;
+/** Larger than any real tool call (a whole file travels in a `Write`). Beyond it the call cannot be judged: managed projects deny. */
+export const MAX_STDIN_BYTES = 16 * 1024 * 1024;
 const MAX_LINES = 12;
 export function parseHookInput(raw) {
     try {
@@ -195,6 +196,9 @@ export async function handlePreToolUse(input, cwd = process.cwd(), opts = {}) {
     if (cls.action !== 'implementation')
         return null;
     const stop = 'Tell the owner; do not work around this check.';
+    if (cls.operatorOnly === true) {
+        return deny(`MONOLITH Managed Execution: \`monolith state lock recover\` is the owner's command; it removes a lock on their confirmation and is run in their own terminal. Show them the output of \`monolith state lock\`. ${stop}`);
+    }
     let result;
     try {
         const ctx = contextFor(input, cwd, 'implement', activeStoryIdForHook(root), opts.host ?? HOST_AGENT);
@@ -217,7 +221,7 @@ export async function handlePreToolUse(input, cwd = process.cwd(), opts = {}) {
             if (cfg.onEnrollmentFailure === 'allow') {
                 return { systemMessage: `MONOLITH Managed Execution: enrolment failed (${one(result.reason)}); the write proceeds because execution.onEnrollmentFailure is "allow". This write is NOT tracked by a mission.` };
             }
-            return deny(`MONOLITH Managed Execution: this ${one(input.tool_name ?? 'tool')} call was blocked because the work could not be enrolled in a mission (${one(result.reason)}). Nothing was written. ${stop}`);
+            return deny(`MONOLITH Managed Execution: this ${one(input.tool_name ?? 'tool')} call was blocked because the work could not be enrolled in a mission (${one(result.reason)}). Nothing was written.${/\bLock/.test(result.reason) ? ' Diagnose it (read-only, allowed): `monolith state lock`; it names the holder and, where only the owner may clear it, the exact command.' : ''} ${stop}`);
     }
 }
 export function handleStop(projectRoot, input, managedNote = null) {
@@ -324,6 +328,7 @@ export function hookConfigSnippet(managed = false, requireManaged = false, wake 
     }
     return JSON.stringify({ hooks }, null, 2);
 }
+/** Null when the input exceeds the cap: a truncated payload must never be mistaken for an empty one. */
 async function readStdin() {
     if (process.stdin.isTTY)
         return '';
@@ -332,7 +337,7 @@ async function readStdin() {
     for await (const c of process.stdin) {
         size += c.length;
         if (size > MAX_STDIN_BYTES)
-            break;
+            return null;
         chunks.push(c);
     }
     return Buffer.concat(chunks).toString('utf8');
@@ -416,8 +421,18 @@ export async function runHookCommand(args, cwd = process.cwd()) {
     process.env.MONOLITH_HOOK_ACTIVE = '1';
     let input = {};
     try {
-        input = parseHookInput(await readStdin());
+        const raw = await readStdin();
+        input = parseHookInput(raw ?? '');
         const dir = hostDir(input, cwd);
+        if (raw === null && sub === 'pre-tool-use') {
+            const managed = args.includes(REQUIRE_MANAGED_FLAG) || readExecutionConfig(resolveWorktreeRoot(dir)).mode === 'managed';
+            const r = renderForHost(host, 'pre-tool-use', managed ? deny(`MONOLITH Managed Execution: this tool call is larger than ${MAX_STDIN_BYTES} bytes and cannot be checked, so it was blocked. Make the change in smaller pieces.`) : null);
+            if (r.stdout !== undefined)
+                console.log(r.stdout);
+            if (r.stderr !== undefined)
+                console.error(r.stderr);
+            return r.exit;
+        }
         if (sub === 'wait-inbox') {
             const r = await runWaiter({ projectDir: resolveWorktreeRoot(dir), sessionId: input.session_id ?? 'no-session' });
             if (r.message !== undefined)

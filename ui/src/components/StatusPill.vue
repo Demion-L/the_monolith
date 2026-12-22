@@ -1,5 +1,5 @@
 <script setup lang="ts">
-export type Tone = 'ok' | 'err' | 'warn' | 'info' | 'neutral';
+export type Tone = 'ok' | 'err' | 'warn' | 'info' | 'neutral' | 'meta' | 'check' | 'stale';
 defineProps<{ tone: Tone; label: string }>();
 </script>
 

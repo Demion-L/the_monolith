@@ -28,8 +28,10 @@ active) and lists every merged item with its own state: MERGED, VERIFIED (then, 
 document records it) and FINALIZED are kept apart. **A merge is not an acceptance.** `story-index.md` is unchanged on purpose: only
 `monolith finalize` writes it, and nothing was finalized by hand.
 
-A campaign package (manifest + per-Story proposals) for `monolith finalize campaign` is prepared in
-`.monolith/reports/memory-reconstruction-001-campaign.manifest.json`. **It has not been applied.** Applying it needs the owner to read the
+A campaign package (manifest + per-Story proposals, 48 Stories) for `monolith finalize campaign` is prepared in
+`.monolith/reports/memory-reconstruction-001-campaign.manifest.json`; the matrix of every candidate work item, the items deliberately left out and
+the recommendation for the Mission Control agent are in `.monolith/reports/memory-reconstruction-001-report.md`. **It has not been applied.** The 11-phase
+roadmap was accepted by the owner as the working structure (2026-12-20); BETA-020 stays open by owner decision. Applying it needs the owner to read the
 `campaign plan` output and approve its digest (see "Next Step").
 
 ---
@@ -76,12 +78,18 @@ A campaign package (manifest + per-Story proposals) for `monolith finalize campa
 Owner decisions (nothing below was done on the owner's behalf):
 
 1. Review `roadmap-index.md` (phase structure and per-item states). Accept, or ask for a different split.
-2. Run `monolith finalize campaign plan --manifest .monolith/reports/memory-reconstruction-001-campaign.manifest.json` at the commit you approve,
+2. (Real plan today: NOT_READY with exactly one blocker, the active Story BETA-020; a rehearsal without it was READY for all 48.) Run `monolith finalize campaign plan --manifest .monolith/reports/memory-reconstruction-001-campaign.manifest.json` at the commit you approve,
    after re-running the cited Evidence (`monolith evidence run`), then decide whether to `campaign apply --approve <digest>`.
-   Note: applying clears the active Story (`**Story:** BETA-020` must be handled first — see the report).
-3. Decide the fate of the umbrella Story BETA-020 (close, split per phase, or retitle).
+   Applying overwrites the Current Story section of `active.md`; choose option A (restore the BETA-020 block after `apply`) or B (tool change) — report section 4.
+3. BETA-020 stays open (decided). Only its eventual closure/split/retitle remains an owner decision, later.
 4. Decide whether the remaining merged-but-unfinalized items are finalized retroactively, or accepted as git-recorded only.
 5. Decide the `proposed` ADRs (list above).
+
+---
+
+## Idea Store
+
+IDEA-008 ("Согласовать active.md, story-index, roadmap и HANDOFF", `inbox`, `proposal: true`) lives in the main checkout's idea store, not in this branch. It was not duplicated or edited here. Its acceptance ("consistent records and a re-run handover/governance") is what this Mission delivered; its status can only be changed by the owner (no `idea status` command exists: IDEA-STATUS-001).
 
 ---
 

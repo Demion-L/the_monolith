@@ -97,6 +97,14 @@ export declare class FsEventStore implements EventStore {
     private refsDir;
     private wrapSafe;
     private mapWriteError;
+    /**
+     * DURABLE-PIN-RACE-001: the roll-forward of a committed prune removes the task's files, the staging files of a concurrent
+     * writer included, so that writer's publication can fail in any phase. Asked AFTER the failure, the register answers why.
+     * A commit is permanent, so the answer cannot be taken back; without one the failure is reported as what it is.
+     */
+    private prunedMeanwhile;
+    /** The directory of a task, created on demand; a prune that removes it meanwhile is reported as such. */
+    private openTaskDir;
     private markerRead;
     private hasTasks;
     /**

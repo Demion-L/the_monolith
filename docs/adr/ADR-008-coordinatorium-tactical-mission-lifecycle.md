@@ -443,7 +443,7 @@ boolean (`checkLiveness()` in `lock.ts`):
 > Not changed and still open: H2 (crash between `link()` and staging
 > disposal leaves `nlink=2`), M2 (transient `nlink=2` read as
 > `LockUnsafeError`), LOCK-RELEASE-001 (silent release failure), and the
-> orphaned recovery mutex. ADR-015 remains `proposed`.
+> orphaned recovery mutex. ADR-015 remains `proposed`. *(2026-12-22: ADR-015 is superseded by [ADR-028](ADR-028-lock-v3-recovery.md), which is the current lock contract, including recovery of a dead recovery mutex.)*
 
 #### Recovery is serialized by a dedicated mutex (corrected 2026-10-21, same day)
 
@@ -510,6 +510,9 @@ Two cases this must handle, and does, verified by `lock.test.ts`
   find — once it finally gets the mutex — that the record no longer
   matches what it originally observed, and must abort without deleting
   the new owner's lock.
+
+> **Superseded in part (2026-12-22):** a recovery mutex whose owner is provably dead is now reclaimed —
+> [ADR-028](ADR-028-lock-v3-recovery.md) §4. The paragraph below is the historical decision.
 
 **The recovery mutex is itself never recovered by liveness or age.** If a
 process crashes while holding it, it simply stays held — every subsequent

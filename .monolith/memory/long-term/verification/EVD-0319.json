@@ -1,0 +1,15 @@
+{
+  "schema": 1,
+  "id": "EVD-0319",
+  "storyId": "BETA-020",
+  "command": "pnpm exec vitest run src/coordinatorium/lock.test.ts src/coordinatorium/lock-fix-001.test.ts src/coordinatorium/lock-recovery.test.ts src/coordinatorium/lock-release.test.ts src/coordinatorium/lock-options.test.ts src/coordinatorium/lock-safe-create.test.ts",
+  "result": "pass",
+  "exitCode": 0,
+  "provenance": "OBSERVED",
+  "source": "monolith evidence run",
+  "recordedAt": "2026-12-22T21:38:02.872Z",
+  "gitHead": "b7868c9559186a202abe2763141ed3b13de14bdc",
+  "dirty": false,
+  "note": null,
+  "durationMs": 31022
+}

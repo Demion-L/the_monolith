@@ -205,10 +205,10 @@ describe('H1 — acquireLock with injected PID-namespace probes', () => {
     expect(readFileSync(lockPath, 'utf8')).toBe(legacy);
   });
 
-  it('an unrecognised v:3 record or one with extra keys is not recovered either', async () => {
+  it('an unrecognised record version or one with extra keys is not recovered either', async () => {
     const dir = makeTempDir();
     const lockPath = join(dir, 'state.json.lock');
-    const body = JSON.stringify({ ...JSON.parse(formatLockRecord(record(deadPid(), captureIdentity()))), v: 3 });
+    const body = JSON.stringify({ ...JSON.parse(formatLockRecord(record(deadPid(), captureIdentity()))), v: 4 });
     writeFileSync(lockPath, body);
     await expect(acquireLock(lockPath, { timeoutMs: 200, retryDelayMs: 20 })).rejects.toBeInstanceOf(LockTimeoutError);
     expect(readFileSync(lockPath, 'utf8')).toBe(body);
@@ -508,9 +508,9 @@ describe('H1 — strict record parsing and supporting probes', () => {
   it.each([
     ['trailing newline', (b: string) => `${b}\n`],
     ['padded with spaces', (b: string) => b.replace('{"v"', '{ "v"')],
-    ['duplicate key (last wins in JSON.parse)', (b: string) => b.replace('"v":2,', '"v":2,"pid":1,')],
+    ['duplicate key (last wins in JSON.parse)', (b: string) => b.replace(/"v":(\d),/, '"v":$1,"pid":1,')],
     ['reordered keys', (b: string) => { const o = JSON.parse(b); return JSON.stringify({ nonce: o.nonce, v: o.v, pid: o.pid, boot: o.boot, pidns: o.pidns, start: o.start }); }],
-    ['__proto__ key', (b: string) => b.replace('"v":2,', '"__proto__":{"x":1},"v":2,')],
+    ['__proto__ key', (b: string) => b.replace(/"v":(\d),/, '"__proto__":{"x":1},"v":$1,')],
   ])('a dead owner\'s record that is not byte-canonical (%s) is unknown: never recovered, never deleted', async (_name, mutate) => {
     if (typeof ident().boot !== 'string') return; // identity unavailable here: covered by the injected-probe tests
     const dir = makeTempDir();

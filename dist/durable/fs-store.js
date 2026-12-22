@@ -147,6 +147,25 @@ export class FsEventStore {
         }
         return err instanceof Error ? err : new StoreIoError(String(err));
     }
+    /**
+     * DURABLE-PIN-RACE-001: the roll-forward of a committed prune removes the task's files, the staging files of a concurrent
+     * writer included, so that writer's publication can fail in any phase. Asked AFTER the failure, the register answers why.
+     * A commit is permanent, so the answer cannot be taken back; without one the failure is reported as what it is.
+     */
+    prunedMeanwhile(taskId, err) {
+        return (err instanceof SafeWriteError || err instanceof StoreIoError) && this.derive(taskId).kind === 'committed';
+    }
+    /** The directory of a task, created on demand; a prune that removes it meanwhile is reported as such. */
+    openTaskDir(taskId, dir) {
+        try {
+            return openParent(this.boundaryFor(true), dir, { create: true, ops: this.seams.ops });
+        }
+        catch (err) {
+            if (this.prunedMeanwhile(taskId, err))
+                throw new TaskPrunedError(taskId);
+            throw this.mapWriteError(err);
+        }
+    }
     // ----- version marker, bootstrap and diagnostic mode (Design A sections 13, 46.5) -----------------------------
     markerRead() {
         // The marker's own staging twin (a crash between link() and unlink(tmp) of its publication) may be repaired by whoever
@@ -1168,7 +1187,7 @@ export class FsEventStore {
                 throw this.refuseWrite(taskId, new LogCorruptError(taskId, seq, 'predecessor event is missing; refusing to publish past a hole'));
         }
         this.earlyCheck(taskId);
-        const parent = this.wrapSafe(() => openParent(this.boundaryFor(true), this.eventsDir(taskId), { create: true, ops: this.seams.ops }));
+        const parent = this.openTaskDir(taskId, this.eventsDir(taskId));
         await this.seams.beforePublish?.(event);
         let mode = 'own';
         let slot = line;
@@ -1204,13 +1223,12 @@ export class FsEventStore {
                         throw new StoreIoError(`slot ${seq} of task "${taskId}" kept changing; nothing was published or confirmed.`);
                     continue;
                 }
+                // A committed prune settles it whatever the publication did: an event that did land is removed with the log, and
+                // the same call answers "pruned" after a successful publication (G2 below).
+                if (this.prunedMeanwhile(taskId, err))
+                    throw new TaskPrunedError(taskId);
                 if (err instanceof SafeWriteError && err.publication === 'UNKNOWN')
                     throw new AppendOutcomeUnknownError(taskId, seq, err);
-                // The directory we were about to write into is gone or replaced: if the task was pruned meanwhile, say so.
-                if (err instanceof SafeWriteError && (err.code === 'WRITE_PARENT_CHANGED' || err.code === 'WRITE_PARENT_MISSING')) {
-                    if (this.derive(taskId).kind === 'committed')
-                        throw new TaskPrunedError(taskId);
-                }
                 throw this.mapWriteError(err);
             }
         }
@@ -1298,21 +1316,27 @@ export class FsEventStore {
         }
         // K3: publish
         const name = `S${pad(first.seq)}-${pad(last.seq)}.jsonl`;
-        const parent = this.wrapSafe(() => openParent(this.boundaryFor(true), this.segmentsDir(taskId), { create: true, ops: this.seams.ops }));
+        const parent = this.openTaskDir(taskId, this.segmentsDir(taskId));
         try {
             const out = createFile(parent, name, data, { mode: 0o600, durability: this.opts.durability ?? 'full', maxBytes: MAX_SEGMENT_BYTES, ops: this.seams.ops });
             for (const w of out.warnings)
                 this.opts.onWarning?.(w);
         }
         catch (err) {
-            if (!(err instanceof SafeWriteError && err.code === 'WRITE_TARGET_EXISTS'))
+            if (!(err instanceof SafeWriteError && err.code === 'WRITE_TARGET_EXISTS')) {
+                if (this.prunedMeanwhile(taskId, err))
+                    throw new TaskPrunedError(taskId);
                 throw this.mapWriteError(err);
+            }
             // A concurrent/interrupted compaction made the same segment: fine iff it is byte-identical (checked below).
         }
         this.fsyncChain(this.segmentsDir(taskId));
         // K4: read the segment back; this proves the bytes, not the canonical identity (that was K2).
         const back = this.readManaged(join(this.segmentsDir(taskId), name), `segment ${name}`, MAX_SEGMENT_BYTES, taskId);
         if (back === null || sha256Hex(back) !== sha256Hex(data)) {
+            // A segment removed by the roll-forward of a prune is not damage.
+            if (back === null && this.derive(taskId).kind === 'committed')
+                throw new TaskPrunedError(taskId);
             throw new LogCorruptError(taskId, first.seq, `segment ${name} does not read back as written; loose events are kept`);
         }
         // K5: the segment is published and verified: only now are the loose copies of THESE events redundant (class B,
@@ -1403,7 +1427,8 @@ export class FsEventStore {
             return 'parent-missing';
         const name = `${childId}.json`;
         try {
-            const parent = this.wrapSafe(() => openParent(this.boundaryFor(true), this.refsDir(parentId), { create: true, ops: this.seams.ops }));
+            // not `openTaskDir`: the catch below asks the register and needs the raw write error
+            const parent = openParent(this.boundaryFor(true), this.refsDir(parentId), { create: true, ops: this.seams.ops });
             const out = createFile(parent, name, `${JSON.stringify({ v: 1, childId, at })}\n`, {
                 mode: 0o600, durability: this.opts.durability ?? 'full', maxBytes: 1024, ops: this.seams.ops,
             });
@@ -1414,7 +1439,7 @@ export class FsEventStore {
             if (err instanceof SafeWriteError && err.code === 'WRITE_TARGET_EXISTS') {
                 /* pinned before (a retry of the same creation): the pin is shared, not owned */
             }
-            else if (err instanceof SafeWriteError && (err.code === 'WRITE_PARENT_CHANGED' || err.code === 'WRITE_PARENT_MISSING') && this.derive(parentId).kind === 'committed') {
+            else if (this.prunedMeanwhile(parentId, err)) {
                 return 'parent-pruned';
             }
             else {

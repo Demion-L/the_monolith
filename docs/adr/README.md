@@ -28,7 +28,7 @@ MONOLITH has no research layer; research of Webway's program is owned by Webway.
 | ADR-012 | Safe Writes and Explicit Write Scope (SEC-001B.2) | accepted | — | 2026-10-23 |
 | ADR-013 | Filesystem Threat Model and Dynamic TOCTOU (SEC-001B.3) — documentation only; native layer deferred; pending independent architectural review | proposed | — | 2026-10-23 |
 | ADR-014 | Unified Safe Read Contract (SEC-001B.1-R) — accepted as the implementation record of the merged read contract; basis of acceptance in the ADR itself; related to ADR-013 | accepted | — | 2026-10-23 |
-| [ADR-015](ADR-015-lock-owner-identity-and-crash-recovery.md) | Lock Owner Identity & Crash Recovery (SEC-RECOVERY-001) — owner identity, alive/dead/unknown liveness, deadline/backoff, hardlink recovery; H1 and M1 addressed in `main` by LOCK-FIX-001/002, H2/M2 and LOCK-RELEASE-001 open; owner questions Q1–Q4 open | proposed | — | 2026-10-23 |
+| [ADR-015](ADR-015-lock-owner-identity-and-crash-recovery.md) | Lock Owner Identity & Crash Recovery (SEC-RECOVERY-001) — superseded by ADR-028; kept as history, LOCK-RELEASE-001 still open | superseded | — | 2026-10-23 |
 | [ADR-016](ADR-016-bounded-state-and-checkpoint-history.md) | Bounded State & Checkpoint History (STATE-003) — implementation not authorized; gated by G-LOCK (not passed) | proposed | — | 2026-10-23 |
 | [ADR-017](ADR-017-durable-execution-state.md) | Durable Execution State (DURABLE-001) — domain-neutral event log for long-running agentic tasks; implemented on branch `feat/durable-state-001`, not merged; pending owner review | proposed | — | 2026-10-24 |
 | [ADR-018](ADR-018-durable-state-failure-model.md) | Durable State Mode A Failure Model and Missing-State Semantics (DURABLE-001) — failure model, fail-closed `MISSING`, compatibility; accepted 2026-10-26; partially supersedes ADR-017 §2.4a–§2.4c once ADR-017 is accepted (see ADR-018 "Соотношение с ADR-017") | accepted | — | 2026-10-26 |
@@ -41,8 +41,9 @@ MONOLITH has no research layer; research of Webway's program is owned by Webway.
 | [ADR-025](ADR-025-independent-ai-review-protocol.md) | Independent AI Review Protocol — review content, identity claims, evidence binding, attestations (signatures not mandatory for v1) — revised per owner decision | proposed | — | 2026-12-09 |
 | [ADR-026](ADR-026-review-gate.md) | Review Gate v1 — read-only advisory assessment of a Git change set; no enforcement authority; implementation not authorized; ADR-021 Git-subprocess conflict open | proposed | — | 2026-12-09 |
 | [ADR-027](ADR-027-research-mission-outcome.md) | Research Mission outcome — optional `finding` (confirmed / refuted / inconclusive) on a completed Mission; interim rule documented, nothing implemented | proposed | — | 2026-12-15 |
+| [ADR-028](ADR-028-lock-v3-recovery.md) | State Lock v3 — reboot recovery, recovery-mutex reclaim, owner-authorized recovery, mixed versions; implemented in `main`; owner accepted D1–D4 on 2026-12-22; supersedes ADR-015 | accepted | — | 2026-12-22 |
 
-**ADR-015 / ADR-016:** `proposed` ADRs on the lock foundation and bounded state. Neither is accepted; ADR-016 implementation is gated on ADR-015 (G-LOCK), which is not passed.
+**Lock foundation / bounded state:** ADR-015 is superseded by ADR-028 (accepted). ADR-016 stays `proposed`; its gate G-LOCK now refers to ADR-028 in condition 1 (owner, 2026-12-22) and is not passed (see ADR-028 §9).
 
 **ADR-021 (implementation status, 2026-10-31):** ADR-021 is unchanged; this note only records how its stories were carried out.
 - DISCOVERY-001B-1 (safe traversal): implemented and merged.

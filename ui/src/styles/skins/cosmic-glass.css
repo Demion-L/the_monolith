@@ -197,6 +197,32 @@
 :root[data-skin="cosmic-glass"] .mc-milestone { border-left-color: var(--accent); background: rgba(180, 169, 255, 0.08); }
 :root[data-skin="cosmic-glass"] .story-id { color: var(--accent); }
 
+/* Handover surfaces are see-through glass: the artwork behind shows through every card, block and the panel itself. */
+:root[data-skin="cosmic-glass"] .hv { --surface: rgba(12, 16, 40, 0.32); --surface-2: rgba(30, 34, 76, 0.28); --glass-dense: rgba(9, 12, 32, 0.42); --hv-card-bg: rgba(6, 8, 26, 0.52); }
+:root[data-skin="cosmic-glass"] .hv .hv-tile { background: rgba(30, 34, 76, 0.24); }
+
+/* Handover dashboard: the same glass vocabulary; coloured borders carry severity, never the colour alone. */
+:root[data-skin="cosmic-glass"] .hv-verdict,
+:root[data-skin="cosmic-glass"] .hv-glass,
+:root[data-skin="cosmic-glass"] .hv-block { background: var(--surface); backdrop-filter: var(--glass-blur); box-shadow: var(--glass-edge), var(--glass-shadow); }
+:root[data-skin="cosmic-glass"] .hv-verdict { box-shadow: var(--glass-edge), 0 0 26px -14px var(--hv-glow); }
+:root[data-skin="cosmic-glass"] .hv-acard { background: var(--hv-card-bg); backdrop-filter: var(--glass-blur); box-shadow: var(--glass-edge), 0 0 26px -12px var(--t); }
+/* the skin-wide button:hover must not lighten the attention cards: hover keeps the resting look */
+:root[data-skin="cosmic-glass"] .hv-acard:hover:not(:disabled) { background: var(--hv-card-bg); border-color: color-mix(in srgb, var(--k) 38%, var(--border)); }
+:root[data-skin="cosmic-glass"] .hv-toggle:hover:not(:disabled),
+:root[data-skin="cosmic-glass"] .hv-plink:hover:not(:disabled) { background: transparent; border-color: transparent; }
+:root[data-skin="cosmic-glass"] .hv-grow:hover:not(:disabled) { background: var(--glass-dense); border-color: var(--control-border); }
+:root[data-skin="cosmic-glass"] .hv-grow { background: var(--glass-dense); }
+:root[data-skin="cosmic-glass"] .hv-toggle,
+:root[data-skin="cosmic-glass"] .hv-chip { background: transparent; }
+:root[data-skin="cosmic-glass"] { --meta: #b9a8ff; --reported: #9cbcff; --active: #6fd3ff; --neutral-fill: #8f9abb; }
+:root[data-skin="cosmic-glass"] .hv-passport { background: var(--glass-dense); box-shadow: var(--glass-edge); border-color: var(--hv-frame-2); }
+:root[data-skin="cosmic-glass"] .hv-pname { background: linear-gradient(90deg, #f1f4ff, #b4a9ff); -webkit-background-clip: text; background-clip: text; color: transparent; }
+:root[data-skin="cosmic-glass"] .hv-tile { background: rgba(30, 34, 76, 0.5); box-shadow: var(--glass-edge); }
+
+/* Handover frames: Cosmic Blue #708FC4 / Cosmic Violet #A19AD8 / Ice Cyan #7DD3FC, translucent. */
+:root[data-skin="cosmic-glass"] { --hv-frame: rgba(112, 143, 196, 0.55); --hv-frame-2: rgba(161, 154, 216, 0.5); --hv-glow: rgba(125, 211, 252, 0.2); }
+
 /* Execution Graph: the star sky behind the graph. `cover` keeps the picture's proportions. */
 :root[data-skin="cosmic-glass"] .xg-viewport { background: #02040a; }
 :root[data-skin="cosmic-glass"] .xg-sky {

@@ -1,0 +1,15 @@
+{
+  "schema": 1,
+  "id": "EVD-0329",
+  "storyId": "BETA-020",
+  "command": "bash -c set -e; v=$(\"$(npm prefix -g)/bin/monolith\" --version); [ \"$v\" = 0.2.0-beta.6 ]; echo \"global $v\"; node dist/cli/index.js state lock | grep -q \"lock: *none\"; echo \"state lock: none\"; systemctl --user is-active monolith-core-mcp monolith-core-tunnel monolith-core-ui; [ \"$(curl -s -o /dev/null -w \"%{http_code}\" -X POST http://127.0.0.1:8787/mcp)\" = 401 ]; echo \"mcp 401 without token\"; [ \"$(curl -s -o /dev/null -w \"%{http_code}\" http://127.0.0.1:4173/api/dashboard)\" = 200 ]; echo \"dashboar…",
+  "result": "pass",
+  "exitCode": 0,
+  "provenance": "OBSERVED",
+  "source": "monolith evidence run",
+  "recordedAt": "2026-12-22T21:52:33.710Z",
+  "gitHead": "cea3543f8aab7092882e234141ceab74889429fa",
+  "dirty": true,
+  "note": null,
+  "durationMs": 567
+}

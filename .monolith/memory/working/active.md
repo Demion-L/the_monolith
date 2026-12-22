@@ -35,7 +35,7 @@ This document does not independently define the active phase.
 
 **Reconstruction note (2026-12-20, MEMORY-RECONSTRUCTION-001, Mission MIS-0033):** this file said "Beta 1" and "Phase 2 accepted" — both stale. The title above is kept as registered (identifiers are preserved); the scope has since grown across Beta 1…6 (roadmap Phases 6–11). Whether BETA-020 is closed, split or retitled is an **owner decision**. The roadmap phases and the state of every merged item are in `roadmap-index.md` (reconstructed from git, ADRs, tags, Missions and Evidence; `STATE-DRIFT-001` in `tech-debt.md`).
 
-Registered, finalized Stories: 5 (`story-index.md`, all in Phase 1). Merged but **not finalized** work is the large majority; a reviewed campaign package to finalize part of it is prepared for owner approval (see `HANDOFF.md`) and **has not been applied**.
+Registered, finalized Stories: 5 (`story-index.md`, all in Phase 1). Merged but **not finalized** work is the large majority; a campaign package for 48 Stories is prepared for owner approval (`.monolith/reports/memory-reconstruction-001-campaign.manifest.json`, explained in `memory-reconstruction-001-report.md`) and **has not been applied**. BETA-020 stays open by owner decision; note that `campaign apply` would overwrite this section with "No active story recorded" (report, section 4).
 
 ---
 
@@ -59,5 +59,5 @@ Still open (not started, not decisions): CONTEXT-001B (`monolith context <topic>
 
 ## Phase Closure
 
-Phase 1 — COMPLETE (5 finalized Stories). Phases 2–11 — IN PROGRESS in the sense of "merged, formal closure pending"; see `roadmap-index.md`. The active phase is defined only there (`Current Focus`).
+Phase status means delivery of the phase Goal (see `roadmap-index.md`, "How to read"): Phases 1 and 8 — COMPLETE (only Phase 1 has finalized Stories); Phases 2–7 and 9–11 — IN PROGRESS (each phase's `Basis` line says why). The active phase is defined only there (`Current Focus`).
 

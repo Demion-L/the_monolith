@@ -33,4 +33,12 @@ Updated by the finalize-story skill when a story records a decision that is not 
 
 ## Decisions
 
-_No decisions recorded here yet._
+### DEC-2026-0001 — Owner approval of the state lock v3 contract
+
+**Date:** 2026-12-22
+**Story:** BETA-020 — Beta 6 release readiness (Mission MIS-0020)
+**Status:** Active
+
+**Context:** The implemented lock v3 behaviour reversed parts of a proposed ADR; the owner was asked for four decisions.
+**Decision:** The owner accepted D1–D4. The contract, the decisions and their obligations are recorded in ADR-028 — see the ADR index ([`docs/adr/README.md`](../../../docs/adr/README.md)); they are not repeated here.
+**Consequences:** The earlier lock ADR is superseded. LOCK-RELEASE-001, LOCK-RESIDUAL-001 and the ADR-016 gate G-LOCK remain open.

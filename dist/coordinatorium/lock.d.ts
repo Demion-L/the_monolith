@@ -50,6 +50,13 @@
  *      never existed because of this attempt; only this process's own
  *      uniquely-named staging file is ever touched by its own cleanup. See
  *      `createAndPublish` below and ADR-008 for the full argument.
+ *
+ *   6. A reboot is proof of death only for this machine on a local filesystem.
+ *      Every process of an earlier boot is gone, but a different boot id alone
+ *      may also mean another host sharing the directory. `dead` therefore also
+ *      requires the same machine identity in the record and a local filesystem
+ *      type under the lock (see `isLocalFilesystem`). Anything else stays
+ *      `unknown`, and only an operator may clear it (`forceRecoverLock`).
  */
 import { type FsOps, type ParentRef } from '../root/index.js';
 /** A well-formed record (see `LockRecord`) is under 200 bytes; 256 B is generous. */
@@ -121,6 +128,9 @@ export interface OwnerIdentity {
     pidns: string | null;
     /** Process start time in clock ticks since boot (`/proc/<pid>/stat`, field 22): detects PID reuse. */
     start: string | null;
+    /** Machine identity (a hash of `/etc/machine-id`): stable across reboots, so it tells a reboot of this machine
+     * from another host. Absent when it cannot be established, and in a `v:2` record. */
+    host?: string;
 }
 /** The OS probes liveness decisions rest on; injectable for tests only. */
 export interface ProcOps {
@@ -130,6 +140,8 @@ export interface ProcOps {
     readlink(path: string): string;
     kill(pid: number, signal: 0): void;
 }
+/** Whether `dir` lives on a filesystem of the allowlist above, per `/proc/self/mountinfo`. Unknown means `false`. */
+export declare function isLocalFilesystem(dir: string, ops?: ProcOps): boolean;
 /** This process's identity, or all-`null` when it cannot be established
  * (non-Linux, or `/proc` that does not belong to our PID namespace). */
 export declare function captureIdentity(ops?: ProcOps): OwnerIdentity;
@@ -147,7 +159,9 @@ export declare function captureIdentity(ops?: ProcOps): OwnerIdentity;
  * recovery. Rules are checked top to bottom; the first match decides. The age
  * of the lock plays no part.
  */
-export declare function judgeOwner(record: LockRecord, ours: OwnerIdentity, ops?: ProcOps): {
+export declare function judgeOwner(record: LockRecord, ours: OwnerIdentity, ops?: ProcOps, env?: {
+    localFilesystem: boolean;
+}): {
     verdict: LivenessVerdict;
     reason: string;
 };
@@ -162,7 +176,8 @@ export interface LockRecord extends OwnerIdentity {
     pid: number;
     nonce: string;
 }
-/** The exact bytes written as a lock file's body. */
+/** The exact bytes written as a lock file's body. `v:3` adds `host`; a record without it keeps the `v:2` form, which
+ * is still read (a lock left by an earlier build), and an earlier build treats `v:3` as unrecognised and waits. */
 export declare function formatLockRecord(r: LockRecord): string;
 /**
  * Acquire `lockPath` exclusively. Waits up to `timeoutMs` for the current
@@ -184,4 +199,33 @@ export declare function formatLockRecord(r: LockRecord): string;
  * (e.g. a stuck mount): no timer can run while it blocks.
  */
 export declare function acquireLock(lockPath: string, options?: LockOptions, testHooks?: LockTestHooks, parent?: ParentRef): Promise<() => void>;
+export interface LockFileReport {
+    path: string;
+    /** `held`: a well-formed record. `unrecognised`: something that is not one. */
+    kind: 'held' | 'unrecognised';
+    pid?: number;
+    verdict: LivenessVerdict;
+    reason: string;
+    /** Names this exact file for `forceRecoverLock`: the record's nonce, else a digest of its bytes. */
+    token: string | null;
+}
+export interface LockReport {
+    lock: LockFileReport | null;
+    mutex: LockFileReport | null;
+    /** Leftovers of interrupted writes next to the state file. Reported only: nothing here is ever read as state. */
+    residue: string[];
+}
+/** Read-only. Takes no lock and changes nothing, so it works while the state cannot be written. */
+export declare function inspectLockState(lockPath: string, hooks?: LockTestHooks): LockReport;
+export interface ForcedRecovery {
+    removed: string[];
+}
+/**
+ * Operator recovery for a lock MONOLITH cannot prove dead (another boot without a machine identity, another PID
+ * namespace, an unrecognised record, a mutex left by a double crash). The caller names the lock (or, when there is
+ * none, the mutex) by the token `inspectLockState` showed; a holder that is ALIVE is never removed. A leftover mutex
+ * is removed under the same per-holder claim automatic recovery uses, and the lock is removed only while THIS call
+ * holds the recovery mutex, so no other recoverer can swap it underneath. The state file is not touched.
+ */
+export declare function forceRecoverLock(lockPath: string, token: string, hooks?: LockTestHooks): Promise<ForcedRecovery>;
 //# sourceMappingURL=lock.d.ts.map

@@ -146,11 +146,16 @@ monolith hook status                   # honest status: mode + whether the proje
 | `Read`, `Grep`, `Glob`, web tools, planning/agent tools | nothing; never a Mission |
 | `Write`/`Edit`/`MultiEdit`/`NotebookEdit` **outside** the worktree | nothing (not a project modification) |
 | `Bash` that is a single allowlisted read-only command or a plain `\|` pipeline of them (`git status`, `ls`, `grep …`) | nothing |
-| `monolith …` (single command) | nothing (governed by its own contracts: evidence, finalize approvals) |
+| `monolith …` (single command) | nothing (governed by its own contracts: evidence, finalize approvals). Arguments may be quoted with literal text: single quotes, or double quotes without `$`, backtick, `\` or `!`. `node <path to the hook's own dist/cli/index.js> …` counts as `monolith …`; a script of that name elsewhere does not |
+| `cd <dir>` as an element of such a chain, `<dir>` absolute or `./`, `../`, and inside the worktree | nothing |
+| `monolith state lock recover` | **denied** even with a Mission: it is the owner's command (a guard for the recognised shapes, not a boundary; a quoted text or heredoc line that puts it where a command could start, e.g. after `;` or `(`, is refused too — write that file with the editor tool) |
 | `Bash` chain (`;`, `&&`) or pipeline whose every element is, on its own, allowlisted read-only or governed (`monolith mission current 2>&1 | head`, `git worktree list`, `monolith transport --help`) | nothing |
 | `monolith worktree add <name> [--base <ref>]` (exact shape only) | nothing (see *Occupied worktree*) |
 | file write inside the worktree, or any other `Bash` | **Core enrollment**; the agent is told the Mission ID on `CREATED` |
 | tools the layer does not understand (e.g. MCP tools) | nothing — *not controlled*, not claimed to be covered |
+
+Size limits: a Bash command over 64 KiB, a path over 4096 characters or 64 levels, or a patch naming over 1000 files is
+not analysed and counts as implementation. A tool call over 16 MiB cannot be read at all: a managed project denies it.
 
 `CONFLICT` or `UNAVAILABLE` → the call is **denied** (`permissionDecision: "deny"`, verified against Claude Code 2.1.330)
 unless `onEnrollmentFailure` is `"allow"` (then it proceeds with a visible "NOT tracked" warning — not enforcement). The
@@ -168,10 +173,81 @@ tree is dirty with no owned Mission.
 ### Occupied worktree: diagnostics and your own worktree
 
 A session that starts in a worktree whose Mission belongs to another live session is refused every write (`CONFLICT`), but it is
-not blind: read-only diagnostics pass (`git status`, `git worktree list [--porcelain]`, `monolith mission current`,
-`monolith <command> --help`, `type`), alone, in a `|` pipeline, with a bare `2>&1`, or in a `;` / `&&` chain **only if every
-element passes on its own**. Any other redirection, substitution, quoting, `||`, background `&` or unknown program in the
-chain makes the whole call an implementation action again; a `monolith` command may only start a pipeline, never be fed by one.
+not blind: read-only diagnostics pass, alone, in a `|` pipeline, or in a `;` / `&&` chain **only if every element passes on
+its own**:
+
+- `git status`, `git log`, `git worktree list [--porcelain]`, `monolith mission current`, `monolith <command> --help`, `type`;
+- process checks: `ps` (any flags, `-o pid=,cmd=` included) and `pgrep`;
+- listing forms of Git: `git branch [-a|-r|-v|-vv|--show-current]`, `git remote [-v]`, `git stash list`;
+- `git ls-remote [--heads|--tags|--refs] [origin|upstream]` — how to look at a remote without moving a ref;
+- a bare `2>&1`, `2>/dev/null` or `>/dev/null`.
+
+`git fetch` is **not** read-only and still needs a Mission: it moves refs, runs hooks and uses the configured transport.
+Any other redirection, substitution, `||`, background `&` or unknown program in the chain makes the whole call an
+implementation action again; a `monolith` command may only start a pipeline, never be fed by one. Quoting is analysed only
+in the arguments of `monolith` (not `worktree add`) and of `grep`, `head`, `tail`, `wc`, `cat`, `ps` and `pgrep`.
+
+### A context that owns two missions
+
+A handoff into a worktree that already has its own Mission leaves two, and enrolment will not choose: every further write
+is refused. `mission handoff` warns when it creates this state. `monolith mission current`, `mission finish` (with a quoted
+`--summary`), `mission checkpoint` and `transport report` stay available, so finish the Mission that should not continue
+(`cancelled` for one that holds no work) until one is left. Nothing is finished or transferred automatically.
+
+### Previewing Mission Control
+
+`monolith ui [--port N]` is read-only and enrols nothing. To keep it running, use the host's own background option (Claude
+Code: `run_in_background`) and stop it with the host's task control (`TaskStop`). Detaching it yourself (`nohup`, `&`,
+subshells, redirections, `pkill`) is arbitrary shell and is enrolled like any other. `monolith ui dev` needs a source
+checkout and starts Vite.
+
+## When the State Keeper cannot lock the state
+
+`monolith state lock` (read-only, takes no lock, allowed through the hook) shows the lock and the recovery mutex, the
+verdict on each holder, and leftovers of interrupted writes.
+
+| Situation | What happens |
+|---|---|
+| holder alive | writers wait up to 5 s; it is never removed |
+| holder provably dead: same boot and PID namespace and the process is gone or its pid reused | recovered automatically by the next writer |
+| lock from before a reboot, **same machine** (hash of `/etc/machine-id`) on a **local filesystem** (ext2/3/4, xfs, btrfs, f2fs, zfs, bcachefs, tmpfs) | recovered automatically |
+| writer killed between publishing the lock and removing its staging name | the same rules; the staging name is removed with the lock |
+| recovery mutex left by a provably dead process | reclaimed under an exclusive claim, then recovery proceeds |
+| anything else: other machine or unknown, shared/network/overlay filesystem, other PID namespace, macOS/Windows, a lock written by a build before this one and left over a reboot, unrecognised content, a claim left by a second crash | never removed automatically. The owner checks that no MONOLITH command is running and, **in their own terminal**, runs `monolith state lock recover --confirm <token>` |
+
+`recover` takes the token of the lock (of the recovery mutex when there is no lock), removes it together with a leftover
+mutex that is not alive, refuses a live holder, and
+never touches `state.json`. `state.json.tmp.*` and `*.lock.creating.*` leftovers are reported, never read as state and
+never deleted. Limits: a virtual machine cloned with the same machine id that shares a local directory *back to the host*
+is not distinguishable from a reboot, nor is such a clone writing over a network share onto this machine's disk.
+
+### Upgrading from a build that writes `v:2` locks
+
+`state.json` does not change: no migration, and an older build still reads it. Only the lock record does. A build with this
+recovery writes `v:3` (with the machine hash) where `/etc/machine-id` is readable, `v:2` otherwise, and reads both.
+
+| Lock found | Older build (`v:2` only) | Current build |
+|---|---|---|
+| `v:2` or `v:3`, holder alive | waits | waits |
+| `v:2`, holder dead, same boot | recovers | recovers |
+| `v:3`, holder dead, same boot | **waits and fails**, never removes it | recovers |
+| `v:2`, left over a reboot | fails | refuses automatically; owner runs `state lock recover` |
+
+So a mix is safe for the data but not for availability: one crashed current writer blocks every older one until a current
+command recovers the lock (any State Keeper write, e.g. `monolith mission checkpoint`, run from a current build). An older
+build has no `monolith state lock`.
+
+Update every place that runs MONOLITH against the repository, then check each:
+
+| Consumer | Runs | How to update | Check |
+|---|---|---|---|
+| Hooks and agent commands of a project that uses its tracked build (MONOLITH Core) | that worktree's `dist/` | merge or rebase the branch onto current `main`; `pnpm build` if `dist/` is not tracked there. **Each worktree separately** | `node dist/cli/index.js state lock` answers |
+| Hooks installed from the generic snippet, and your terminal | `monolith` on `PATH` | install a current build globally. A published package carries this only from the release that includes it | `monolith state lock` answers |
+| `monolith transport serve` (MCP) and `monolith ui` | the code loaded when the process started | restart after updating. They only read `state.json` and take no lock, so an old one cannot block or be blocked; it just runs old code | the process start time is after the update |
+
+A new agent session picks up the `SessionStart` shell function; a running one keeps calling the same `dist/` path, which
+now holds the new code. The behaviour above is exercised with real processes by
+`docs/release/acceptance/managed-execution/lock-compat.sh`.
 
 To work in parallel without touching the existing Mission, the session creates its own worktree:
 

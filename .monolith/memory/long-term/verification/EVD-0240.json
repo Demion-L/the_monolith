@@ -1,0 +1,15 @@
+{
+  "schema": 1,
+  "id": "EVD-0240",
+  "storyId": "BETA-020",
+  "command": "npx vitest run src/handover src/http src/governance",
+  "result": "pass",
+  "exitCode": 0,
+  "provenance": "OBSERVED",
+  "source": "monolith evidence run",
+  "recordedAt": "2026-12-20T21:41:54.479Z",
+  "gitHead": "c153568723ec1c2e00c527f169af3d131ce8c30e",
+  "dirty": true,
+  "note": null,
+  "durationMs": 55077
+}

@@ -202,9 +202,9 @@ function isReadOnlySimple(tokens: string[]): boolean {
   // Allowlisted programs that execute or write through their own flags (rg --pre/--hostname-bin run a command, tree -o and file -C write a file).
   if (prog === 'rg' && rest.some((t) => t.startsWith('--pre') || t.startsWith('--hostname-bin'))) return false;
   // `-o` writes the listing to a file; `-R` writes `00Tree.html` files into the directories.
-  if (prog === 'tree' && rest.some((t) => /^-[A-Za-z]*[oR]/.test(t))) return false;
+  if (prog === 'tree' && rest.some((t) => /^-[^-]*[oR]/.test(t))) return false;
   // Long options may be abbreviated (`--comp`), so every `--c…` is taken for `--compile`.
-  if (prog === 'file' && rest.some((t) => t.startsWith('--c') || /^-[A-Za-z]*C/.test(t))) return false;
+  if (prog === 'file' && rest.some((t) => t.startsWith('--c') || /^-[^-]*C/.test(t))) return false;
   if (prog === 'git' && rest[0] === 'worktree') return rest[1] === 'list' && rest.slice(2).every((t) => WORKTREE_LIST_FLAGS.has(t));
   if (prog === 'git' && rest[0] === 'branch') return rest.slice(1).every((t) => BRANCH_LIST_FLAGS.has(t));
   if (prog === 'git' && rest[0] === 'remote') return rest.slice(1).every((t) => t === '-v' || t === '--verbose');

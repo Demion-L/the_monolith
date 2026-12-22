@@ -171,10 +171,10 @@ function isReadOnlySimple(tokens) {
     if (prog === 'rg' && rest.some((t) => t.startsWith('--pre') || t.startsWith('--hostname-bin')))
         return false;
     // `-o` writes the listing to a file; `-R` writes `00Tree.html` files into the directories.
-    if (prog === 'tree' && rest.some((t) => /^-[A-Za-z]*[oR]/.test(t)))
+    if (prog === 'tree' && rest.some((t) => /^-[^-]*[oR]/.test(t)))
         return false;
     // Long options may be abbreviated (`--comp`), so every `--c…` is taken for `--compile`.
-    if (prog === 'file' && rest.some((t) => t.startsWith('--c') || /^-[A-Za-z]*C/.test(t)))
+    if (prog === 'file' && rest.some((t) => t.startsWith('--c') || /^-[^-]*C/.test(t)))
         return false;
     if (prog === 'git' && rest[0] === 'worktree')
         return rest[1] === 'list' && rest.slice(2).every((t) => WORKTREE_LIST_FLAGS.has(t));

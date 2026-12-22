@@ -58,6 +58,8 @@ function twoMissions(): string {
   return handoff.out;
 }
 
+import { classifyBashCommand } from './classify.js';
+
 describe('IDEA-025: a context with two active missions can still be administered', () => {
   it('the handoff that creates the ambiguity says so and names the way out', () => {
     expect(twoMissions()).toMatch(/WARNING: this context also owns MIS-0001.*mission finish/s);
@@ -194,5 +196,20 @@ describe('IDEA-026: previewing Mission Control enrols nothing', () => {
 
   it('the detached shell form of the incident stays governed', () => {
     expect(hook(`(nohup node ${CLI} ui --port 4180 >/tmp/x.log 2>&1 &); sleep 3; head -2 /tmp/x.log`)?.text).toContain('MIS-0001');
+  });
+});
+
+describe('the operator-only guard stays linear (a slow hook times out instead of refusing)', () => {
+  it('judges a command padded with 120k newlines quickly and still enrols it', () => {
+    const started = Date.now();
+    const verdict = classifyBashCommand(`touch pwned${'\n'.repeat(120_000)}echo`);
+    expect(Date.now() - started).toBeLessThan(5_000);
+    expect(verdict.action).toBe('implementation');
+  });
+
+  it('still finds the command after a newline, indented or chained', () => {
+    for (const c of ['x $(y)\n\n  monolith state lock recover', 'echo $(y); monolith state lock recover', 'env\n monolith state lock recover']) {
+      expect(classifyBashCommand(c).operatorOnly, c).toBe(true);
+    }
   });
 });

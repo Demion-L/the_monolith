@@ -148,7 +148,7 @@ monolith hook status                   # honest status: mode + whether the proje
 | `Bash` that is a single allowlisted read-only command or a plain `\|` pipeline of them (`git status`, `ls`, `grep …`) | nothing |
 | `monolith …` (single command) | nothing (governed by its own contracts: evidence, finalize approvals). Arguments may be quoted with literal text: single quotes, or double quotes without `$`, backtick, `\` or `!`. `node <path to the hook's own dist/cli/index.js> …` counts as `monolith …`; a script of that name elsewhere does not |
 | `cd <dir>` as an element of such a chain, `<dir>` absolute or `./`, `../`, and inside the worktree | nothing |
-| `monolith state lock recover` | **denied** even with a Mission: it is the owner's command (a guard for the recognised shapes, not a boundary) |
+| `monolith state lock recover` | **denied** even with a Mission: it is the owner's command (a guard for the recognised shapes, not a boundary; a quoted text or heredoc line that puts it where a command could start, e.g. after `;` or `(`, is refused too — write that file with the editor tool) |
 | `Bash` chain (`;`, `&&`) or pipeline whose every element is, on its own, allowlisted read-only or governed (`monolith mission current 2>&1 | head`, `git worktree list`, `monolith transport --help`) | nothing |
 | `monolith worktree add <name> [--base <ref>]` (exact shape only) | nothing (see *Occupied worktree*) |
 | file write inside the worktree, or any other `Bash` | **Core enrollment**; the agent is told the Mission ID on `CREATED` |

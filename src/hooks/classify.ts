@@ -41,8 +41,12 @@ export interface Classification {
 /** `state lock recover` removes another process's lock on the operator's word; an agent's word is not that. */
 const isOperatorOnly = (args: string[]): boolean => args[0] === 'state' && args[1] === 'lock' && args[2] === 'recover';
 
-/** The same command inside a line this layer cannot analyse, found where a command can start. A guard, not a parser. */
-const OPERATOR_COMMAND = /(?:^|[;&|(\n]|\b(?:env|nohup|exec|command)\s)\s*(?:monolith|node\s+\S*cli\/index\.js)["']?\s+["']?state["']?\s+["']?lock["']?\s+["']?recover\b/;
+/**
+ * The same command inside a line this layer cannot analyse, found where a command can start. A guard, not a parser.
+ * Only horizontal space follows the separator: `\s*` there rescans every run of newlines from each of them, which is
+ * quadratic and can outlast the hook timeout.
+ */
+const OPERATOR_COMMAND = /(?:^|[;&|(\n]|\b(?:env|nohup|exec|command)\s)[ \t]*(?:monolith|node\s+\S*cli\/index\.js)["']?\s+["']?state["']?\s+["']?lock["']?\s+["']?recover\b/;
 
 const FILE_WRITE_TOOLS = new Set(['Write', 'Edit', 'MultiEdit', 'NotebookEdit']);
 const READ_TOOLS = new Set([

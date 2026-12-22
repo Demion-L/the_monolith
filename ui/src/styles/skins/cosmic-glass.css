@@ -207,7 +207,6 @@
 :root[data-skin="cosmic-glass"] .hv-grow { background: var(--glass-dense); }
 :root[data-skin="cosmic-glass"] .hv-toggle,
 :root[data-skin="cosmic-glass"] .hv-chip { background: transparent; }
-:root[data-skin="cosmic-glass"] .hv-acard:hover:not(:disabled) { background: rgba(60, 56, 130, 0.5); border-color: var(--t); }
 :root[data-skin="cosmic-glass"] { --meta: #b9a8ff; --reported: #9cbcff; --active: #6fd3ff; --neutral-fill: #8f9abb; }
 :root[data-skin="cosmic-glass"] .hv-passport { background: var(--glass-dense); box-shadow: var(--glass-edge); border-color: var(--hv-frame-2); }
 :root[data-skin="cosmic-glass"] .hv-pname { background: linear-gradient(90deg, #f1f4ff, #b4a9ff); -webkit-background-clip: text; background-clip: text; color: transparent; }

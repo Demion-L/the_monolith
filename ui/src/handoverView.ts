@@ -158,6 +158,58 @@ export function attentionCards(r: Report): AttentionCard[] {
   return out;
 }
 
+// ---- Attention card <-> reason codes, and the records behind a card -------------------------------------------------
+
+/**
+ * Reason codes (ring segments) that belong to an attention category. The report carries no such link, so it is built
+ * here from the same tables the ring and the cards already use. Precedence: codes a card claims by name first, then
+ * conflict codes, then the remaining governance codes; a code is never shared. Reasons without a card (for example
+ * WORKING_TREE_DIRTY or ADR_METADATA) belong to no category and are never highlighted by a card.
+ */
+const CARD_CODES: Record<string, readonly string[]> = {
+  'failed-evidence': ['EVIDENCE_FAILED'],
+  'failed-missions': ['MISSIONS_FAILED'],
+  unverified: ['COMPLETION_UNVERIFIED'],
+  untracked: ['UNTRACKED_IMPLEMENTATION'],
+  'stale-evidence': ['EVIDENCE_STALE', 'EVIDENCE_FRESHNESS_UNKNOWN'],
+  'no-story': ['MISSION_STORY_UNKNOWN'],
+  'no-checkpoint': ['MISSIONS_IN_PROGRESS'],
+};
+export function cardReasonCodes(cardId: string, r: Report): string[] {
+  const reasons = new Set(r.statusReasons);
+  const named = new Set(Object.values(CARD_CODES).flat());
+  const conflictCodes = new Set(r.outstanding.issues.filter((i) => i.kind === 'conflict').map((i) => i.code));
+  const pick = (codes: Iterable<string>): string[] => [...codes].filter((c) => reasons.has(c));
+  if (cardId === 'conflicts') return pick(conflictCodes);
+  // An owner decision to resolve a conflict points at the same conflict codes; other decisions have no reason code.
+  if (cardId === 'decisions') return r.outstanding.ownerDecisions.some((d) => d.code === 'RESOLVE_CONFLICT') ? pick(conflictCodes) : [];
+  if (cardId === 'governance') return pick(new Set(r.outstanding.issues.filter(isGovernanceIssue).map((i) => i.code))).filter((c) => !named.has(c) && !conflictCodes.has(c));
+  return pick(CARD_CODES[cardId] ?? []);
+}
+
+export interface CardEntry { id: string; text: string; status: string }
+export interface CardEntries {
+  entries: CardEntry[];
+  /** True when the report carries no individual records for this category (only a count). */
+  countOnly: boolean;
+}
+/** The records of a category exactly as the report lists them; nothing is added and nothing is derived. */
+export function cardEntries(cardId: string, r: Report): CardEntries {
+  const some = (entries: CardEntry[]): CardEntries => ({ entries, countOnly: false });
+  switch (cardId) {
+    case 'failed-evidence': return some(r.verification.items.filter((i) => i.level === 'FAILED').map((i) => ({ id: i.id, text: i.command, status: i.level })));
+    case 'stale-evidence': return some(r.verification.items.filter((i) => i.level === 'STALE' || i.level === 'UNKNOWN').map((i) => ({ id: i.id, text: i.command, status: i.level })));
+    case 'conflicts': return some(r.outstanding.issues.filter((i) => i.kind === 'conflict').map((i) => ({ id: i.code, text: i.message, status: 'CONFLICT' })));
+    case 'failed-missions': return some(r.missions.failedMissions.map((m) => ({ id: m.id, text: m.title, status: 'FAILED' })));
+    case 'unverified': return some(r.verification.storiesWithoutVerifiedEvidence.map((id) => ({ id, text: 'Completed mission without VERIFIED evidence', status: 'UNVERIFIED' })));
+    case 'untracked': return some(r.execution?.untrackedImplementation === true ? [{ id: 'WORKTREE', text: 'Uncommitted changes and no active mission owned by this worktree', status: 'UNTRACKED' }] : []);
+    case 'decisions': return some(r.outstanding.ownerDecisions.map((d) => ({ id: d.subject, text: d.message, status: d.code })));
+    case 'governance': return some(r.outstanding.issues.filter(isGovernanceIssue).map((i) => ({ id: i.code, text: i.message, status: i.kind.toUpperCase() })));
+    case 'no-checkpoint': return some(r.missions.activeWithoutCheckpoint.map((m) => ({ id: m.id, text: m.title, status: 'ACTIVE' })));
+    default: return { entries: [], countOnly: true };
+  }
+}
+
 // ---- Per-day chart for an evidence category -----------------------------------------------------------------------
 
 export interface DayBar { date: string; count: number }

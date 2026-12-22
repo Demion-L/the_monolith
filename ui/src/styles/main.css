@@ -713,7 +713,6 @@ button:disabled { opacity: 0.5; cursor: default; }
 
 .hv-attn { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 12px; }
 .hv-acard { --t: var(--muted); display: flex; flex-direction: column; align-items: flex-start; gap: 4px; width: 100%; height: 100%; text-align: left; padding: 14px 16px; border: 1px solid var(--t); border-radius: 12px; background: var(--surface-2); box-shadow: 0 0 22px -14px var(--t); }
-.hv-acard:hover:not(:disabled) { box-shadow: 0 0 22px -8px var(--t); }
 .hv-num { font: 800 34px/1 ui-monospace, 'SF Mono', Menlo, Consolas, monospace; color: var(--t); }
 .hv-atitle { font-weight: 700; }
 .hv-atext { color: var(--muted); font-size: var(--fs-secondary); }

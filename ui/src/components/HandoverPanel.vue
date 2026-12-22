@@ -4,13 +4,16 @@ import type { HandoverReport } from '../../../src/handover/types';
 import { fetchHandover } from '../live/handover';
 import type { HandoverLoadState } from '../live/handover';
 import {
-  adrSegments, attentionCards, classifyReason, CHART_DAYS, evidenceAccent, evidenceDayChart, evidenceInsight, evidenceSegments, executionPillLabel, missionAccent, missionInsight, evidenceStoryIds, evidenceTotal, groupEvidence, groupIssues, idRange, missionSegments,
+  adrSegments, attentionCards, cardEntries, cardReasonCodes, classifyReason, CHART_DAYS, evidenceAccent, evidenceDayChart, evidenceInsight, evidenceSegments, executionPillLabel, missionAccent, missionInsight, evidenceStoryIds, evidenceTotal, groupEvidence, groupIssues, idRange, missionSegments,
   storyHasNoWork, storySegments, LEVEL_LABEL, LEVEL_ORDER, reasonItems,
 } from '../handoverView';
-import type { AttentionTarget, DetailId, EvidenceFilter, IssueFilter, ReasonItem } from '../handoverView';
+import type { AttentionCard, AttentionTarget, DetailId, EvidenceFilter, IssueFilter, ReasonItem } from '../handoverView';
 import { readViewState, viewStateToParams } from '../handoverUrl';
+import { motionAllowed } from '../handoverMotion';
 import HandoverBar from './HandoverBar.vue';
 import HandoverBlock from './HandoverBlock.vue';
+import HandoverCard from './HandoverCard.vue';
+import HandoverDetailPanel from './HandoverDetailPanel.vue';
 import HandoverRing from './HandoverRing.vue';
 import StatusPill from './StatusPill.vue';
 import type { Tone } from './StatusPill.vue';
@@ -148,6 +151,46 @@ const mainChartCaption = computed(() => {
   return `${what} by day · ${CHART_DAYS} days to ${ch.to}${part}`;
 });
 const mainChartLabel = computed(() => `${mainChartCaption.value}. ${mainChart.value?.bars.filter((b) => b.count > 0).map((b) => `${b.date}: ${b.count}`).join('; ') ?? ''}`);
+const chartForCard = computed(() => (mainChart.value === null ? null : { bars: mainChart.value.bars, max: mainChartMax.value, caption: mainChartCaption.value, label: mainChartLabel.value }));
+
+// ---- Card <-> ring link (presentation only) ----
+// Hovering or focusing a card lights its reason codes in the ring; hovering a ring segment lights the cards that own it.
+const cardCodes = computed(() => new Map(cards.value.map((c) => [c.id, r.value === null ? [] : cardReasonCodes(c.id, r.value)])));
+const hotCodes = ref<string[] | null>(null);
+const hotSeg = ref<string | null>(null);
+function setHot(card: AttentionCard, on: boolean): void {
+  const codes = cardCodes.value.get(card.id) ?? [];
+  hotCodes.value = on && codes.length > 0 ? codes : null;
+}
+const isHotSeg = (code: string): boolean => hotCodes.value?.includes(code) === true;
+const isLinked = (card: AttentionCard): boolean => hotSeg.value !== null && (cardCodes.value.get(card.id) ?? []).includes(hotSeg.value);
+
+// ---- Card -> detail panel (FLIP) ----
+interface OpenPanel { card: AttentionCard; el: HTMLElement; rect: DOMRect; color: string }
+const panelOpen = ref<OpenPanel | null>(null);
+function openPanel(card: AttentionCard, el: HTMLElement): void {
+  hotCodes.value = null;
+  panelOpen.value = { card, el, rect: el.getBoundingClientRect(), color: CARD_COLOR[card.id] ?? 'indigo' };
+  // The card stays hidden for as long as the panel is its stand-in (the panel grows out of its rectangle).
+  if (motionAllowed()) el.style.visibility = 'hidden';
+}
+const panelEntries = computed(() => (panelOpen.value === null || r.value === null ? { entries: [], countOnly: true } : cardEntries(panelOpen.value.card.id, r.value)));
+async function panelClosed(then: 'back' | 'details'): Promise<void> {
+  const p = panelOpen.value;
+  panelOpen.value = null;
+  if (p === null) return;
+  p.el.style.visibility = '';
+  await nextTick();
+  p.el.focus({ preventScroll: true });
+  if (then === 'details') await reveal(p.card.target);
+}
+
+// Looping decoration (the heartbeat) pauses while the tab is hidden.
+const tabHidden = ref(typeof document !== 'undefined' && document.hidden);
+const onVisibility = (): void => { tabHidden.value = document.hidden; };
+onMounted(() => document.addEventListener('visibilitychange', onVisibility));
+onBeforeUnmount(() => document.removeEventListener('visibilitychange', onVisibility));
+
 function goReason(code: string): void {
   const meta = classifyReason(code, r.value?.outstanding.issues ?? []);
   void reveal({
@@ -200,7 +243,7 @@ const ids = (xs: { id: string }[], n = 3): string => xs.slice(0, n).map((x) => x
 </script>
 
 <template>
-  <section id="handover" class="panel hv" aria-labelledby="handover-h">
+  <section id="handover" class="panel hv" :class="{ 'hv-paused': tabHidden }" aria-labelledby="handover-h">
     <div class="hv-head">
       <div>
         <h2 id="handover-h">Handover</h2>
@@ -221,14 +264,14 @@ const ids = (xs: { id: string }[], n = 3): string => xs.slice(0, n).map((x) => x
       <!-- 2. Verdict -->
       <div class="hv-verdict hv-v2" :class="`hv-t-${STATUS_TONE[r.status]} hv-st-${r.status}`" data-testid="handover-status">
         <div class="hv-ringcol">
-          <div class="hv-ring" role="img" :aria-label="ringLabel" data-testid="handover-ring">
+          <div class="hv-ring" :class="{ 'hv-ring-dim': hotCodes !== null }" role="img" :aria-label="ringLabel" data-testid="handover-ring">
             <svg viewBox="0 0 60 60" aria-hidden="true" focusable="false">
               <circle class="hv-ring-ticks" cx="30" cy="30" r="29" fill="none" pathLength="100" />
               <circle class="hv-ring-dash" cx="30" cy="30" r="26.5" fill="none" />
               <circle class="hv-ring-track" cx="30" cy="30" r="22" fill="none" />
               <circle v-if="reasonItemsList.length === 0" class="hv-ring-seg hv-lv-ok" cx="30" cy="30" r="22" fill="none" pathLength="100" stroke-dasharray="100 0" transform="rotate(-90 30 30)" data-testid="handover-ring-seg" />
-              <circle v-for="(a, i) in ringArcs" :key="a.code" class="hv-ring-seg" :class="`hv-lv-${a.level}`" cx="30" cy="30" r="22" fill="none" pathLength="100"
-                :stroke-dasharray="`${a.dash} ${100 - a.dash}`" :stroke-dashoffset="-a.at" transform="rotate(-90 30 30)" data-testid="handover-ring-seg" @click="goReason(a.code)"><title>{{ a.code }} · {{ LEVEL_LABEL[a.level] }}</title></circle>
+              <circle v-for="(a, i) in ringArcs" :key="a.code" class="hv-ring-seg" :class="[`hv-lv-${a.level}`, { 'hv-hot': isHotSeg(a.code) }]" cx="30" cy="30" r="22" fill="none" pathLength="100"
+                :stroke-dasharray="`${a.dash} ${100 - a.dash}`" :stroke-dashoffset="-a.at" transform="rotate(-90 30 30)" data-testid="handover-ring-seg" @click="goReason(a.code)" @pointerenter="hotSeg = a.code" @pointerleave="hotSeg = null"><title>{{ a.code }} · {{ LEVEL_LABEL[a.level] }}</title></circle>
             </svg>
             <span class="hv-ring-n" data-testid="handover-ring-count">{{ reasonItemsList.length }}</span>
             <span class="hv-ring-k">REASONS</span>
@@ -291,24 +334,8 @@ const ids = (xs: { id: string }[], n = 3): string => xs.slice(0, n).map((x) => x
       <h3 class="hv-h">Needs your attention <span class="hv-hint">most important first · select to expand</span></h3>
       <ul v-if="cards.length > 0" class="hv-attn" data-testid="handover-attention-list">
         <li v-for="(c, i) in cards" :key="c.id" :class="{ 'hv-attn-main': i === 0 }">
-          <button type="button" class="hv-acard" :class="[`hv-t-${c.tone}`, `hv-k-${CARD_COLOR[c.id] ?? 'indigo'}`, { 'hv-acard-main': i === 0 }]" data-testid="handover-attention" @click="reveal(c.target)">
-            <span class="hv-ahead">
-              <span class="hv-aicon" aria-hidden="true">{{ CARD_ICON[c.id] ?? '•' }}</span>
-              <span class="hv-num">{{ c.count }}</span>
-              <span v-if="i === 0" class="hv-amain"><span class="hv-atitle">{{ c.title }}</span><span class="hv-atext">{{ c.text }}</span></span>
-            </span>
-            <template v-if="i !== 0"><span class="hv-atitle">{{ c.title }}</span><span class="hv-atext">{{ c.text }}</span></template>
-            <span v-if="i === 0 && mainChart !== null" class="hv-chart" data-testid="handover-chart" role="img" :aria-label="mainChartLabel">
-              <span class="hv-cols">
-                <span v-for="b in mainChart.bars" :key="b.date" class="hv-col" :title="`${b.date}: ${b.count}`" data-testid="handover-chart-col">
-                  <span class="hv-colbar" :class="{ 'hv-colbar-0': b.count === 0 }" :style="{ height: b.count === 0 ? '' : `${Math.max(12, (b.count / mainChartMax) * 100)}%` }" />
-                </span>
-              </span>
-              <span class="hv-chart-cap" data-testid="handover-chart-caption">{{ mainChartCaption }}</span>
-            </span>
-            <span v-if="c.ids.length > 0" class="hv-ids"><code v-for="id in c.ids" :key="id">{{ id }}</code><code v-if="c.more > 0">+{{ c.more }}</code></span>
-            <span v-if="c.id === 'decisions'" class="hv-alink">Review decisions <span aria-hidden="true">→</span></span>
-          </button>
+          <HandoverCard :card="c" :index="i" :color="CARD_COLOR[c.id] ?? 'indigo'" :icon="CARD_ICON[c.id] ?? '•'" :main="i === 0" :linked="isLinked(c)" :chart="i === 0 ? chartForCard : null"
+            @hot="setHot(c, $event)" @open="openPanel(c, $event)" />
         </li>
       </ul>
       <p v-else-if="r.status === 'READY_FOR_REVIEW'" class="hv-calm" data-testid="handover-nothing">Nothing needs your attention. This does not mean the project is correct.</p>
@@ -518,5 +545,6 @@ const ids = (xs: { id: string }[], n = 3): string => xs.slice(0, n).map((x) => x
         </ul>
       </HandoverBlock>
     </template>
+    <HandoverDetailPanel v-if="panelOpen !== null" :card="panelOpen.card" :color="panelOpen.color" :entries="panelEntries" :card-rect="panelOpen.rect" :current-card-rect="() => panelOpen!.el.getBoundingClientRect()" @closed="panelClosed" />
   </section>
 </template>

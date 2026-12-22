@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 /** Handover dashboard: attention cards, reason chips, bars, grouping, filters, states and accessibility. */
-import { mount } from '@vue/test-utils';
+import { flushPromises, mount } from '@vue/test-utils';
 import { readViewState, viewStateToParams } from '../handoverUrl';
 import { beforeEach, describe, expect, it } from 'vitest';
 import HandoverPanel from '../components/HandoverPanel.vue';
@@ -191,6 +191,10 @@ describe('dashboard behaviour', () => {
     expect(w.find('[data-testid="handover-block-evidence"] [data-testid="handover-evidence-counts"]').exists()).toBe(false);
     const card = w.findAll('[data-testid="handover-attention"]').find((c) => c.text().includes('Failed evidence'))!;
     await card.trigger('click');
+    // A card opens its detail panel; "Show in details" then opens the block with the filter (the former click behaviour).
+    expect(toggle.attributes('aria-expanded')).toBe('false');
+    (document.querySelector('[data-testid="handover-detail-show"]') as HTMLElement).click();
+    await flushPromises();
     expect(toggle.attributes('aria-expanded')).toBe('true');
     expect(w.get('[data-testid="handover-filter-failed"]').attributes('aria-pressed')).toBe('true');
     expect(w.findAll('[data-testid="handover-evidence-group"]')).toHaveLength(1);

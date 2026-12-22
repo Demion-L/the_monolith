@@ -86,7 +86,13 @@
   border-color: color-mix(in srgb, var(--k) 38%, var(--border)); box-shadow: none;
   background: linear-gradient(160deg, color-mix(in srgb, var(--k) 10%, transparent), transparent 55%), var(--surface-2);
 }
-.hv-acard::before { content: ""; position: absolute; left: 14px; right: 14px; top: 0; height: 2px; border-radius: 0 0 2px 2px; background: var(--k); box-shadow: 0 0 12px var(--k); }
+/* accent line along the top edge: spans the card, thickest in the middle and fading out towards both corners */
+.hv-acard::before {
+  content: ""; position: absolute; left: 0; right: 0; top: 0; height: 16px; pointer-events: none; z-index: 0;
+  background:
+    linear-gradient(90deg, transparent, color-mix(in srgb, var(--k) 55%, transparent) 14%, var(--k) 50%, color-mix(in srgb, var(--k) 55%, transparent) 86%, transparent) top / 100% 2px no-repeat,
+    radial-gradient(ellipse 60% 100% at 50% 0, color-mix(in srgb, var(--k) 30%, transparent), transparent 75%);
+}
 .hv-acard::after { content: ""; position: absolute; left: -30px; top: -30px; width: 130px; height: 130px; border-radius: 50%; pointer-events: none; background: radial-gradient(circle, color-mix(in srgb, var(--k) 22%, transparent), transparent 70%); }
 .hv-acard > * { position: relative; z-index: 1; }
 .hv-acard:hover:not(:disabled) { border-color: var(--k); box-shadow: 0 0 22px -10px var(--k); }

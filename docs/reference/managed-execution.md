@@ -209,8 +209,35 @@ verdict on each holder, and leftovers of interrupted writes.
 mutex that is not alive, refuses a live holder, and
 never touches `state.json`. `state.json.tmp.*` and `*.lock.creating.*` leftovers are reported, never read as state and
 never deleted. Limits: a virtual machine cloned with the same machine id that shares a local directory *back to the host*
-is not distinguishable from a reboot, nor is such a clone writing over a network share onto this machine's disk; an older build treats a new (`v:3`) lock as unrecognised and only waits, so
-worktrees of one repository should run a current build.
+is not distinguishable from a reboot, nor is such a clone writing over a network share onto this machine's disk.
+
+### Upgrading from a build that writes `v:2` locks
+
+`state.json` does not change: no migration, and an older build still reads it. Only the lock record does. A build with this
+recovery writes `v:3` (with the machine hash) where `/etc/machine-id` is readable, `v:2` otherwise, and reads both.
+
+| Lock found | Older build (`v:2` only) | Current build |
+|---|---|---|
+| `v:2` or `v:3`, holder alive | waits | waits |
+| `v:2`, holder dead, same boot | recovers | recovers |
+| `v:3`, holder dead, same boot | **waits and fails**, never removes it | recovers |
+| `v:2`, left over a reboot | fails | refuses automatically; owner runs `state lock recover` |
+
+So a mix is safe for the data but not for availability: one crashed current writer blocks every older one until a current
+command recovers the lock (any State Keeper write, e.g. `monolith mission checkpoint`, run from a current build). An older
+build has no `monolith state lock`.
+
+Update every place that runs MONOLITH against the repository, then check each:
+
+| Consumer | Runs | How to update | Check |
+|---|---|---|---|
+| Hooks and agent commands of a project that uses its tracked build (MONOLITH Core) | that worktree's `dist/` | merge or rebase the branch onto current `main`; `pnpm build` if `dist/` is not tracked there. **Each worktree separately** | `node dist/cli/index.js state lock` answers |
+| Hooks installed from the generic snippet, and your terminal | `monolith` on `PATH` | install a current build globally. A published package carries this only from the release that includes it | `monolith state lock` answers |
+| `monolith transport serve` (MCP) and `monolith ui` | the code loaded when the process started | restart after updating. They only read `state.json` and take no lock, so an old one cannot block or be blocked; it just runs old code | the process start time is after the update |
+
+A new agent session picks up the `SessionStart` shell function; a running one keeps calling the same `dist/` path, which
+now holds the new code. The behaviour above is exercised with real processes by
+`docs/release/acceptance/managed-execution/lock-compat.sh`.
 
 To work in parallel without touching the existing Mission, the session creates its own worktree:
 

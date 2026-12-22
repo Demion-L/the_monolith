@@ -195,6 +195,9 @@ export async function handlePreToolUse(input, cwd = process.cwd(), opts = {}) {
     if (cls.action !== 'implementation')
         return null;
     const stop = 'Tell the owner; do not work around this check.';
+    if (cls.operatorOnly === true) {
+        return deny(`MONOLITH Managed Execution: \`monolith state lock recover\` is the owner's command; it removes a lock on their confirmation and is run in their own terminal. Show them the output of \`monolith state lock\`. ${stop}`);
+    }
     let result;
     try {
         const ctx = contextFor(input, cwd, 'implement', activeStoryIdForHook(root), opts.host ?? HOST_AGENT);

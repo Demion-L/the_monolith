@@ -147,7 +147,8 @@ monolith hook status                   # honest status: mode + whether the proje
 | `Write`/`Edit`/`MultiEdit`/`NotebookEdit` **outside** the worktree | nothing (not a project modification) |
 | `Bash` that is a single allowlisted read-only command or a plain `\|` pipeline of them (`git status`, `ls`, `grep …`) | nothing |
 | `monolith …` (single command) | nothing (governed by its own contracts: evidence, finalize approvals). Arguments may be quoted with literal text: single quotes, or double quotes without `$`, backtick, `\` or `!`. `node <path to the hook's own dist/cli/index.js> …` counts as `monolith …`; a script of that name elsewhere does not |
-| `cd <dir>` as an element of such a chain | nothing |
+| `cd <dir>` as an element of such a chain, `<dir>` absolute or `./`, `../`, and inside the worktree | nothing |
+| `monolith state lock recover` | **denied** even with a Mission: it is the owner's command (a guard for the recognised shapes, not a boundary) |
 | `Bash` chain (`;`, `&&`) or pipeline whose every element is, on its own, allowlisted read-only or governed (`monolith mission current 2>&1 | head`, `git worktree list`, `monolith transport --help`) | nothing |
 | `monolith worktree add <name> [--base <ref>]` (exact shape only) | nothing (see *Occupied worktree*) |
 | file write inside the worktree, or any other `Bash` | **Core enrollment**; the agent is told the Mission ID on `CREATED` |
@@ -173,7 +174,8 @@ not blind: read-only diagnostics pass (`git status`, `git worktree list [--porce
 `monolith <command> --help`, `type`), alone, in a `|` pipeline, with a bare `2>&1`, or in a `;` / `&&` chain **only if every
 element passes on its own**. Any other redirection, substitution, quoting, `||`, background `&` or unknown program in the
 chain makes the whole call an implementation action again; a `monolith` command may only start a pipeline, never be fed by one.
-Quoting outside a pipeline that starts with `monolith` (and in `worktree add`) is still not analysed.
+Quoting is analysed only in the arguments of `monolith` (not `worktree add`) and of `grep`, `head`, `tail`, `wc` or `cat`
+filtering its output.
 
 ### A context that owns two missions
 
@@ -203,10 +205,11 @@ verdict on each holder, and leftovers of interrupted writes.
 | recovery mutex left by a provably dead process | reclaimed under an exclusive claim, then recovery proceeds |
 | anything else: other machine or unknown, shared/network/overlay filesystem, other PID namespace, macOS/Windows, a lock written by a build before this one and left over a reboot, unrecognised content, a claim left by a second crash | never removed automatically. The owner checks that no MONOLITH command is running and, **in their own terminal**, runs `monolith state lock recover --confirm <token>` |
 
-`recover` removes only the lock and recovery mutex whose token matches what was inspected, refuses a live holder, and
+`recover` takes the token of the lock (of the recovery mutex when there is no lock), removes it together with a leftover
+mutex that is not alive, refuses a live holder, and
 never touches `state.json`. `state.json.tmp.*` and `*.lock.creating.*` leftovers are reported, never read as state and
 never deleted. Limits: a virtual machine cloned with the same machine id that shares a local directory *back to the host*
-is not distinguishable from a reboot; an older build treats a new (`v:3`) lock as unrecognised and only waits, so
+is not distinguishable from a reboot, nor is such a clone writing over a network share onto this machine's disk; an older build treats a new (`v:3`) lock as unrecognised and only waits, so
 worktrees of one repository should run a current build.
 
 To work in parallel without touching the existing Mission, the session creates its own worktree:

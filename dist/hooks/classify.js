@@ -3,8 +3,9 @@
  *
  * This is NOT a shell parser. File tools are classified by name; a Bash command is "read-only" only when it is a
  * single simple command (or a plain `|` pipeline, or a `;` / `&&` chain, of them, each element checked on its own) made of tokens that can be checked by exact comparison
- * against a short allowlist. Literal quotes are accepted only in a pipeline that starts with `monolith` (mission
- * summaries and reasons are prose; without them no mission could be finished with a summary). Anything else —
+ * against a short allowlist. Literal quotes are accepted only in the arguments of `monolith` itself (mission summaries
+ * and reasons are prose; without them no mission could be finished with a summary) and in a few filters behind it that
+ * never evaluate their arguments. `printf` and `test` do: a quoted `a[$(cmd)]` is run by the shell. Anything else —
  * redirections, substitutions, `||`, `&`, subshells, environment prefixes, unknown programs — is UNCLASSIFIED and, in
  * managed mode, treated as a potential write. False positives merely
  * enrol a Mission earlier; a false negative is never produced for the shapes handled here.
@@ -16,6 +17,8 @@ import { existsSync, realpathSync } from 'fs';
 import { dirname, isAbsolute, relative, resolve } from 'path';
 import { fileURLToPath } from 'url';
 import { parseWorktreeAddArgs } from '../worktree/validate.js';
+/** `state lock recover` removes another process's lock on the operator's word; an agent's word is not that. */
+const isOperatorOnly = (args) => args[0] === 'state' && args[1] === 'lock' && args[2] === 'recover';
 const FILE_WRITE_TOOLS = new Set(['Write', 'Edit', 'MultiEdit', 'NotebookEdit']);
 const READ_TOOLS = new Set([
     'Read', 'Glob', 'Grep', 'LS', 'WebFetch', 'WebSearch', 'TodoWrite', 'Task', 'Agent', 'ToolSearch', 'AskUserQuestion',
@@ -33,7 +36,7 @@ const META = /[<>$`\\\n\r(){}*?~!#=]/;
 const LIVE_IN_DOUBLE_QUOTES = /[$`\\!]/;
 function lex(command) {
     const chain = [[[]]];
-    const quotedPipelines = new Set();
+    const quotedSegments = new Set();
     let word = null;
     const segment = () => {
         const pipeline = chain[chain.length - 1];
@@ -57,7 +60,7 @@ function lex(command) {
             if (c === '"' && LIVE_IN_DOUBLE_QUOTES.test(body))
                 return null;
             word = (word ?? '') + body;
-            quotedPipelines.add(chain[chain.length - 1]);
+            quotedSegments.add(segment());
             i = end;
         }
         else if (word === null && command.startsWith('2>&1', i) && (i + 4 === command.length || command[i + 4] === ' ' || command[i + 4] === '\t')) {
@@ -83,7 +86,7 @@ function lex(command) {
         }
     }
     endWord();
-    return chain.some((pipeline) => pipeline.some((s) => s.length === 0)) ? null : { chain, quoted: quotedPipelines };
+    return chain.some((pipeline) => pipeline.some((s) => s.length === 0)) ? null : { chain, quoted: quotedSegments };
 }
 /** The CLI of the build this code belongs to: the one `monolith` entry point that is known by identity, not by name. */
 const OWN_CLI = resolve(dirname(fileURLToPath(import.meta.url)), '..', 'cli', 'index.js');
@@ -95,6 +98,8 @@ const realOrNull = (p) => {
         return null;
     }
 };
+/** Programs whose quoted arguments are plain data: they may be quoted behind a `monolith` command. */
+const QUOTABLE_FILTERS = new Set(['grep', 'head', 'tail', 'wc', 'cat']);
 /**
  * The arguments of a MONOLITH invocation: `monolith ...`, or `node <this build's own cli/index.js> ...` (the documented
  * fallback when the shell function is absent). A script that merely has that name or path elsewhere is not one.
@@ -116,9 +121,12 @@ function isReadOnlySimple(tokens) {
         return false;
     if (rest.some((t) => t.startsWith('--output')))
         return false;
-    // Changes only the shell's directory; whatever follows in the chain is checked on its own.
+    // `printf -v` assigns a shell variable (PATH included) and, like `test -v`, evaluates an array subscript.
+    if ((prog === 'printf' || prog === 'test') && rest.some((t) => t.startsWith('-v')))
+        return false;
+    // Where a `cd` may lead is checked by the caller (`cdStaysInside`), which knows the worktree.
     if (prog === 'cd')
-        return rest.length <= 1 && !rest.some((t) => t.startsWith('-'));
+        return true;
     // Allowlisted programs that execute or write through their own flags (rg --pre/--hostname-bin run a command, tree -o and file -C write a file).
     if (prog === 'rg' && rest.some((t) => t.startsWith('--pre') || t.startsWith('--hostname-bin')))
         return false;
@@ -177,16 +185,37 @@ function isGovernedMonolith(args) {
         return true;
     return op !== undefined && rule.has(op);
 }
+/**
+ * `cd` is harmless only while it stays inside the governed worktree: elsewhere an "allowlisted" `git status` runs that
+ * repository's own configuration (fsmonitor), and `monolith` would act as that directory's context. A relative path
+ * without `./` or `../` could be redirected by CDPATH, so it is not accepted.
+ */
+function cdStaysInside(words, context, moved) {
+    const [, target, ...extra] = words;
+    if (target === undefined || extra.length > 0 || target.startsWith('-') || context.worktree === undefined)
+        return false;
+    if (!isAbsolute(target) && (moved || context.cwd === undefined || !/^\.\.?(\/|$)/.test(target)))
+        return false;
+    return isInsideWorktree(target, context.cwd ?? context.worktree, context.worktree);
+}
 /** One pipeline of simple commands. A governed `monolith` command may only START the pipeline; the filters after it must be allowlisted read-only. */
 function classifyPipeline(segments, context, movedByCd, quoted) {
     const [first, ...filters] = segments;
     const args = monolithArgs(first, context, movedByCd);
     // Quoting is for prose arguments of MONOLITH; the worktree bootstrap keeps its exact unquoted shape (IDEA-006).
-    if (quoted && (args === null || args[0] === 'worktree'))
+    const quotingRefused = segments.some((s) => quoted.has(s) && (args === null || args[0] === 'worktree' || (s !== first && !QUOTABLE_FILTERS.has(s[0]))));
+    if (quotingRefused)
         return { action: 'implementation', reason: 'quoting outside a MONOLITH command is not analysed (conservative)' };
+    if (segments.some((s) => s[0] === 'cd' && !cdStaysInside(s, context, movedByCd))) {
+        return { action: 'implementation', reason: 'cd out of the worktree, or to a target this layer cannot resolve (conservative)' };
+    }
     if (args !== null) {
         if (!isGovernedMonolith(args)) {
-            return { action: 'implementation', reason: 'MONOLITH subcommand that can modify project files or run arbitrary commands (e.g. init, update, evidence run, state adopt): not governed' };
+            return {
+                action: 'implementation',
+                reason: 'MONOLITH subcommand that can modify project files or run arbitrary commands (e.g. init, update, evidence run, state adopt): not governed',
+                ...(isOperatorOnly(args) ? { operatorOnly: true } : {}),
+            };
         }
         return filters.every(isReadOnlySimple)
             ? { action: 'governed', reason: 'MONOLITH CLI: governed by its own contracts' }
@@ -207,7 +236,7 @@ export function classifyBashCommand(command, context = {}) {
     let movedByCd = false;
     const results = [];
     for (const pipeline of lexed.chain) {
-        results.push(classifyPipeline(pipeline, context, movedByCd, lexed.quoted.has(pipeline)));
+        results.push(classifyPipeline(pipeline, context, movedByCd, lexed.quoted));
         movedByCd ||= pipeline.some((s) => s[0] === 'cd');
     }
     const bad = results.find((r) => r.action === 'implementation');
@@ -275,7 +304,7 @@ export function classifyToolUse(toolName, toolInput, cwd, worktree) {
             : { action: 'implementation', reason: 'apply_patch touching the worktree' };
     }
     if (toolName === 'Bash') {
-        return typeof input.command === 'string' ? classifyBashCommand(input.command, { cwd }) : { action: 'implementation', reason: 'Bash without a readable command (conservative)' };
+        return typeof input.command === 'string' ? classifyBashCommand(input.command, { cwd, worktree }) : { action: 'implementation', reason: 'Bash without a readable command (conservative)' };
     }
     if (READ_TOOLS.has(toolName))
         return { action: 'read', reason: `${toolName} does not modify the project` };

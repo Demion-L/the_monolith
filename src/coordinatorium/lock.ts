@@ -1044,43 +1044,74 @@ export interface ForcedRecovery {
 
 /**
  * Operator recovery for a lock MONOLITH cannot prove dead (another boot without a machine identity, another PID
- * namespace, an unrecognised record, a mutex left by a double crash). The caller names the exact file by the token
- * `inspectLockState` showed; it is re-read and re-judged, and a holder that is ALIVE is never removed. The state file
- * and its temporary files are not touched. Concurrent forced recoveries are serialized by an exclusive claim.
+ * namespace, an unrecognised record, a mutex left by a double crash). The caller names the lock (or, when there is
+ * none, the mutex) by the token `inspectLockState` showed; a holder that is ALIVE is never removed. A leftover mutex
+ * is removed under the same per-holder claim automatic recovery uses, and the lock is removed only while THIS call
+ * holds the recovery mutex, so no other recoverer can swap it underneath. The state file is not touched.
  */
 export async function forceRecoverLock(lockPath: string, token: string, hooks: LockTestHooks = {}): Promise<ForcedRecovery> {
   const dir = dirname(lockPath);
   const parent = openParent(trustedDirectoryBoundary(dir), dir);
   if (!/^[0-9a-f]{16}$/.test(token)) throw new ValidationError('the confirmation token is the 16-character value shown by `monolith state lock`');
-  const claimPath = `${lockPath}.recovery.force`;
+  const mutexPath = recoveryMutexPath(lockPath);
+  const claimPath = `${mutexPath}.force`;
   const claim = makeOwnRecord(hooks);
   if ((await createAndPublish(parent, claimPath, claim, false, hooks)) === 'lost-race') {
     throw new ValidationError(`another forced recovery is running, or one was interrupted: check that no \`monolith state lock recover\` is active, then remove "${claimPath}" by hand. Nothing was changed.`);
   }
+  const mine = makeOwnRecord(hooks);
   try {
-    const before = inspectLockState(lockPath, hooks);
-    const targets = [before.lock, before.mutex].filter((f): f is LockFileReport => f !== null);
-    if (targets.length === 0) throw new ValidationError('there is no lock and no recovery mutex to recover; nothing was changed');
-    const alive = targets.find((f) => f.verdict === 'alive');
+    const { lock, mutex } = inspectLockState(lockPath, hooks);
+    const named = lock ?? mutex;
+    if (named === null) throw new ValidationError('there is no lock and no recovery mutex to recover; nothing was changed');
+    const alive = [lock, mutex].find((f) => f?.verdict === 'alive');
     if (alive) throw new ValidationError(`"${alive.path}" is held by process ${alive.pid}, which is ALIVE (${alive.reason}); it is never removed. Nothing was changed.`);
-    if (!targets.some((f) => f.token === token)) {
-      throw new ValidationError('the token does not match the current lock: it changed since it was inspected. Nothing was changed; run `monolith state lock` again.');
+    if (named.token !== token) {
+      throw new ValidationError(`the token does not match the current ${lock ? 'lock' : 'recovery mutex'}: it changed since it was inspected. Nothing was changed; run \`monolith state lock\` again.`);
     }
     const removed: string[] = [];
-    // The mutex first: while it exists no automatic recovery can delete the lock underneath us.
-    for (const file of [before.mutex, before.lock]) {
-      if (file === null) continue;
-      const now = reportFile(file.path, hooks);
-      if (now === null) continue;
-      if (now.token !== file.token || now.verdict === 'alive') throw new ValidationError(`"${file.path}" changed during recovery; it was left in place. Removed so far: ${removed.join(', ') || 'nothing'}.`);
-      const identity = fileIdentity(file.path);
-      const seen = inspectLock(dir, file.path);
-      unlinkSync(file.path);
-      if (seen.kind === 'valid') removeStagingResidue(file.path, seen.record, identity);
-      removed.push(file.path);
+    if (mutex !== null) {
+      removeForced(mutex, await claimMutexRemoval(parent, mutex, hooks), hooks);
+      removed.push(mutex.path);
+    }
+    if (lock !== null) {
+      if ((await createAndPublish(parent, mutexPath, mine, false, hooks)) === 'lost-race') {
+        throw new ValidationError(`another process started recovering this lock; it was left in place. Removed so far: ${removed.join(', ') || 'nothing'}. Run \`monolith state lock\` again.`);
+      }
+      removeForced(lock, undefined, hooks);
+      removed.push(lock.path);
     }
     return { removed };
   } finally {
+    releaseIfOwned(dir, mutexPath, mine);
     releaseIfOwned(dir, claimPath, claim);
+  }
+}
+
+/** Take (or, from a holder that is not alive, override) the right to delete this mutex. Returns the claim's path. */
+async function claimMutexRemoval(parent: ParentRef, mutex: LockFileReport, hooks: LockTestHooks): Promise<string> {
+  const claimPath = `${mutex.path}.claim.${mutex.token}`;
+  if ((await createAndPublish(parent, claimPath, makeOwnRecord(hooks), false, hooks)) === 'lost-race') {
+    const holder = reportFile(claimPath, hooks);
+    if (holder?.verdict === 'alive') throw new ValidationError(`process ${holder.pid} is removing the recovery mutex right now; nothing was changed`);
+  }
+  return claimPath;
+}
+
+/** Delete exactly the file that was inspected, then the claim that covered it. */
+function removeForced(file: LockFileReport, claimPath: string | undefined, hooks: LockTestHooks): void {
+  const now = reportFile(file.path, hooks);
+  if (now === null) return;
+  if (now.token !== file.token || now.verdict === 'alive') throw new ValidationError(`"${file.path}" changed during recovery; it was left in place.`);
+  const identity = fileIdentity(file.path);
+  const seen = inspectLock(dirname(file.path), file.path);
+  unlinkSync(file.path);
+  if (seen.kind === 'valid') removeStagingResidue(file.path, seen.record, identity);
+  if (claimPath !== undefined) {
+    try {
+      unlinkSync(claimPath);
+    } catch {
+      // names a mutex that no longer exists: harmless
+    }
   }
 }

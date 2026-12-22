@@ -223,6 +223,22 @@ describe('F, G: concurrent recovery and a leftover recovery mutex', () => {
     (await acquireLock(lock, quick))();
   });
 
+  it('a token for the mutex never removes a lock it does not name', async () => {
+    const body = put(lock, record({ pidns: 'pid:[1]' }));
+    put(`${lock}.recovery`, record({ nonce: 'bbbbbbbbbbbbbbbb' }));
+    await expect(forceRecoverLock(lock, 'bbbbbbbbbbbbbbbb')).rejects.toThrow(/does not match the current lock/);
+    expect(readFileSync(lock, 'utf8')).toBe(body);
+    expect(readdirSync(dir).sort()).toEqual(['state.json.lock', 'state.json.lock.recovery']);
+  });
+
+  it('forced recovery yields to a live process that is removing the mutex', async () => {
+    put(lock, record({ pidns: 'pid:[1]' }));
+    put(`${lock}.recovery`, record({ nonce: 'bbbbbbbbbbbbbbbb' }));
+    put(`${lock}.recovery.claim.bbbbbbbbbbbbbbbb`, record({ pid: process.ppid, start: null }));
+    await expect(forceRecoverLock(lock, '2c71f564ca56b1c9')).rejects.toThrow(/right now/);
+    expect(readdirSync(dir)).toHaveLength(3);
+  });
+
   it('concurrent forced recoveries: one removes, the others change nothing', async () => {
     put(lock, record({ pidns: 'pid:[1]' }));
     const results = await Promise.allSettled(Array.from({ length: 6 }, () => forceRecoverLock(lock, '2c71f564ca56b1c9')));

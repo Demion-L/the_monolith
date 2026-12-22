@@ -222,9 +222,10 @@ export interface ForcedRecovery {
 }
 /**
  * Operator recovery for a lock MONOLITH cannot prove dead (another boot without a machine identity, another PID
- * namespace, an unrecognised record, a mutex left by a double crash). The caller names the exact file by the token
- * `inspectLockState` showed; it is re-read and re-judged, and a holder that is ALIVE is never removed. The state file
- * and its temporary files are not touched. Concurrent forced recoveries are serialized by an exclusive claim.
+ * namespace, an unrecognised record, a mutex left by a double crash). The caller names the lock (or, when there is
+ * none, the mutex) by the token `inspectLockState` showed; a holder that is ALIVE is never removed. A leftover mutex
+ * is removed under the same per-holder claim automatic recovery uses, and the lock is removed only while THIS call
+ * holds the recovery mutex, so no other recoverer can swap it underneath. The state file is not touched.
  */
 export declare function forceRecoverLock(lockPath: string, token: string, hooks?: LockTestHooks): Promise<ForcedRecovery>;
 //# sourceMappingURL=lock.d.ts.map

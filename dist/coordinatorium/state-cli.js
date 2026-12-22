@@ -101,8 +101,12 @@ export async function runStateLock(args, targetDir = process.cwd()) {
     console.log(formatLockFile('lock:', report.lock));
     console.log(formatLockFile('recovery mutex:', report.mutex));
     const holder = report.lock ?? report.mutex;
-    if (holder !== null)
-        console.log(`  next step:      ${lockAdvice(report.mutex !== null && report.mutex.verdict !== 'dead' ? report.mutex : holder)}`);
+    // A claim left behind means automatic recovery already failed once half-way and will not reclaim that mutex.
+    const stuck = report.mutex !== null && (report.mutex.verdict === 'unknown' || report.residue.some((n) => n.endsWith(`.claim.${report.mutex?.token}`)));
+    if (holder !== null) {
+        const alive = [report.lock, report.mutex].find((f) => f?.verdict === 'alive');
+        console.log(`  next step:      ${lockAdvice(alive ?? (stuck ? { ...holder, verdict: 'unknown', reason: report.mutex?.reason ?? holder.reason } : holder))}`);
+    }
     if (report.residue.length > 0) {
         console.log('  leftovers of interrupted writes (never read as state, never removed automatically):');
         for (const name of report.residue)

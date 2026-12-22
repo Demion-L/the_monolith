@@ -105,11 +105,26 @@ describe('IDEA-025: a context with two active missions can still be administered
       `node -e 1 ${CLI}`,
       'cd /tmp && node dist/cli/index.js mission current',
       'cd - && ls',
+      'cd /tmp && git status',
+      `cd ${base} && monolith mission finish MIS-0001 --result cancelled`,
+      'cd subdir && ls',
+      'cd && ls',
+      "monolith --version | printf -v 'a[$(touch x)]' y",
+      "monolith --version | printf '%d' 'path[$(touch x)1]'",
+      "monolith --version | test -v 'a[$(touch x)]'",
+      'printf -v PATH /tmp/x; ls',
       'npm run ui',
       'node server.js',
       'python3 -m http.server',
     ]) {
       expect(hook(c), c).toMatchObject({ denied: true });
+    }
+  });
+
+  it('`state lock recover` is refused to an agent even when its write would need no enrolment', () => {
+    expect(hook('touch a')?.text).toContain('MIS-0001');
+    for (const c of ['monolith state lock recover --confirm 2c71f564ca56b1c9', `node ${CLI} state lock recover --confirm 2c71f564ca56b1c9`]) {
+      expect(hook(c), c).toMatchObject({ denied: true, text: expect.stringContaining('owner') });
     }
   });
 

@@ -61,7 +61,7 @@ describe('Current Mission card', () => {
   it('known format: id, title, status, objective, milestone, branch are separate elements; source stays reachable', () => {
     const w = mnt({ overview: ov(KNOWN) });
     expect(w.get('[data-testid="story-ids"]').text()).toBe('BETA-020');
-    expect(w.get('[data-testid="story-title"]').text()).toBe('MONOLITH v0.2.0-beta.1');
+    expect(w.get('[data-testid="story-title"] .mc-fv').text()).toBe('MONOLITH v0.2.0-beta.1');
     expect(w.get('[data-testid="story-status-text"]').text()).toBe('IN PROGRESS');
     expect(w.get('[data-testid="story-objective"]').text()).toContain('Interactive Mission Control');
     expect(w.get('[data-testid="story-milestone"]').text()).toContain('Phase 3');
@@ -72,11 +72,10 @@ describe('Current Mission card', () => {
   });
   it('the extracted status never changes the Core-derived state', () => {
     const w = mnt({ overview: ov('**Status:** COMPLETED\n**Title:** T') });
-    expect(w.get('[data-testid="story-state"]').text()).toBe('Active');
+    expect(w.get('[data-testid="story-state"]').text()).toContain('active');
     const none = mnt({ overview: ov('**Status:** IN PROGRESS', { story: { kind: 'none', excerpt: '**Status:** IN PROGRESS' } }) });
-    // "No active story recorded" is a normal state: no empty card; the pulse states it
-    expect(none.find('[data-testid="ov-focus"]').exists()).toBe(false);
-    expect(none.get('[data-testid="pulse-story"]').text()).toBe('None recorded');
+    // "No active story recorded" is a normal state, stated on the muted story line
+    expect(none.get('[data-testid="story-state"]').text()).toBe('No active story recorded');
   });
   it('unknown format: plain source preview fallback, no structured fields', () => {
     const w = mnt({ overview: ov('Just some prose about the story.') });
@@ -86,14 +85,13 @@ describe('Current Mission card', () => {
   });
   it('no story at all: honest state, no card fields', () => {
     const w = mnt({ overview: ov(null, { story: { kind: 'none', excerpt: null } }) });
-    expect(w.find('[data-testid="ov-focus"]').exists()).toBe(false);
-    expect(w.get('[data-testid="pulse-story"]').text()).toBe('None recorded');
+    expect(w.get('[data-testid="story-state"]').text()).toBe('No active story recorded');
     expect(w.find('[data-testid="story-objective"]').exists()).toBe(false);
   });
   it('untrusted text is escaped', () => {
     const w = mnt({ overview: ov('**Title:** <img src=x onerror=alert(1)>') });
     expect(w.find('img').exists()).toBe(false);
-    expect(w.get('[data-testid="story-title"]').text()).toContain('<img');
+    expect(w.get('[data-testid="story-title"] .mc-fv').text()).toContain('<img');
     expect(readFileSync(join(__dirname, '../components/ProjectOverview.vue'), 'utf8')).not.toMatch(/v-html|innerHTML/);
   });
   it('operational missions appear in the overview only when active ones exist', () => {

@@ -16,19 +16,18 @@ export const PHASE_W = 270;
 export const PHASE_H = 270;
 /** The phase is a disc with rings; its outermost ring touches this radius (edges end there). */
 export const PHASE_R = PHASE_W / 2;
-export const STORY_W = 230;
-export const STORY_H = 105;
+/** Stories are round "planets": a disc of this diameter. */
+export const STORY_W = 156;
+export const STORY_H = 156;
 export const HUB_R = 85;
 
-const DIAG = Math.hypot(STORY_W, STORY_H); // ~253: any two satellites at least this far apart cannot overlap
-const SPACING = DIAG + 84; // gaps wide enough for an edge to pass between neighbours
-const RING_GAP = DIAG + 104; // free band between rings, so edges can travel around a ring
-const PHASE_CLEAR = PHASE_R + DIAG / 2 + 26;
+const DIAG = STORY_W; // two discs at least this far apart cannot overlap
+const SPACING = DIAG + 96; // gaps wide enough for an edge to pass between neighbours
+const RING_GAP = DIAG + 96; // free band between rings, so edges can travel around a ring
+const PHASE_CLEAR = PHASE_R + DIAG / 2 + 64; // a visible stretch of line between the Sun and its planets
 const HUB_CLEAR = HUB_R + DIAG / 2 + 30;
-const CLUSTER_PAD = 30;
-const CLUSTER_GAP = 40;
-/** Above this many clusters the spiral search is replaced by row packing (keeps layout O(n)). */
-const SPIRAL_LIMIT = 80;
+const CLUSTER_PAD = 46;
+const CLUSTER_GAP = 170; // free space between two nebulae: room for the Roadmap line and its arrow
 
 export interface Pt { x: number; y: number }
 /** Centre-based box. */
@@ -47,6 +46,8 @@ export interface GraphLayout {
   pos: Map<string, Pt>;
   size: Map<string, { w: number; h: number; round?: boolean }>;
   hubs: Hub[];
+  /** The "nebula" around every phase: its stories lie inside this disc. Centre = the phase's automatic position. */
+  nebulae: Map<string, { x: number; y: number; r: number }>;
 }
 
 interface Cluster {
@@ -88,51 +89,78 @@ function makeCluster(centerKey: string | null, hub: Cluster['hub'], sats: string
   return { centerKey, hub, sats, R, local: pts, at: { x: 0, y: 0 } };
 }
 
-function packSpiral(cs: Cluster[]): void {
-  const placed: Cluster[] = [];
-  for (const c of cs) {
-    if (placed.length === 0) {
-      c.at = { x: 0, y: 0 };
-      placed.push(c);
-      continue;
-    }
-    let done = false;
-    for (let d = 0; !done; d += 40) {
-      const steps = Math.max(8, Math.ceil((2 * Math.PI * d) / 60));
-      for (let j = 0; j < steps && !done; j++) {
-        const a = (2 * Math.PI * j) / steps;
-        const p = { x: d * Math.cos(a), y: d * Math.sin(a) };
-        if (placed.every((o) => Math.hypot(p.x - o.at.x, p.y - o.at.y) >= o.R + c.R + CLUSTER_GAP)) {
-          c.at = p;
-          done = true;
-        }
+/**
+ * Galaxy packing: clusters wind outward from the centre along an Archimedean spiral in Roadmap order (P1 in the middle,
+ * the last phase on the outer arm), and each one sits at the first point of the spiral that is clear of every earlier
+ * cluster, so no two clusters can overlap. The unlinked groups follow after the last phase. Deterministic.
+ */
+const SPIRAL_LIMIT = 150;
+function packSpiralArm(cs: Cluster[]): void {
+  const n = cs.length;
+  if (n === 0) return;
+  cs[0]!.at = { x: 0, y: 0 };
+  if (n === 1) return;
+  const avgD = cs.reduce((a, c) => a + 2 * c.R, 0) / n;
+  // Arms are one average cluster apart; the first cluster keeps its own clearance at the centre.
+  const r0 = cs[0]!.R + cs[1]!.R + CLUSTER_GAP;
+  const b = (avgD + CLUSTER_GAP) / (2 * Math.PI);
+  let theta = 0;
+  for (let i = 1; i < n; i++) {
+    const c = cs[i]!;
+    const prev = cs[i - 1]!;
+    for (let guard = 0; guard < 400000; guard++) {
+      theta += 0.01;
+      const r = r0 + b * theta;
+      const p = { x: r * Math.cos(theta), y: r * Math.sin(theta) };
+      // Next to its predecessor along the arm (not just "somewhere free"), and clear of every earlier cluster.
+      if (Math.hypot(p.x - prev.at.x, p.y - prev.at.y) < prev.R + c.R + CLUSTER_GAP) continue;
+      let free = true;
+      for (let j = 0; j < i - 1; j++) {
+        const o = cs[j]!;
+        if (Math.hypot(p.x - o.at.x, p.y - o.at.y) < o.R + c.R + CLUSTER_GAP) { free = false; break; }
       }
+      if (free) { c.at = p; break; }
     }
-    placed.push(c);
   }
 }
 
-function packRows(cs: Cluster[]): void {
-  const total = cs.reduce((a, c) => a + 2 * c.R + CLUSTER_GAP, 0);
-  const rowW = Math.max(1200, Math.sqrt(total) * 220);
+/**
+ * Snake (boustrophedon) packing: clusters follow the Roadmap order P1→P5 / P10←P6 / …, row after row, so the reading
+ * order is the same as in the Strategic View. Column widths and row heights come from the largest cluster in them, so
+ * no two clusters can overlap. The unlinked groups follow after the last phase. Deterministic.
+ */
+function packSnake(cs: Cluster[]): void {
+  const n = cs.length;
+  if (n === 0) return;
+  const cols = Math.max(1, Math.min(n, Math.round(Math.sqrt(n * 1.6))));
+  const rows = Math.ceil(n / cols);
+  const colW = new Array<number>(cols).fill(0);
+  const rowH = new Array<number>(rows).fill(0);
+  const cell = (i: number): { row: number; col: number } => {
+    const row = Math.floor(i / cols);
+    const c = i % cols;
+    return { row, col: row % 2 === 0 ? c : cols - 1 - c };
+  };
+  cs.forEach((c, i) => {
+    const { row, col } = cell(i);
+    colW[col] = Math.max(colW[col]!, 2 * c.R);
+    rowH[row] = Math.max(rowH[row]!, 2 * c.R);
+  });
+  const x0: number[] = [];
   let x = 0;
+  for (let c = 0; c < cols; c++) { x0.push(x); x += colW[c]! + CLUSTER_GAP; }
+  const y0: number[] = [];
   let y = 0;
-  let rowH = 0;
-  for (const c of cs) {
-    if (x > 0 && x + 2 * c.R > rowW) {
-      x = 0;
-      y += rowH + CLUSTER_GAP;
-      rowH = 0;
-    }
-    c.at = { x: x + c.R, y: y + c.R };
-    x += 2 * c.R + CLUSTER_GAP;
-    rowH = Math.max(rowH, 2 * c.R);
-  }
+  for (let r = 0; r < rows; r++) { y0.push(y); y += rowH[r]! + CLUSTER_GAP; }
+  cs.forEach((c, i) => {
+    const { row, col } = cell(i);
+    c.at = { x: x0[col]! + colW[col]! / 2, y: y0[row]! + rowH[row]! / 2 };
+  });
 }
 
 export function layoutGraph(g: GraphProjection, labelFor: (r: UnlinkedReason) => string): GraphLayout {
   const clusters: Cluster[] = [];
-  for (const p of g.phases) clusters.push(makeCluster(p.key, null, p.storyKeys));
+  for (const p of [...g.phases].sort((a, b) => a.index - b.index)) clusters.push(makeCluster(p.key, null, p.storyKeys));
   for (const reason of UNLINKED_ORDER) {
     const members = g.stories.filter((s) => s.unlinkedReason === reason);
     if (members.length > 0) clusters.push(makeCluster(null, { key: `group:${reason}`, text: `${labelFor(reason)} (${members.length})` }, members.map((s) => s.key)));
@@ -141,14 +169,16 @@ export function layoutGraph(g: GraphProjection, labelFor: (r: UnlinkedReason) =>
     clusters.push(makeCluster(null, { key: 'group:current', text: 'Current story — not in the story index' }, g.currentOutside.map((c) => c.key)));
   }
 
-  if (clusters.length <= SPIRAL_LIMIT) packSpiral(clusters);
-  else packRows(clusters);
+  if (clusters.length <= SPIRAL_LIMIT) packSpiralArm(clusters);
+  else packSnake(clusters);
 
   const pos = new Map<string, Pt>();
   const size = new Map<string, { w: number; h: number; round?: boolean }>();
   const hubs: Hub[] = [];
+  const nebulae = new Map<string, { x: number; y: number; r: number }>();
   for (const c of clusters) {
     if (c.centerKey !== null) {
+      nebulae.set(c.centerKey, { x: c.at.x, y: c.at.y, r: c.R });
       pos.set(c.centerKey, { ...c.at });
       size.set(c.centerKey, { w: PHASE_W, h: PHASE_H, round: true });
     } else if (c.hub !== null) {
@@ -156,10 +186,10 @@ export function layoutGraph(g: GraphProjection, labelFor: (r: UnlinkedReason) =>
     }
     c.sats.forEach((k, i) => {
       pos.set(k, { x: c.at.x + c.local[i]!.x, y: c.at.y + c.local[i]!.y });
-      size.set(k, { w: STORY_W, h: STORY_H });
+      size.set(k, { w: STORY_W, h: STORY_H, round: true });
     });
   }
-  return { pos, size, hubs };
+  return { pos, size, hubs, nebulae };
 }
 
 // ---------------------------------------------------------------------------------------------------------
@@ -195,7 +225,7 @@ function clip(box: Box, toward: Pt): Pt {
   // A disc meets the line at its radius; a rectangle at the first side it reaches.
   const t =
     box.round === true
-      ? Math.min(box.w / 2 / Math.hypot(dx, dy), 1)
+      ? box.w / 2 / Math.hypot(dx, dy)
       : Math.min((dx === 0 ? Infinity : box.w / 2 / Math.abs(dx)), (dy === 0 ? Infinity : box.h / 2 / Math.abs(dy)), 1);
   return { x: box.x + dx * t, y: box.y + dy * t };
 }
@@ -230,6 +260,7 @@ export function edgePoint(e: Pick<LaidEdge, 'p0' | 'c' | 'p1' | 'pts'>, t: numbe
 }
 
 function inside(p: Pt, b: Box, pad: number): boolean {
+  if (b.round === true) return Math.hypot(p.x - b.x, p.y - b.y) < b.w / 2 + pad;
   return Math.abs(p.x - b.x) < b.w / 2 + pad && Math.abs(p.y - b.y) < b.h / 2 + pad;
 }
 

@@ -55,8 +55,10 @@ or inspect the lock: use one uid, or `chmod` the file deliberately.
 `mission start|finish|checkpoint` also refuse a symlinked `.monolith` (or any
 symlinked component) and a `state.json` that has other hard links; replace the
 link with a real directory/file first. A crash can leave `state.json.tmp.*`,
-`state.json.lock.creating.*` or `state.json.lock.recovery` files; MONOLITH
-never deletes them automatically (FS-CLEAN-001).
+`state.json.lock.creating.*` or `state.json.lock.recovery` files. Temporary state
+files are never deleted or read as state; a lock, its own staging name and a recovery
+mutex are removed only when their holder is provably dead, or by the operator
+(`monolith state lock`, see [managed execution](./managed-execution.md#when-the-state-keeper-cannot-lock-the-state)).
 
 ## `monolith validate`
 

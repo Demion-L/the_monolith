@@ -1,0 +1,15 @@
+{
+  "schema": 1,
+  "id": "EVD-0129",
+  "storyId": null,
+  "command": "npx vue-tsc --noEmit -p ui/tsconfig.json",
+  "result": "pass",
+  "exitCode": 0,
+  "provenance": "OBSERVED",
+  "source": "monolith evidence run",
+  "recordedAt": "2026-12-17T20:45:00.484Z",
+  "gitHead": "cc6a93bf80cc9e25d96fbf7a71511a501faba911",
+  "dirty": true,
+  "note": null,
+  "durationMs": 11139
+}

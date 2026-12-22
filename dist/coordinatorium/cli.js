@@ -312,4 +312,10 @@ export async function runMissionHandoff(args, targetDir = process.cwd()) {
     const mission = await withWriteGuidance(() => handoffMission(writeTargetFor(targetDir), id, ctx, reason, { expectedSession: parseFlag(args, '--from-session') }));
     console.log(`Mission ${mission.id} is now owned by this worktree (${ctx.worktree}).`);
     console.log(formatMission(mission));
+    // Enrolment cannot choose between several missions of one context: say so now, with the way out (IDEA-025).
+    const others = (await currentMissions(readTargetFor(targetDir), ctx)).filter((m) => m.id !== mission.id && m.owner?.agent === ctx.agent && (m.storyId === undefined || mission.storyId === undefined || m.storyId === mission.storyId));
+    if (others.length > 0) {
+        const ids = others.map((m) => m.id).join(', ');
+        console.log(`WARNING: this context also owns ${ids}. Writes are refused until one mission is left: finish ${ids} with \`monolith mission finish <id> --result completed|cancelled\` (cancel a mission that holds no work).`);
+    }
 }

@@ -119,32 +119,37 @@ describe('UX-003 what is next (deterministic, with a reason)', () => {
   });
 });
 
-describe('UX-003/004 Project Overview hierarchy', () => {
+describe('Project Overview hierarchy (Mission Control redesign)', () => {
   const props = (o: Record<string, unknown>) => ({ overview: { name: 'P', stateRevision: 1, activeMissionCount: 0, finishedMissionCount: 2, story: { kind: 'none', excerpt: null } }, ...o });
 
-  it('without active work: Last completed and What\'s next lead, before the pulse; no empty story card', () => {
+  it('without active work: the card says nothing is in progress and offers the suggestion, labelled as not a plan', () => {
     const w = mount(ProjectOverview, { props: props({ roadmap: road([ph('0', 'COMPLETED'), ph('1', 'PLANNED')]), history: hist([hm('MIS-1', 'completed', '2026-02-01T00:00:00Z')]) }) as never });
     const html = w.html();
-    expect(html.indexOf('ov-last-completed')).toBeGreaterThan(-1);
-    expect(html.indexOf('ov-last-completed')).toBeLessThan(html.indexOf('ov-pulse'));
-    expect(html.indexOf('ov-next')).toBeLessThan(html.indexOf('ov-pulse'));
-    expect(w.find('[data-testid="ov-focus"]').exists()).toBe(false);
+    expect(html.indexOf('ov-pulse')).toBeLessThan(html.indexOf('ov-focus'));
+    expect(html.indexOf('ov-focus')).toBeLessThan(html.indexOf('ov-last-completed'));
+    expect(w.get('[data-testid="ov-focus"]').text()).toContain('Nothing in progress');
+    expect(w.get('[data-testid="live-indicator"]').text()).toContain('No mission in progress');
+    expect(w.get('[data-testid="live-indicator"]').classes()).not.toContain('mc-live-on');
     expect(w.get('[data-testid="last-mission"]').text()).toContain('MIS-1');
     expect(w.get('[data-testid="next-headline"]').text()).toContain('Phase 1');
     expect(w.get('[data-testid="next-reason"]').text()).toContain('COMPLETED');
+    expect(w.get('[data-testid="next-source"]').text()).toContain('not a plan');
   });
 
-  it('with an active mission the working context stays first and continuity follows', () => {
+  it('with an active mission the working context leads and the suggestion is not repeated', () => {
     const w = mount(ProjectOverview, { props: props({ overview: { name: 'P', stateRevision: 1, activeMissionCount: 1, story: { kind: 'active', ids: ['S'], excerpt: null } }, missions: [mission('MIS-9')] }) as never });
     const html = w.html();
     expect(html.indexOf('ov-focus')).toBeLessThan(html.indexOf('ov-last-completed'));
-    expect(w.get('[data-testid="next-kind"]').text()).toBe('ACTIVE MISSION');
+    expect(w.get('[data-testid="ov-focus"]').text()).toContain('In progress now');
+    expect(w.get('[data-testid="live-indicator"]').text()).toContain('1 mission in progress');
+    expect(w.get('[data-testid="live-indicator"]').classes()).toContain('mc-live-on');
+    expect(w.find('[data-testid="next-kind"]').exists()).toBe(false);
   });
 
-  it('action buttons use the existing navigation', async () => {
-    const w = mount(ProjectOverview, { props: props({ roadmap: road([ph('0', 'COMPLETED'), ph('1', 'PLANNED')]) }) as never });
+  it('navigation buttons stay real buttons that emit existing section ids', async () => {
+    const w = mount(ProjectOverview, { props: props({ roadmap: road([ph('0', 'COMPLETED'), ph('1', 'PLANNED')]), history: hist([]) }) as never });
     await w.get('[data-testid="next-go-roadmap"]').trigger('click');
-    await w.get('[data-testid="last-go-history"]').trigger('click');
+    await w.get('[data-testid="go-history"]').trigger('click');
     expect(w.emitted('navigate')!.map((e) => e[0])).toEqual(['roadmap', 'history']);
   });
 

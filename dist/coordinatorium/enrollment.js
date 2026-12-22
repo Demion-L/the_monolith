@@ -86,7 +86,7 @@ function decide(state, ctx) {
     }
     if (mine.length === 1)
         return { kind: 'reuse', mission: mine[0] };
-    return { kind: 'conflict', candidates: mine, reason: 'several active missions belong to this context; name one explicitly' };
+    return { kind: 'conflict', candidates: mine, reason: `several active missions belong to this context (${mine.map((m) => m.id).join(', ')}); finish the ones that should not continue with \`monolith mission finish <id> --result completed|cancelled\` until one is left` };
 }
 function sessionRelation(owner, sessionId) {
     if (sessionId === undefined || owner.sessionId === sessionId)

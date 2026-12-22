@@ -27,15 +27,15 @@ This document does not independently define the active phase.
 ## Current Story
 
 **Story:** BETA-020
-**Title:** MONOLITH v0.2.0-beta.1
+**Title:** Interactive Mission Control & Project Universe (registered 2026-11-16 as "MONOLITH v0.2.0-beta.1")
 **Goal:** Interactive Mission Control & Project Universe
-**Status:** IN PROGRESS
-**Branch:** `feat/beta-020-development`
-**Current milestone:** Phase 3 — Interactive Diagnostics (Phase 2 accepted by the owner, HEAD `0cff302`)
+**Status:** IN PROGRESS — open **umbrella** Story; **not finalized**, not in `story-index.md`
+**Branch:** no single branch. Registered on `feat/beta-020-development` (2026-11-16); since then the work ran as Missions MIS-0004…MIS-0033 in separate worktrees and was merged to `main`.
+**Current milestone:** Beta 6 preparation (`0.2.0-beta.6` is tagged `v0.2.0-beta.6`, **not published**, held by the owner) and Mission Control Execution Graph work (another executor). The "Phase 3 — Interactive Diagnostics" milestone that this file used to name is BETA-020's own internal phase 3 (merged 2026-11-16), not a roadmap phase.
 
-Previous recorded story: **CONTEXT-001A — MONOLITH Context Gateway: `monolith brief`** (COMPLETED 2026-10-22)
+**Reconstruction note (2026-12-20, MEMORY-RECONSTRUCTION-001, Mission MIS-0033):** this file said "Beta 1" and "Phase 2 accepted" — both stale. The title above is kept as registered (identifiers are preserved); the scope has since grown across Beta 1…6 (roadmap Phases 6–11). Whether BETA-020 is closed, split or retitled is an **owner decision**. The roadmap phases and the state of every merged item are in `roadmap-index.md` (reconstructed from git, ADRs, tags, Missions and Evidence; `STATE-DRIFT-001` in `tech-debt.md`).
 
-**Known drift (checked against git on 2026-10-27, `main` at `5010d42`):** this file had not been updated since 2026-10-22, while `main` gained the SEC-001A/B, SEC-002, UI-000…UI-002D work, Durable State (merged by `828ddf4`) and SELF-AWARENESS-001 (merged by `fe6661a`); see `roadmap-index.md`, "Work merged to `main` after CONTEXT-001A". That work never went through the story system, so "no active story recorded" means *nothing is registered*, not that nothing is happening and not that the project is complete. SELF-AWARENESS-001 and -002 (`monolith brief` Freshness / `--reconcile`) are implemented, merged and owner-accepted functionally, but not registered as stories via `finalize-story` (see `roadmap-index.md`). Security findings F-1/F-2 of Durable State were remediated by `02701d4` (merge `e72e5f5`) and confirmed by the independent review DURABLE-SEC-002; its finding O-1 (committed-register roll-forward) is fixed on `fix/durable-sec-003-committed-prune` and awaits review (this file was stale on that point). Durable State is merged but **overall security acceptance is not recorded** (as of 2026-10-27: security review outcome UNKNOWN; criterion 23 OPEN). **Update 2026-10-31:** Criterion 23 is CLOSED by owner decision and the Durable State stabilization series (DURABLE-SEC-003…007I) is merged to `main`; see `docs/architecture/DURABLE-CRITERION-23-CLOSURE-RECORD.md`. This closes Criterion 23 only; it is not a claim of full security acceptance. `monolith brief` reports this kind of drift as `Freshness`, and `monolith brief --reconcile` lists the evidence; see `STATE-DRIFT-001` in `tech-debt.md`.
+Registered, finalized Stories: 5 (`story-index.md`, all in Phase 1). Merged but **not finalized** work is the large majority; a campaign package for 48 Stories is prepared for owner approval (`.monolith/reports/memory-reconstruction-001-campaign.manifest.json`, explained in `memory-reconstruction-001-report.md`) and **has not been applied**. BETA-020 stays open by owner decision; note that `campaign apply` would overwrite this section with "No active story recorded" (report, section 4).
 
 ---
 
@@ -49,24 +49,15 @@ Previous recorded story: **CONTEXT-001A — MONOLITH Context Gateway: `monolith 
 
 ## Current Operational Focus
 
-CONTEXT-001A finalized (as of 2026-10-22; the test counts below are from that finalization, not current) (IMPLEMENTED / VERIFIED within the scope below): `monolith brief [--max-chars N] [--strict]` — a deterministic, read-only, character-budgeted summary of project state (State Keeper status, active missions and latest checkpoints, mandatory protocols, current story, accepted ADRs) with per-section provenance, an explicit `Completeness: COMPLETE|INCOMPLETE` line, explicit truncation markers, exit codes 0/1/2, and sanitization of every project-controlled string. Reads `state.json` once, never writes; State Keeper v2 native, v1 via in-memory migration. New optional config field `contextGateway.adrDirs` (this repository sets `["docs/adr"]`). 374 tests passing (brief 122), typecheck and build clean. `brief` supplements the Boot Sequence; it does not replace it.
+As of 2026-12-20 (`main` at `bcb70f6` + this reconstruction): Public Beta preparation (roadmap Phase 11) and Mission Control Execution Graph work (Phase 6, other executor). In-progress Missions are listed by `monolith mission list`; Missions MIS-0020 (Beta 6 release) and MIS-0031 (closeout) belong to other worktrees and are not this file's to close.
 
-Scope cut, still deferred (not implemented): `monolith context <topic>` (CONTEXT-001B), JSON output, ERG/graph-derived relevance, Strategic Coordinatorium. Mission registration and checkpointing remain not runtime-enforced.
+Older focus text (CONTEXT-001A, 2026-10-22, 374 tests) is history and is kept in the capsule `phases/phase-1/stories/story-context-001a-monolith-brief.md`, not here. It said SEC-001 and the Mission UI were "not started": **that is no longer true** — SEC-001A/B (ADR-009, ADR-012, ADR-014) and Mission Control (ADR-010) are merged; see `roadmap-index.md` Phases 3 and 6.
 
-Open registered items (not started): **SEC-001** — Project Root Trust Boundary (`monolithRoot` is not contained in the project root; `brief` reads and `mission` writes outside it — see tech-debt.md). **TD-009** — `src/brief/` cross-module imports vs Architecture Principle 4. **TD-007b** — CLI usage text lists `status`/`dry-run`.
+Still open (not started, not decisions): CONTEXT-001B (`monolith context <topic>`), SEC-001B.3/TOCTOU (ADR-013 `proposed`), TD-009, TD-007b, STATE-001, MEM-001, DOCINT-001, Review Gate v1 (ADR-026 `proposed`). Open owner decisions on `proposed` ADRs: ADR-013, 015, 016, 017, 025, 026, 027.
 
 ---
 
 ## Phase Closure
 
-**COORDINATORIUM-001:** COMPLETE
-**COORDINATORIUM-002:** COMPLETE
-**Init Safety:** COMPLETE (positional-arg/preflight rejection + `.gitkeep` protection)
-**CONTEXT-001A:** COMPLETE (`monolith brief`)
-**Not recorded:** phases and stories after 2026-10-22 — status UNKNOWN in this file; see `roadmap-index.md`
+Phase status means delivery of the phase Goal (see `roadmap-index.md`, "How to read"): Phases 1 and 8 — COMPLETE (only Phase 1 has finalized Stories); Phases 2–7 and 9–11 — IN PROGRESS (each phase's `Basis` line says why). The active phase is defined only there (`Current Focus`).
 
-Not implemented — do not represent as done: Strategic Coordinatorium, `monolith context <topic>` (CONTEXT-001B), SEC-001.
-
-Next (not started, not a decision): **CONTEXT-001B** — `monolith context <topic>`; see HANDOFF.md.
-
-Other candidate directions (not decisions): SEC-001 (root trust boundary), corpus relationship density improvement, Engineering Gate runtime (ADR-003, no runtime yet), TD-007b. (Terra persistence / `webway:ADR-006` is no longer a MONOLITH candidate direction — it moved to Webway's research program on 2026-10-21.)

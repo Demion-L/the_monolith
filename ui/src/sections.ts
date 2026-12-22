@@ -1,13 +1,13 @@
 // The dashboard sections, in navigation order. Ids match the `id` of each panel's <section>.
 export const SECTIONS = [
-  { id: 'overview', label: 'Project Overview' },
-  { id: 'history', label: 'Development History' },
-  { id: 'roadmap', label: 'Roadmap' },
-  { id: 'graph', label: 'Execution Graph' },
-  { id: 'handover', label: 'Handover' },
-  { id: 'knowledge', label: 'Knowledge Lab' },
-  { id: 'decisions', label: 'Architecture Decisions' },
-  { id: 'diagnostics', label: 'Diagnostics' },
+  { id: 'overview', icon: '◎', label: 'Project Overview' },
+  { id: 'history', icon: '☰', label: 'Development History' },
+  { id: 'roadmap', icon: '⟶', label: 'Roadmap' },
+  { id: 'graph', icon: '⌘', label: 'Execution Graph' },
+  { id: 'handover', icon: '⇄', label: 'Handover' },
+  { id: 'knowledge', icon: '✦', label: 'Knowledge Lab' },
+  { id: 'decisions', icon: '§', label: 'Architecture Decisions' },
+  { id: 'diagnostics', icon: '✓', label: 'Diagnostics' },
 ] as const;
 
 export type SectionId = (typeof SECTIONS)[number]['id'];

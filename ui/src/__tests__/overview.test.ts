@@ -37,15 +37,15 @@ describe('Project Overview — structured story state', () => {
   it('active story: shows identity', () => {
     const w = overview(model());
     expect(w.get('[data-testid="story-ids"]').text()).toBe('S-1');
-    expect(state(w)).toContain('Active');
-    expect(w.get('[data-testid="ov-focus"] dd').attributes('data-story-kind')).toBe('active');
+    expect(state(w)).toContain('active');
+    expect(w.get('[data-testid="story-state"]').attributes('data-story-kind')).toBe('active');
   });
 
   it('none: "no active story" is not UNKNOWN and not "completed"', () => {
     const w = overview(model({ currentStory: { excerpt: 'No active story recorded.', lineRange: '1-1' }, storyClaim: { kind: 'none' } }));
     expect(state(w)).toBe('No active story recorded');
     expect(w.get('[data-testid="ov-focus"]').text()).not.toMatch(/UNKNOWN|complete/i);
-    expect(w.get('[data-testid="ov-focus"] dd').attributes('data-story-kind')).toBe('none');
+    expect(w.get('[data-testid="story-state"]').attributes('data-story-kind')).toBe('none');
   });
 
   it('unknown claim: UNKNOWN, excerpt kept as text', () => {
@@ -57,7 +57,7 @@ describe('Project Overview — structured story state', () => {
   it('readable source without a Current Story section: UNKNOWN, distinct from none', () => {
     const w = overview(model({ currentStory: null, storyClaim: null }));
     expect(state(w)).toContain('no usable');
-    expect(w.get('[data-testid="ov-focus"] dd').attributes('data-story-kind')).toBe('no_section');
+    expect(w.get('[data-testid="story-state"]').attributes('data-story-kind')).toBe('no_section');
   });
 
   it.each([
@@ -108,7 +108,7 @@ describe('Project Overview — structured story state', () => {
     const old = model({}, rep('activeStory'), ['storyClaim', 'activeMissionCount', 'finishedMissionCount']);
     expect(isDashboardReadModel(old)).toBe(true);
     const w = overview(old);
-    expect(w.get('[data-testid="ov-focus"] dd').attributes('data-story-kind')).toBe('unknown');
+    expect(w.get('[data-testid="story-state"]').attributes('data-story-kind')).toBe('unknown');
     expect(w.get('[data-testid="mission-active"]').text()).toBe('UNKNOWN');
   });
 

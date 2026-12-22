@@ -384,30 +384,42 @@ button:disabled { opacity: 0.5; cursor: default; }
 .xg-viewport.xg-panning, .xg-viewport.xg-dragging { cursor: grabbing; }
 .xg-viewport:focus-visible { outline: 2px solid #5ee6ff; outline-offset: 2px; }
 .xg-bg { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 0; }
-.xg-hex-line { fill: none; stroke: #8cc8ff; stroke-width: 1; opacity: 0.03; stroke-linecap: round; }
+.xg-hex-line { fill: none; stroke: #8cc8ff; stroke-width: 1; opacity: 0.1; stroke-linecap: round; }
 .xg-world { position: absolute; left: 0; top: 0; width: 0; height: 0; transform-origin: 0 0; z-index: 1; }
 
 /* Edges: a dim gradient line (fading towards the story) with a small bright "data packet" running along it. */
 .xg-edges { position: absolute; left: 0; top: 0; overflow: visible; pointer-events: none; z-index: 0; }
-.xg-edge { fill: none; stroke: rgba(94, 230, 255, 0.18); stroke-width: 1.1; stroke-linejoin: round; stroke-linecap: round; }
+.xg-edge { fill: none; stroke: rgba(94, 230, 255, 0.14); stroke-width: 0.8; opacity: 0.26; transition: opacity 0.45s ease-out, stroke-width 0.45s ease-out; stroke-linejoin: round; stroke-linecap: round; }
 .xg-seq { position: absolute; left: 0; top: 0; overflow: visible; pointer-events: none; z-index: 0; }
-.xg-seq-edge { vector-effect: non-scaling-stroke; fill: none; stroke: rgba(94, 230, 255, 0.42); stroke-width: 1.3; stroke-linecap: round; stroke-linejoin: round; filter: drop-shadow(0 0 3px rgba(94, 230, 255, 0.35)); }
-.xg-arrow { fill: rgba(94, 230, 255, 0.6); }
+.xg-seq-edge { vector-effect: non-scaling-stroke; fill: none; stroke: #7df2ff; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; filter: drop-shadow(0 0 2px rgba(125, 242, 255, 0.55)); }
+.xg-arrow { fill: #9ff6ff; }
 .xg-legend { list-style: none; display: flex; flex-wrap: wrap; gap: 6px 22px; margin: 4px 0 10px; padding: 0; font-size: 12px; }
 .xg-legend li { display: inline-flex; align-items: center; gap: 8px; }
-.xg-legend-member { stroke: rgba(94, 230, 255, 0.6); stroke-width: 1.4; }
-.xg-edge-hot { stroke: #5ee6ff; stroke-width: 1.8; }
-.xg-edge-dim { opacity: 0.55; }
+.xg-legend-member { stroke: rgba(94, 230, 255, 0.4); stroke-width: 1; }
+.xg-edge-hot { stroke-width: 1.8; opacity: 1; }
+.xg-edge-dim { opacity: 0.26; }
 .xg-edge-blocked { stroke-dasharray: 5 4; }
+.xg-edge-flow { transition: opacity 0.45s ease-out; }
+.xg-edge-flow-quiet { opacity: 0; }
 .xg-edge-flow { fill: none; stroke: #5ee6ff; stroke-width: 1.6; stroke-linecap: round; stroke-dasharray: 4 120; animation: xg-flow 3s linear infinite; animation-delay: calc(var(--e, 0) * -0.37s); }
 @keyframes xg-flow { to { stroke-dashoffset: -124; } }
 .xg-edge-dots { position: absolute; left: 0; top: 0; overflow: visible; pointer-events: none; z-index: 2; }
 .xg-edge-dot { fill: #5ee6ff; filter: drop-shadow(0 0 4px #5ee6ff); }
-.xg-edge-dot-dim { opacity: 0.55; }
+.xg-edge-dots .xg-edge-dot { transition: opacity 0.45s ease-out; }
+.xg-edge-dots { opacity: 0.9; }
+.xg-edge-dot-dim { opacity: 0.12; }
 .xg-hub {
   position: absolute; z-index: 0; display: flex; align-items: center; justify-content: center; text-align: center;
   border: 1px dashed rgba(94, 230, 255, 0.2); border-radius: 50%; color: #8aa0b4; font-size: var(--fs-meta); padding: 10px; pointer-events: none;
 }
+
+/* Nebula: the cloud around a phase. Its stories (planets) lie inside; the Roadmap line joins one cloud's edge to the next. */
+.xg-nebula { position: absolute; z-index: 0; border-radius: 50%; pointer-events: none; --n: 94, 230, 255;
+  background: radial-gradient(circle at 50% 50%, rgba(var(--n), 0.13) 0%, rgba(var(--n), 0.07) 55%, rgba(var(--n), 0.025) 82%, rgba(var(--n), 0) 100%);
+  border: 1px solid rgba(var(--n), 0.3); box-shadow: inset 0 0 60px rgba(var(--n), 0.07), 0 0 40px rgba(var(--n), 0.06); }
+.xg-nebula-done { --n: 74, 222, 128; }
+.xg-nebula-idle { --n: 140, 160, 190; border-style: dashed; }
+.xg-nebula-current { border-width: 2px; border-color: rgba(var(--n), 0.65); box-shadow: inset 0 0 90px rgba(var(--n), 0.12), 0 0 70px rgba(var(--n), 0.18); }
 
 /* Tiles: dark glass, a faint cyan frame, HUD corners. Monospace. Glow only on accents (current, hover, selection). */
 .xg-node {
@@ -430,6 +442,20 @@ button:disabled { opacity: 0.5; cursor: default; }
 .xg-bar { position: absolute; top: 0; left: 0; right: 0; height: 2px; pointer-events: none; background: linear-gradient(90deg, transparent, var(--c), transparent); }
 .xg-node:focus-visible { outline: 2px solid #5ee6ff; outline-offset: 3px; }
 .xg-unlinked { border-style: dashed; }
+/* Stories are round planets: a disc with a short label; the full text is in the tooltip and the details panel. */
+.xg-story { border-radius: 50%; align-items: center; justify-content: center; text-align: center; padding: 14px 16px; gap: 3px;
+  background: radial-gradient(circle at 35% 30%, rgba(60, 120, 150, 0.6), rgba(12, 28, 38, 0.85) 70%); }
+:root .xg-viewport .xg-story { background: radial-gradient(circle at 35% 30%, rgba(60, 120, 150, 0.6), rgba(12, 28, 38, 0.85) 70%); }
+.xg-story::before, .xg-story::after, .xg-story .xg-bar { display: none; }
+.xg-story .xg-kind { justify-content: center; font-size: 9px; letter-spacing: 0.16em; }
+.xg-story .xg-title { font-size: 12px; line-height: 1.25; -webkit-line-clamp: 3; line-clamp: 3; text-align: center; }
+.xg-story .xg-meta { justify-content: center; }
+.xg-story .xg-status { font-size: 9px; letter-spacing: 0.1em; }
+/* Hover or keyboard focus: the planet swells above its neighbours and shows its whole title. */
+/* :root .xg-viewport beats the skin's `button { transition }` rule, which would otherwise drop the transform transition. */
+:root .xg-viewport .xg-story { transition: transform 0.55s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.45s ease-out, border-color 0.35s ease-out; will-change: transform; }
+.xg-story:hover:not(.xg-moving), .xg-story:focus-visible { transform: scale(1.75); z-index: 6; }
+.xg-story:hover:not(.xg-moving) .xg-title, .xg-story:focus-visible .xg-title { -webkit-line-clamp: 7; line-clamp: 7; }
 .xg-dim { opacity: 0.78; }
 .xg-moving { cursor: grabbing; z-index: 3; }
 .xg-related { border-color: color-mix(in srgb, var(--c) 45%, transparent); }
@@ -486,6 +512,7 @@ button:disabled { opacity: 0.5; cursor: default; }
 @keyframes xg-pulse-aura { 0%, 100% { fill-opacity: 0.12; } 50% { fill-opacity: 0.3; } }
 @media (prefers-reduced-motion: reduce) {
   .xg-aura-glow, .xg-current .xg-ring, .xg-edge-flow, .xg-node { animation: none; }
+  :root .xg-viewport .xg-story, .xg-edge, .xg-edge-flow, .xg-edge-dot { transition: none; }
 }
 
 .xg-details { border: 1px solid var(--border); border-radius: 8px; background: var(--surface); padding: 12px 14px; min-width: 0; overflow-wrap: anywhere; }
@@ -499,6 +526,16 @@ button:disabled { opacity: 0.5; cursor: default; }
   .xg-layout { grid-template-columns: minmax(0, 1fr); }
   .xg-viewport { height: 60vh; }
 }
+
+/* Fullscreen: the graph panel fills the screen (native Fullscreen API, or a fixed overlay where it is unavailable). */
+.panel.xg-fs { position: fixed; inset: 0; z-index: 1000; margin: 0; max-width: none; width: auto; border-radius: 0; padding: 12px 16px; overflow: hidden; display: flex; flex-direction: column; background: var(--bg, #05080d); box-sizing: border-box; }
+.xg-fs .xg-intro, .xg-fs .xg-notices, .xg-fs .xg-hint, .xg-fs .xg-summary { display: none; }
+.xg-fs > h2 { margin: 0 0 6px; font-size: 14px; }
+.xg-fs .xg-layout { flex: 1 1 auto; min-height: 0; grid-template-rows: minmax(0, 1fr); align-items: stretch; }
+.xg-fs .xg-viewport { height: 100%; min-height: 0; }
+.xg-fs .xg-details { max-height: 100%; overflow: auto; }
+.xg-fs .xg-legend { margin: 0 0 8px; }
+
 
 /* Development History (UX-005). Tokens only; the glass finish lives in the Cosmic Glass skin. */
 .hist-toolbar { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 16px 24px; margin: 8px 0 20px; padding: 14px 16px; border: 1px solid var(--border); border-radius: 10px; background: color-mix(in srgb, var(--surface-2) 70%, transparent); }

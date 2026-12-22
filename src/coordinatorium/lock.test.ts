@@ -556,41 +556,36 @@ describe('TOCTOU regression — serialized recovery', () => {
     15_000,
   );
 
-  it(
-    'a recovery mutex orphaned by a process that crashed while holding it never corrupts state and never hangs — it just blocks automatic recovery (safety over availability)',
-    async () => {
-      const dir = makeTempDir();
-      const lockPath = join(dir, 'state.json.lock');
-      const mutexPath = `${lockPath}.recovery`;
+  it('a recovery mutex left by a provably dead process is reclaimed and the lock recovered', async () => {
+    const dir = makeTempDir();
+    const lockPath = join(dir, 'state.json.lock');
+    const mutexPath = `${lockPath}.recovery`;
+    const deadOwnerPid = spawnSync(process.execPath, ['-e', '']).pid as number;
+    writeFileSync(lockPath, formatLockRecord({ pid: deadOwnerPid, nonce: 'deadbeefdeadbeef', ...captureIdentity() }), 'utf8');
+    const orphanedRecovererPid = spawnSync(process.execPath, ['-e', '']).pid as number;
+    writeFileSync(mutexPath, formatLockRecord({ pid: orphanedRecovererPid, nonce: 'cafecafecafecafe', ...captureIdentity() }), 'utf8');
 
-      // A dead primary owner...
-      const deadOwnerPid = spawnSync(process.execPath, ['-e', '']).pid as number;
-      writeFileSync(lockPath, formatLockRecord({ pid: deadOwnerPid, nonce: 'deadbeefdeadbeef', ...captureIdentity() }), 'utf8');
+    const release = await acquireLock(lockPath, { timeoutMs: 2000, retryDelayMs: 20 });
+    release();
+    expect(readdirSync(dir)).toEqual([]);
+  }, 5_000);
 
-      // ...and a recovery mutex abandoned by a DIFFERENT process that
-      // crashed mid-recovery for it. Per the explicit design decision
-      // (ADR-008 / Section 5), this is never auto-recovered by liveness —
-      // it stays held until a human removes it.
-      const orphanedRecovererPid = spawnSync(process.execPath, ['-e', '']).pid as number;
-      writeFileSync(mutexPath, formatLockRecord({ pid: orphanedRecovererPid, nonce: 'cafecafecafecafe', ...captureIdentity() }), 'utf8');
+  it('a recovery mutex whose holder cannot be proven dead is never taken', async () => {
+    const dir = makeTempDir();
+    const lockPath = join(dir, 'state.json.lock');
+    const mutexPath = `${lockPath}.recovery`;
+    const deadOwnerPid = spawnSync(process.execPath, ['-e', '']).pid as number;
+    writeFileSync(lockPath, formatLockRecord({ pid: deadOwnerPid, nonce: 'deadbeefdeadbeef', ...captureIdentity() }), 'utf8');
+    // This test process is alive: it stands for a recoverer that is still at work.
+    writeFileSync(mutexPath, formatLockRecord({ pid: process.ppid, nonce: 'cafecafecafecafe', ...captureIdentity(), start: null }), 'utf8');
+    const before = readFileSync(lockPath, 'utf8');
+    const mutexBefore = readFileSync(mutexPath, 'utf8');
 
-      const before = readFileSync(lockPath, 'utf8');
-      const mutexBefore = readFileSync(mutexPath, 'utf8');
+    await expect(acquireLock(lockPath, { timeoutMs: 300, retryDelayMs: 20 })).rejects.toBeInstanceOf(LockTimeoutError);
 
-      // Automatic recovery is unavailable: every attempt sees the dead
-      // primary owner, tries for the recovery mutex, finds it taken (and
-      // never even asks whether ITS holder is alive), and must give up
-      // cleanly within its own timeout — not hang, not force its way in.
-      await expect(acquireLock(lockPath, { timeoutMs: 300, retryDelayMs: 20 })).rejects.toBeInstanceOf(
-        LockTimeoutError,
-      );
-
-      // Neither file was touched: no corruption, no silent reset.
-      expect(readFileSync(lockPath, 'utf8')).toBe(before);
-      expect(readFileSync(mutexPath, 'utf8')).toBe(mutexBefore);
-    },
-    5_000,
-  );
+    expect(readFileSync(lockPath, 'utf8')).toBe(before);
+    expect(readFileSync(mutexPath, 'utf8')).toBe(mutexBefore);
+  }, 5_000);
 });
 
 // ---------------------------------------------------------------------------

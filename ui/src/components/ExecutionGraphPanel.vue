@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, nextTick, onMounted, ref, shallowRef, watch } from 'vue';
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue';
 import { PHASE_R, boundsOf, layoutGraph, routeEdges } from '../graph/layout';
 import type { Box, Pt } from '../graph/layout';
 import {
@@ -55,9 +55,25 @@ const sequenceEdges = computed(() => {
   }
   return out;
 });
-const seqEdges = computed(() => routeEdges(sequenceEdges.value, rects.value));
+/** The nebula of every phase follows the phase node; the Roadmap line runs from one nebula's edge to the next. */
+const nebulae = computed(() => {
+  const out: { key: string; x: number; y: number; r: number; tone: string; current: boolean }[] = [];
+  for (const p of graph.value.phases) {
+    const n = auto.value.nebulae.get(p.key);
+    const at = rects.value.get(p.key);
+    if (n === undefined || at === undefined) continue;
+    out.push({ key: p.key, x: at.x, y: at.y, r: n.r, tone: p.current ? 'current' : lifecycleTone(p.status.value) === 'ok' ? 'done' : 'idle', current: p.current });
+  }
+  return out;
+});
+const nebulaBoxes = computed(() => {
+  const m = new Map<string, Box>();
+  for (const n of nebulae.value) m.set(n.key, { x: n.x, y: n.y, w: 2 * n.r, h: 2 * n.r, round: true });
+  return m;
+});
+const seqEdges = computed(() => routeEdges(sequenceEdges.value, nebulaBoxes.value));
 /** Arrowhead size in canvas units: counter-scaled by the zoom so it stays visible when the whole graph is fitted. */
-const arrowPx = computed(() => Math.min(40, Math.max(7, 9 / k.value)));
+const arrowPx = computed(() => Math.min(44, Math.max(14, 14 / k.value)));
 
 const linkedCount = computed(() => graph.value.edges.length);
 const unlinkedCount = computed(() => graph.value.stories.length - linkedCount.value);
@@ -87,6 +103,16 @@ function clear(): void {
 }
 
 /** Nodes and edges that belong to the selection (for highlighting). */
+/** The node under the pointer: its links light up too (view state only). */
+const hoverKey = ref<string | null>(null);
+const hoverEdges = computed(() => {
+  const set = new Set<string>();
+  const h = hoverKey.value;
+  if (h !== null) for (const e of graph.value.edges) if (e.from === h || e.to === h) set.add(e.key);
+  return set;
+});
+/** Story → Phase lines stay quiet until a node is selected or hovered; the Roadmap spine carries the overview. */
+const isHot = (key: string): boolean => related.value.edgeKeys.has(key) || hoverEdges.value.has(key);
 const related = computed(() => {
   const keys = new Set<string>();
   const edgeKeys = new Set<string>();
@@ -104,7 +130,7 @@ const related = computed(() => {
 });
 
 // ---- Camera: pan (tx, ty) and zoom (k) of the canvas only; the page and the details panel never scale ----
-const MIN_K = 0.15;
+const MIN_K = 0.1;
 const MAX_K = 2.5;
 const DRAG_THRESHOLD = 4; // screen px: below it a press is a click, not a drag
 const tx = ref(0);
@@ -113,14 +139,14 @@ const k = ref(1);
 const viewport = ref<HTMLElement | null>(null);
 const panning = ref(false);
 const dragging = ref<string | null>(null);
-
 function clampK(v: number): number {
   return Math.min(MAX_K, Math.max(MIN_K, v));
 }
 /** Zoom by `factor` keeping the world point under (cx, cy) (viewport pixels) fixed. */
 function zoomAt(cx: number, cy: number, factor: number): void {
-  const nk = clampK(k.value * factor);
-  const f = nk / k.value;
+  const was = k.value;
+  const nk = clampK(was * factor);
+  const f = nk / was;
   tx.value = cx - (cx - tx.value) * f;
   ty.value = cy - (cy - ty.value) * f;
   k.value = nk;
@@ -141,9 +167,10 @@ function resetZoom(): void {
   const c = center();
   zoomAt(c.x, c.y, 1 / k.value);
 }
+/** Fit to view: the whole graph, centred, never enlarged beyond 100 %. */
 function fit(): void {
   const el = viewport.value;
-  const b = boundsOf(rects.value.values());
+  const b = boundsOf([...rects.value.values(), ...nebulaBoxes.value.values()]);
   // No layout (not rendered yet) or nothing to show: keep the camera instead of guessing.
   if (el === null || b === null || el.clientWidth <= 0 || el.clientHeight <= 0) return;
   const pad = 40;
@@ -161,7 +188,7 @@ function fit(): void {
  */
 function home(): void {
   const el = viewport.value;
-  const b = boundsOf(rects.value.values());
+  const b = boundsOf([...rects.value.values(), ...nebulaBoxes.value.values()]);
   if (el === null || b === null || el.clientWidth <= 0 || el.clientHeight <= 0) return;
   const pad = 40;
   const fits = b.maxX - b.minX + 2 * pad <= el.clientWidth && b.maxY - b.minY + 2 * pad <= el.clientHeight;
@@ -180,10 +207,78 @@ function resetLayout(): void {
   overrides.value = new Map();
   home();
 }
-onMounted(home);
+/** The viewport changed size (window, fullscreen): keep the middle of the view where it was. Zoom and node positions are never touched. */
+let lastW = 0;
+let lastH = 0;
+function onResize(): void {
+  const el = viewport.value;
+  if (el === null || el.clientWidth <= 0 || el.clientHeight <= 0) return;
+  if (lastW > 0 && lastH > 0) {
+    tx.value += (el.clientWidth - lastW) / 2;
+    ty.value += (el.clientHeight - lastH) / 2;
+  }
+  lastW = el.clientWidth;
+  lastH = el.clientHeight;
+}
+let resizeObserver: ResizeObserver | null = null;
+onMounted(() => {
+  home();
+  document.addEventListener('fullscreenchange', onFullscreenChange);
+  window.addEventListener('keydown', onWindowKeydown);
+});
+onBeforeUnmount(() => {
+  resizeObserver?.disconnect();
+  document.removeEventListener('fullscreenchange', onFullscreenChange);
+  window.removeEventListener('keydown', onWindowKeydown);
+  if (nativeFullscreen && document.fullscreenElement === panel.value) void document.exitFullscreen().catch(() => undefined);
+});
 watch(viewport, (el, was) => {
+  resizeObserver?.disconnect();
+  resizeObserver = null;
+  if (el !== null && typeof ResizeObserver !== 'undefined') {
+    resizeObserver = new ResizeObserver(onResize);
+    resizeObserver.observe(el);
+  }
   if (el !== null && was === null) void nextTick(home);
 });
+
+// ---- Fullscreen: the whole graph panel fills the screen (native Fullscreen API; a fixed overlay where it is unavailable) ----
+const panel = ref<HTMLElement | null>(null);
+const fullscreen = ref(false);
+let nativeFullscreen = false;
+async function enterFullscreen(): Promise<void> {
+  fullscreen.value = true;
+  const el = panel.value;
+  if (el !== null && typeof el.requestFullscreen === 'function') {
+    try {
+      await el.requestFullscreen();
+      nativeFullscreen = true;
+      // Left again while the browser was still deciding: do not stay in native fullscreen with the overlay gone.
+      if (!fullscreen.value) await exitFullscreen();
+    } catch {
+      nativeFullscreen = false; // refused: the overlay still fills the window
+    }
+  }
+}
+async function exitFullscreen(): Promise<void> {
+  fullscreen.value = false;
+  if (nativeFullscreen && document.fullscreenElement === panel.value) await document.exitFullscreen().catch(() => undefined);
+  nativeFullscreen = false;
+}
+function toggleFullscreen(): void {
+  void (fullscreen.value ? exitFullscreen() : enterFullscreen());
+}
+function onFullscreenChange(): void {
+  // Left through the browser (Escape, F11): follow it.
+  if (nativeFullscreen && document.fullscreenElement !== panel.value) {
+      nativeFullscreen = false;
+    fullscreen.value = false;
+  }
+}
+/** Escape also leaves the overlay form. (A selection is cleared first: the viewport handler stops that Escape.) */
+function onWindowKeydown(e: KeyboardEvent): void {
+  if (e.key === 'Escape' && fullscreen.value && !nativeFullscreen) void exitFullscreen();
+}
 
 /** Ctrl + wheel zooms the canvas towards the cursor and cancels the browser's own page zoom. A plain wheel scrolls the page. */
 function onWheel(e: WheelEvent): void {
@@ -390,7 +485,7 @@ function roadmapStateNote(): string | null {
 </script>
 
 <template>
-  <section id="graph" class="panel" aria-labelledby="graph-h">
+  <section id="graph" ref="panel" class="panel" :class="{ 'xg-fs': fullscreen }" aria-labelledby="graph-h" :data-fullscreen="fullscreen ? 'true' : 'false'">
     <h2 id="graph-h">Project Execution Graph</h2>
 
     <p class="muted xg-intro">
@@ -424,12 +519,13 @@ function roadmapStateNote(): string | null {
         <button type="button" class="btn" data-testid="graph-fit" @click="fit">Fit to view</button>
         <button type="button" class="btn" data-testid="graph-reset" :disabled="Math.abs(k - 1) < 1e-6" @click="resetZoom">100%</button>
         <button type="button" class="btn" data-testid="graph-reset-layout" @click="resetLayout">Reset layout</button>
+        <button type="button" class="btn" data-testid="graph-fullscreen" :aria-pressed="fullscreen" @click="toggleFullscreen">{{ fullscreen ? 'Exit fullscreen' : 'Fullscreen' }}</button>
         <button v-if="selectedKey !== null" type="button" class="btn btn-primary" data-testid="graph-clear" @click="clear">Clear selection</button>
       </div>
       <p class="muted xg-hint">Drag a node to move it · drag the background to pan · Ctrl + mouse wheel to zoom the graph. Moving nodes changes only this view.</p>
       <ul class="xg-legend" aria-label="Legend" data-testid="graph-legend">
         <li v-if="sequenceEdges.length > 0" data-testid="legend-seq">
-          <svg width="34" height="10" aria-hidden="true"><line x1="1" y1="5" x2="26" y2="5" class="xg-seq-edge" /><path d="M 24 1.5 L 32 5 L 24 8.5 Z" class="xg-arrow" /></svg>
+          <svg width="38" height="12" aria-hidden="true"><line x1="1" y1="6" x2="28" y2="6" class="xg-seq-edge" /><path d="M 26 1.5 L 36 6 L 26 10.5 Z" class="xg-arrow" /></svg>
           Phase → Phase: Roadmap sequence <span class="muted">(document order; not a dependency or a verified order)</span>
         </li>
         <li data-testid="legend-member">
@@ -466,6 +562,16 @@ function roadmapStateNote(): string | null {
           </svg>
 
           <div class="xg-world" :style="worldStyle" :data-k="k" :data-tx="tx" :data-ty="ty" data-testid="graph-canvas">
+            <div
+              v-for="n in nebulae"
+              :key="`neb-${n.key}`"
+              class="xg-nebula"
+              :class="[`xg-nebula-${n.tone}`, { 'xg-dim': selectedKey !== null && !related.keys.has(n.key) }]"
+              :style="{ left: `${n.x - n.r}px`, top: `${n.y - n.r}px`, width: `${2 * n.r}px`, height: `${2 * n.r}px` }"
+              :data-phase="n.key"
+              aria-hidden="true"
+              data-testid="graph-nebula"
+            ></div>
             <svg class="xg-seq" width="1" height="1" aria-hidden="true" data-testid="graph-seq-layer">
               <defs>
                 <marker id="xg-arrow" viewBox="0 0 10 10" refX="9" refY="5" :markerWidth="arrowPx" :markerHeight="arrowPx" orient="auto-start-reverse" markerUnits="userSpaceOnUse">
@@ -477,16 +583,16 @@ function roadmapStateNote(): string | null {
             <svg class="xg-edges" width="1" height="1" aria-hidden="true">
               <defs>
                 <linearGradient v-for="(e, i) in edges" :id="`xg-g-${i}`" :key="`g-${e.key}`" gradientUnits="userSpaceOnUse" :x1="e.p0.x" :y1="e.p0.y" :x2="e.p1.x" :y2="e.p1.y">
-                  <stop offset="0" stop-color="#5ee6ff" stop-opacity="0.6" />
-                  <stop offset="1" stop-color="#5ee6ff" stop-opacity="0.22" />
+                  <stop offset="0" stop-color="#5ee6ff" stop-opacity="0.95" />
+                  <stop offset="1" stop-color="#5ee6ff" stop-opacity="0.6" />
                 </linearGradient>
               </defs>
               <template v-for="(e, i) in edges" :key="e.key">
                 <path
                   :d="e.d"
                   class="xg-edge"
-                  :class="{ 'xg-edge-hot': related.edgeKeys.has(e.key), 'xg-edge-dim': selectedKey !== null && !related.edgeKeys.has(e.key), 'xg-edge-blocked': e.blocked }"
-                  :style="related.edgeKeys.has(e.key) ? undefined : { stroke: `url(#xg-g-${i})` }"
+                  :class="{ 'xg-edge-hot': isHot(e.key), 'xg-edge-dim': selectedKey !== null && !related.edgeKeys.has(e.key), 'xg-edge-blocked': e.blocked }"
+                  :style="{ stroke: `url(#xg-g-${i})` }"
                   :data-from="e.from"
                   :data-to="e.to"
                   data-testid="graph-edge"
@@ -495,6 +601,7 @@ function roadmapStateNote(): string | null {
                   v-if="showFlow && !(selectedKey !== null && !related.edgeKeys.has(e.key))"
                   :d="e.d"
                   class="xg-edge-flow"
+                  :class="{ 'xg-edge-flow-quiet': !isHot(e.key) }"
                   :style="{ '--e': String(i) }"
                   data-testid="graph-edge-flow"
                 />
@@ -503,8 +610,8 @@ function roadmapStateNote(): string | null {
             <!-- Where a line meets a node's border: a small glowing dot, above the tiles. -->
             <svg class="xg-edge-dots" width="1" height="1" aria-hidden="true">
               <template v-for="e in edges" :key="`d-${e.key}`">
-                <circle class="xg-edge-dot" :class="{ 'xg-edge-dot-dim': selectedKey !== null && !related.edgeKeys.has(e.key) }" :cx="e.p0.x" :cy="e.p0.y" r="3" data-testid="graph-edge-dot" />
-                <circle class="xg-edge-dot" :class="{ 'xg-edge-dot-dim': selectedKey !== null && !related.edgeKeys.has(e.key) }" :cx="e.p1.x" :cy="e.p1.y" r="3" data-testid="graph-edge-dot" />
+                <circle class="xg-edge-dot" :class="{ 'xg-edge-dot-dim': !isHot(e.key) }" :cx="e.p0.x" :cy="e.p0.y" r="3" data-testid="graph-edge-dot" />
+                <circle class="xg-edge-dot" :class="{ 'xg-edge-dot-dim': !isHot(e.key) }" :cx="e.p1.x" :cy="e.p1.y" r="3" data-testid="graph-edge-dot" />
               </template>
             </svg>
 
@@ -538,6 +645,8 @@ function roadmapStateNote(): string | null {
                 @pointerup="onNodeUp($event, p.key)"
                 @pointercancel="onNodeUp($event, p.key)"
                 @click="onNodeClick(p.key)"
+                @pointerenter="hoverKey = p.key"
+                @pointerleave="hoverKey = null"
               >
                 <!-- A transparent disc and three thin rings. Only the current phase's rings turn (slowly, in opposite directions). -->
                 <svg class="xg-rings" :viewBox="`0 0 ${2 * PHASE_R} ${2 * PHASE_R}`" aria-hidden="true" data-testid="graph-rings">
@@ -577,6 +686,8 @@ function roadmapStateNote(): string | null {
               @pointerup="onNodeUp($event, s.key)"
               @pointercancel="onNodeUp($event, s.key)"
               @click="onNodeClick(s.key)"
+              @pointerenter="hoverKey = s.key"
+              @pointerleave="hoverKey = null"
             >
               <span class="xg-bar" aria-hidden="true"></span>
               <span class="xg-kind">STORY<span v-if="s.current" class="tag" data-testid="graph-current-story">CURRENT</span></span>

@@ -1,0 +1,15 @@
+{
+  "schema": 1,
+  "id": "EVD-0220",
+  "storyId": null,
+  "command": "docs/release/acceptance/managed-execution/reboot-bwrap.sh",
+  "result": "pass",
+  "exitCode": 0,
+  "provenance": "OBSERVED",
+  "source": "monolith evidence run",
+  "recordedAt": "2026-12-22T12:26:26.548Z",
+  "gitHead": "3d0d6012a01cc7b78cb3039c67ab8efde9f644bb",
+  "dirty": false,
+  "note": null,
+  "durationMs": 14716
+}

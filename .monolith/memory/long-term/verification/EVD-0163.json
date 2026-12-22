@@ -1,0 +1,15 @@
+{
+  "schema": 1,
+  "id": "EVD-0163",
+  "storyId": null,
+  "command": "node scripts/check-build-integrity.mjs",
+  "result": "pass",
+  "exitCode": 0,
+  "provenance": "OBSERVED",
+  "source": "monolith evidence run",
+  "recordedAt": "2026-12-20T21:08:57.848Z",
+  "gitHead": "f72701ad07f96964d9d4dea369196b6b807d800d",
+  "dirty": false,
+  "note": null,
+  "durationMs": 131
+}

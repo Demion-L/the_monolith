@@ -13,29 +13,27 @@ describe('parseRoadmapPhases — real documents', () => {
   it('MONOLITH roadmap: ordered phases, explicit statuses, goal, details', () => {
     const r = parseRoadmapPhases(real);
     expect(r.state).toBe('ok');
-    expect(r.phases.map((p) => p.id)).toEqual(['1', '2+']);
+    expect(r.phases.map((p) => p.id)).toEqual(['1', '2', '3', '4', '5', '6', '7', '8', '9', '10', '11']);
     expect(r.phases[0].title).toBe('Cognitive Core & First Evidence');
-    expect(r.phases[0].status).toEqual({ value: 'IN PROGRESS', recognized: true, provenance: 'REPORTED' });
+    expect(r.phases[0].status).toEqual({ value: 'COMPLETE', recognized: true, provenance: 'REPORTED' });
     expect(r.phases[0].goal).toMatch(/^Establish the core cognitive architecture/);
     expect(r.phases[0].details).toContain('| 1.1 | Cognitive Core Foundation');
-    expect(r.phases[0].details).toContain('#### Work merged to `main` after CONTEXT-001A');
     expect(r.phases[0].details).not.toContain('**Status:**');
     expect(r.phases[0].details).not.toContain('**Goal:**');
-    // no heading title -> null, not invented
-    expect(r.phases[1].title).toBeNull();
-    expect(r.phases[1].status.value).toBe('NOT DEFINED');
-    expect(r.phases[1].goal).toBeNull();
-    expect(r.phases[1].details).toBeNull();
+    expect(r.phases[10].title).toBe('Public Beta & Product Maturity');
+    expect(r.phases[10].status.value).toBe('IN PROGRESS');
+    // every phase carries an explicit, recognized status: nothing is invented
+    expect(r.phases.every((p) => p.status.recognized)).toBe(true);
   });
 
-  it('MONOLITH roadmap: explicit Active Phase pointer resolves to phase 1', () => {
-    expect(parseRoadmapPhases(real).activePhase).toEqual({ kind: 'phase', id: '1' });
+  it('MONOLITH roadmap: explicit Active Phase pointer resolves to phase 11', () => {
+    expect(parseRoadmapPhases(real).activePhase).toEqual({ kind: 'phase', id: '11' });
   });
 
   it('MONOLITH roadmap: Completion Summary row is not a phase, story or status', () => {
     const r = parseRoadmapPhases(real);
-    expect(r.phases).toHaveLength(2);
-    expect(r.phases.some((p) => p.details?.includes('5 recorded as stories'))).toBe(false);
+    expect(r.phases).toHaveLength(11);
+    expect(r.phases.some((p) => p.details?.includes('Finalized Stories'))).toBe(false);
   });
 
   it('template: placeholder phase kept verbatim, PLANNED, no active phase', () => {

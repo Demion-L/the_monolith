@@ -720,9 +720,6 @@ button:disabled { opacity: 0.5; cursor: default; }
    Active cyan (--active), Unknown neutral grey (--muted). */
 .hv {
   --warn: var(--hv-pink);
-  /* Handover surfaces are see-through: the page behind shows through every card and block */
-  --surface: rgba(22, 27, 34, 0.5);
-  --surface-2: rgba(29, 36, 45, 0.44);
 }
 .hv-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; flex-wrap: wrap; }
 .hv-head > div { flex: 1 1 320px; min-width: 0; }

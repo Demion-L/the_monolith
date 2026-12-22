@@ -3,6 +3,10 @@
    Colour never carries meaning alone: every level, status and category also has a text label.
    Motion lives only inside prefers-reduced-motion: no-preference; hover effects only where a real hover exists. */
 
+/* Handover surfaces are see-through: the page behind shows through every card and block (Cosmic Glass sets its own values in its skin file) */
+:root { --hv-surface-base: var(--surface); --hv-surface-2-base: var(--surface-2); }
+.hv { --surface: color-mix(in srgb, var(--hv-surface-base) 50%, transparent); --surface-2: color-mix(in srgb, var(--hv-surface-2-base) 44%, transparent); }
+
 .hv-v2 {
   --k: var(--hv-pink);
   position: relative;

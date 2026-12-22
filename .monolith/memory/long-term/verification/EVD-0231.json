@@ -1,0 +1,15 @@
+{
+  "schema": 1,
+  "id": "EVD-0231",
+  "storyId": null,
+  "command": "docs/release/acceptance/managed-execution/lock-compat.sh /home/demion/.nvm/versions/node/v24.19.0/lib/node_modules/@latysh-development/monolith/dist",
+  "result": "pass",
+  "exitCode": 0,
+  "provenance": "OBSERVED",
+  "source": "monolith evidence run",
+  "recordedAt": "2026-12-22T12:49:36.915Z",
+  "gitHead": "abf39140cda26445f856d9927929a6210c63ccf8",
+  "dirty": false,
+  "note": null,
+  "durationMs": 22355
+}

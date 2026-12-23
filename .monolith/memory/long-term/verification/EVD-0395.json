@@ -1,0 +1,15 @@
+{
+  "schema": 1,
+  "id": "EVD-0395",
+  "storyId": null,
+  "command": "CI run 51332097266 attempt 1: Core tests on c6fca8e",
+  "result": "fail",
+  "exitCode": null,
+  "provenance": "REPORTED",
+  "source": "monolith evidence report",
+  "recordedAt": "2026-12-23T12:34:44.009Z",
+  "gitHead": "c6fca8e3b5264871d0929c545921633bf8d9a3c8",
+  "dirty": false,
+  "note": "1 of 3902 failed: src/durable/pending-prune.process.test.ts TEST-5 (TaskPrunedError). Commits since 01c5567 change only .monolith. Rerun of the failed job passed; 5 local runs passed (EVD-0390..0394). Treated as an intermittent test; cause not investigated. Related debt: DURABLE-PIN-RACE-001.",
+  "durationMs": null
+}

@@ -1,0 +1,15 @@
+{
+  "schema": 1,
+  "id": "EVD-0393",
+  "storyId": null,
+  "command": "npx vitest run src/durable/pending-prune.process.test.ts",
+  "result": "pass",
+  "exitCode": 0,
+  "provenance": "OBSERVED",
+  "source": "monolith evidence run",
+  "recordedAt": "2026-12-23T12:31:36.630Z",
+  "gitHead": "c6fca8e3b5264871d0929c545921633bf8d9a3c8",
+  "dirty": false,
+  "note": null,
+  "durationMs": 11619
+}

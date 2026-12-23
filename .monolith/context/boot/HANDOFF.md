@@ -21,7 +21,7 @@ Update this file at the end of each work session before closing.
 
 ---
 
-## Objective (2026-12-20 — MEMORY-RECONSTRUCTION-001, Mission MIS-0033, STATE-DRIFT-001 / backlog IDEA-008)
+## Objective (2026-12-20, updated 2026-12-23 — MEMORY-RECONSTRUCTION-001, Mission MIS-0033, STATE-DRIFT-001 / backlog IDEA-008)
 
 The project memory was rebuilt from documented facts. `roadmap-index.md` now defines 11 phases (Phase 11, Public Beta & Product Maturity, is
 active) and lists every merged item with its own state: MERGED, VERIFIED (then, mostly `STALE` now), OWNER-ACCEPTED (only where a
@@ -29,10 +29,11 @@ document records it) and FINALIZED are kept apart. **A merge is not an acceptanc
 `monolith finalize` writes it, and nothing was finalized by hand.
 
 A campaign package (manifest + per-Story proposals, 48 Stories) for `monolith finalize campaign` is prepared in
-`.monolith/reports/memory-reconstruction-001-campaign.manifest.json`; the matrix of every candidate work item, the items deliberately left out and
-the recommendation for the Mission Control agent are in `.monolith/reports/memory-reconstruction-001-report.md`. **It has not been applied.** The 11-phase
-roadmap was accepted by the owner as the working structure (2026-12-20); BETA-020 stays open by owner decision. Applying it needs the owner to read the
-`campaign plan` output and approve its digest (see "Next Step").
+`.monolith/reports/memory-reconstruction-001-campaign.manifest.json`; the **Campaign Finalization Plan**, the owner acceptance
+matrix and the items deliberately left out are in `.monolith/reports/memory-reconstruction-001-report.md`. **It has not been applied.**
+Updated 2026-12-23 against `main` `5f37bb8`: the 48 Stories are unchanged; work done since 2026-12-20 belongs to the umbrella
+BETA-020 and has no Story id of its own. BETA-020 stays open by owner decision, so the campaign is `NOT_READY` until the owner
+decides ADR-029 (`proposed`: retroactive finalization that preserves the active Story).
 
 ---
 
@@ -62,11 +63,11 @@ roadmap was accepted by the owner as the working structure (2026-12-20); BETA-02
 
 ## Constraints
 
-- **Do not publish Beta 6.** `v0.2.0-beta.6` is tagged; publication is held by the owner (Mission MIS-0020, another worktree).
+- **Do not publish to npm.** `v0.2.0-beta.6` is tagged and unpublished; the public Hyper Release is `0.2.0-beta.7` (not prepared). The owner's record of that decision (DEC-2026-0002) is in local commit `827a31c` of `worktree-beta6-release`, not in `main`.
 - Missions MIS-0020 and MIS-0031 belong to other worktrees; do not checkpoint or finish them.
-- The Execution Graph UI code belongs to another executor; this reconstruction changed no UI code.
-- SEC-001 (root containment) was resolved by SEC-001A (ADR-009, 2026-10-22) and the SEC-001B series; the old "SEC-001 OPEN" constraint here is obsolete. SEC-001B.3/TOCTOU (ADR-013) is documented only.
-- `proposed` ADRs awaiting owner decision: ADR-013, 015, 016, 017, 025, 026, 027 (ADR-017-followups.md lacks frontmatter — governance warning).
+- Do not remove or replace BETA-020 in `active.md` to get past a finalization gate. Do not run `campaign apply` without owner approval of the digest. Do not finalize BETA-020. Do not change UI design from this Mission.
+- SEC-001 (root containment) was resolved by SEC-001A (ADR-009, 2026-10-22) and the SEC-001B series. SEC-001B.3/TOCTOU (ADR-013) is documented only.
+- `proposed` ADRs awaiting owner decision: ADR-013, 016, 017, 025, 026, 027, 029 (ADR-015 is superseded by ADR-028; ADR-017-followups.md lacks frontmatter — governance warning).
 - Missions link to the umbrella BETA-020, not to per-item Stories, so Mission → Story → Evidence cannot be read from `state` alone;
   the roadmap tables carry the mapping descriptively. Do not invent per-Story acceptance criteria or owner decisions retroactively.
 - `monolith evidence` freshness is tied to `HEAD`: re-run checks at the commit being approved before `campaign plan`.
@@ -75,15 +76,12 @@ roadmap was accepted by the owner as the working structure (2026-12-20); BETA-02
 
 ## Next Step
 
-Owner decisions (nothing below was done on the owner's behalf):
+Owner decisions (none made on the owner's behalf):
 
-1. Review `roadmap-index.md` (phase structure and per-item states). Accept, or ask for a different split.
-2. (Real plan today: NOT_READY with exactly one blocker, the active Story BETA-020; a rehearsal without it was READY for all 48.) Run `monolith finalize campaign plan --manifest .monolith/reports/memory-reconstruction-001-campaign.manifest.json` at the commit you approve,
-   after re-running the cited Evidence (`monolith evidence run`), then decide whether to `campaign apply --approve <digest>`.
-   Applying overwrites the Current Story section of `active.md`; choose option A (restore the BETA-020 block after `apply`) or B (tool change) — report section 4.
-3. BETA-020 stays open (decided). Only its eventual closure/split/retitle remains an owner decision, later.
-4. Decide whether the remaining merged-but-unfinalized items are finalized retroactively, or accepted as git-recorded only.
-5. Decide the `proposed` ADRs (list above).
+1. Accept or reject ADR-029. If accepted: a separate Mission implements it, the manifest switches to `{"preserve": "BETA-020"}`, Evidence is re-run, `campaign plan` gives a new digest.
+2. Review the acceptance matrix in the report (which of the 48 Stories to finalize).
+3. Then approve or reject the campaign digest; only then `campaign apply`.
+4. Decide the `proposed` ADRs; BETA-020 closure/split/retitle stays for later.
 
 ---
 

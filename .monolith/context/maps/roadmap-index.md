@@ -13,7 +13,7 @@ This document is the sole normative source of the active phase (`Active Phase:` 
 
 ---
 
-## How to read this roadmap (reconstructed 2026-12-20, MEMORY-RECONSTRUCTION-001 / STATE-DRIFT-001)
+## How to read this roadmap (reconstructed 2026-12-20, updated through `5f37bb8` on 2026-12-23, MEMORY-RECONSTRUCTION-001 / STATE-DRIFT-001)
 
 The phases below were **reconstructed from documented facts** (git history and merge commits, release tags and notes, ADR dates and
 statuses, Missions and Evidence records, `tech-debt.md`, earlier versions of this file). Nothing here is an owner decision that was not
@@ -132,6 +132,7 @@ Git shows the project's first commit on 2026-06-21 (`validate` prototype, Webway
 | DURABLE-001 (+ DURABLE-FIX-002/003, FIX-004, FIX-004A-B/C-F/D-F) | Event-log layer, failure model (ADR-018 `accepted`), prune-decision register (ADR-019 `accepted`); ADR-017 `proposed` | MERGED · not accepted as a whole | 2026-10-24…27 | `c57b46c`, merge `828ddf4` |
 | DURABLE-SEC-001 / -002 | Security findings F-1/F-2 fixed; independent review DURABLE-SEC-002 confirmed | MERGED · reviewed | 2026-10-27 | merge `e72e5f5` |
 | DURABLE-SEC-003 … 007I | Stabilization series | MERGED | 2026-10-31 | merge `1f78f78` |
+| DURABLE-PIN-RACE-001 | A writer racing a prune is told "pruned" instead of an I/O or corruption error | MERGED · resolved debt (`tech-debt.md`) · not finalized | 2026-12-22 | `a6bbc35`, `3a67009` |
 | Criterion 23 | A2-R prune-protocol criterion | OWNER-ACCEPTED (closed by owner decision; closes Criterion 23 only) | 2026-10-31 | `docs/architecture/DURABLE-CRITERION-23-CLOSURE-RECORD.md` |
 
 ---
@@ -159,9 +160,9 @@ Git shows the project's first commit on 2026-06-21 (`validate` prototype, Webway
 
 **Status:** IN PROGRESS
 
-**Goal:** A local, read-only Mission Control UI (ADR-010 `accepted`): dashboard, roadmap, execution graph, history, handover. Period: 2026-10-22 … ongoing. Another executor works on the Execution Graph right now.
+**Goal:** A local, read-only Mission Control UI (ADR-010 `accepted`): dashboard, roadmap, execution graph, history, handover. Period: 2026-10-22 … ongoing.
 
-**Basis:** Most recent development (Execution Graph, another executor).
+**Basis:** Handover dashboard and Galaxy View are integrated and recorded as accepted (2026-12-22). The last recorded owner statement about the phase (2026-12-20) is that Mission Control development continues; closing the phase is an open owner question.
 
 | Item | What git / documents show | State | Date | Evidence |
 | ---- | ------------------------- | ----- | ---- | -------- |
@@ -173,6 +174,8 @@ Git shows the project's first commit on 2026-06-21 (`validate` prototype, Webway
 | Execution Graph | Constellation graph (`820598f`), status colours and phase sequence (`1577ec9`), Semantic Zoom with Strategic view (`7317855`; the Strategic view was removed again by `c0614b0`, galaxy-spiral layout and nebulae follow), roadmap-link emphasis (`bcb70f6`) | MERGED · VERIFIED then at `ce64bcd` (EVD-0138…0143; freshness is HEAD-bound) · not finalized | 2026-11-19…12-20 | Missions MIS-0024, MIS-0032 |
 | Development History, Knowledge Lab, Handover section | Read models and panels | MERGED · not finalized | 2026-11-20 | `eb6748c`, `8596be9`, `f5ab0ca` |
 | Project Overview redesign | Mission Control overview | MERGED | 2026-12-17 | `a992c7b` |
+| Handover dashboard (v1, v2) | Progressive disclosure, attention cards, project state donuts | MERGED · OWNER-ACCEPTED (recorded in the MIS-0036 checkpoint) · not finalized | 2026-12-20…22 | `60b6126`, `b7bb5dc`, merge `1a3b911`; Mission MIS-0036 |
+| Galaxy View | Execution Graph visuals: galaxy layout, star sky, canvas details window, story nodes | MERGED · OWNER-ACCEPTED (recorded in the MIS-0044 summary) · VERIFIED then · not finalized | 2026-12-20…22 | `41f7987`, merge `876f90c`; Missions MIS-0034, MIS-0035, MIS-0044 |
 
 ---
 
@@ -182,7 +185,7 @@ Git shows the project's first commit on 2026-06-21 (`validate` prototype, Webway
 
 **Goal:** Make autonomous work traceable: governance checks, format contracts, Mission enrollment, ownership and handoff, host hooks. Period: 2026-11-18 … ongoing.
 
-**Basis:** Development continued through 2026-12-20 (IDEA-006); governance and hook work is not closed.
+**Basis:** Development continued through 2026-12-22 (Managed Execution reliability). ADR-016 and its gate G-LOCK are open; the lock protocol has had no independent re-verification.
 
 | Item | What git / documents show | State | Date | Evidence |
 | ---- | ------------------------- | ----- | ---- | -------- |
@@ -192,6 +195,7 @@ Git shows the project's first commit on 2026-06-21 (`validate` prototype, Webway
 | Session attribution, managed core | Superseded sessions, `--require-managed`, repo-local `monolith` | MERGED · not finalized | 2026-12-07…08 | merges `32f5892`, `67191a1` |
 | Mission continuity | Never displace a live owner session silently; session-end release; handoff | MERGED · completed Mission MIS-0010 (and MIS-0014) · not finalized | 2026-12-14 | `85656c9`, merge `0879f9b` |
 | IDEA-006 | Diagnostics and own-worktree bootstrap for a blocked session | MERGED · completed Mission MIS-0026 · VERIFIED then (EVD-0125/0126) | 2026-12-20 | `52cfff2`, `c153568` |
+| Managed Execution reliability (IDEA-025/026/027) | State lock v3 reboot and crash recovery, Mission closeout dead end, fail-closed command classification and `apply_patch` paths | MERGED · VERIFIED then (EVD-0201…0234) · lock contract OWNER-ACCEPTED (ADR-028, DEC-2026-0001); no acceptance of the implementation as a whole recorded · not finalized | 2026-12-22 | `351dd78`, `e8152ed`, `3a67009`, `39a63ea`; Missions MIS-0041, MIS-0042, MIS-0043 |
 | ADR-016 | Bounded state history (ADR-015 superseded by ADR-028, 2026-12-22) | `proposed` (owner decision) | 2026-10-23 | `docs/adr/` |
 
 ---
@@ -256,9 +260,9 @@ Git shows the project's first commit on 2026-06-21 (`validate` prototype, Webway
 
 **Status:** IN PROGRESS
 
-**Goal:** Package, document and publish MONOLITH as a usable pre-release toolkit. Period: 2026-10-29 … ongoing. **Beta 6 is not published** (owner constraint of 2026-12-20).
+**Goal:** Package, document and publish MONOLITH as a usable pre-release toolkit. Period: 2026-10-29 … ongoing. Publication is the owner's step; nothing after 0.2.0-beta.5 is published.
 
-**Basis:** Beta 6 is tagged but not published (held by the owner); most recent release work.
+**Basis:** The public release is not published: Beta 6 is tagged and unpublished, Beta 7 is not prepared (`package.json` is still `0.2.0-beta.6`). The npm `beta` tag points to `0.2.0-beta.5` (checked 2026-12-23).
 
 | Item | What git / documents show | State | Date | Evidence |
 | ---- | ------------------------- | ----- | ---- | -------- |
@@ -268,13 +272,14 @@ Git shows the project's first commit on 2026-06-21 (`validate` prototype, Webway
 | `0.2.0-beta.2`, `.4`, `.5` | Governance/Handover; Managed Execution line; Multi-agent line | TAGGED; `AGENTS.md` records them as published betas (`beta.5` published, Mission MIS-0017) | 2026-11-20…12-16 | tags |
 | `0.2.0-beta.3` | | TAGGED 2026-11-21, never published | 2026-11-21 | `AGENTS.md` |
 | `0.2.0-beta.6` | Single-source version (IDEA-011), release-version gate, Codex/multi-agent docs | TAGGED `v0.2.0-beta.6` (2026-12-17); **not published**; held by the owner | 2026-12-17 | `863d395`; Mission MIS-0020 (open, another worktree) |
+| `0.2.0-beta.7` — Hyper Release | Public release named by the owner (task statement of 2026-12-23) | PLANNED · not tagged, not published; the record DEC-2026-0002 is in local commit `827a31c`, not yet in `main` | 2026-12-23 | Mission MIS-0020 |
 
 ---
 
 ## Open umbrella Story
 
 **BETA-020** (registered 2026-11-16, `38caee5`) is an **open umbrella Story**, not a finalized one. Its registered title still says
-"MONOLITH v0.2.0-beta.1 / Interactive Mission Control & Project Universe", while many Missions in MIS-0004…MIS-0033 link to it (not all: e.g. MIS-0002 and MIS-0007 link other story ids, several link none) and the work spans
+"MONOLITH v0.2.0-beta.1 / Interactive Mission Control & Project Universe", while many Missions in MIS-0004…MIS-0048 link to it (not all: e.g. MIS-0002 and MIS-0007 link other story ids, several link none) and the work spans
 Beta 1 through Beta 6 (Phases 6–11). It is not in `story-index.md`. Whether to close, split or retitle it is an owner decision
 (see the reconstruction report).
 

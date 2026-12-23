@@ -14,7 +14,7 @@
           "phase": "phase-2",
           "phaseHeading": "Phase 2 — Mission Lifecycle & Engineering Memory",
           "slug": "story-self-awareness-001-state-freshness",
-          "date": "2026-12-20"
+          "date": "2026-12-23"
         },
         "expectedCurrentStory": "none",
         "work": {
@@ -55,7 +55,7 @@
           "phase": "phase-2",
           "phaseHeading": "Phase 2 — Mission Lifecycle & Engineering Memory",
           "slug": "story-self-awareness-002-state-reconciliation",
-          "date": "2026-12-20"
+          "date": "2026-12-23"
         },
         "expectedCurrentStory": "none",
         "work": {
@@ -93,7 +93,7 @@
           "phase": "phase-8",
           "phaseHeading": "Phase 8 — Evidence & Deterministic Finalization",
           "slug": "story-account-001-autonomous-accountability",
-          "date": "2026-12-20"
+          "date": "2026-12-23"
         },
         "expectedCurrentStory": "none",
         "work": {
@@ -136,7 +136,7 @@
           "phase": "phase-9",
           "phaseHeading": "Phase 9 — MCP, Agent Communication & Project Observer",
           "slug": "story-agent-comm-001a-reports-and-review",
-          "date": "2026-12-20"
+          "date": "2026-12-23"
         },
         "expectedCurrentStory": "none",
         "work": {
@@ -176,7 +176,7 @@
           "phase": "phase-9",
           "phaseHeading": "Phase 9 — MCP, Agent Communication & Project Observer",
           "slug": "story-agent-comm-001b-async-rewake",
-          "date": "2026-12-20"
+          "date": "2026-12-23"
         },
         "expectedCurrentStory": "none",
         "work": {
@@ -216,7 +216,7 @@
           "phase": "phase-9",
           "phaseHeading": "Phase 9 — MCP, Agent Communication & Project Observer",
           "slug": "story-transport-accept-001-close-on-accept",
-          "date": "2026-12-20"
+          "date": "2026-12-23"
         },
         "expectedCurrentStory": "none",
         "work": {
@@ -253,7 +253,7 @@
           "phase": "phase-2",
           "phaseHeading": "Phase 2 — Mission Lifecycle & Engineering Memory",
           "slug": "story-knowledge-001",
-          "date": "2026-12-20"
+          "date": "2026-12-23"
         },
         "expectedCurrentStory": "none",
         "work": {
@@ -291,7 +291,7 @@
           "phase": "phase-2",
           "phaseHeading": "Phase 2 — Mission Lifecycle & Engineering Memory",
           "slug": "story-knowledge-002",
-          "date": "2026-12-20"
+          "date": "2026-12-23"
         },
         "expectedCurrentStory": "none",
         "work": {
@@ -339,7 +339,7 @@
           "phase": "phase-2",
           "phaseHeading": "Phase 2 — Mission Lifecycle & Engineering Memory",
           "slug": "story-erg-001a",
-          "date": "2026-12-20"
+          "date": "2026-12-23"
         },
         "expectedCurrentStory": "none",
         "work": {
@@ -387,7 +387,7 @@
           "phase": "phase-2",
           "phaseHeading": "Phase 2 — Mission Lifecycle & Engineering Memory",
           "slug": "story-knowledge-003",
-          "date": "2026-12-20"
+          "date": "2026-12-23"
         },
         "expectedCurrentStory": "none",
         "work": {
@@ -437,7 +437,7 @@
           "phase": "phase-2",
           "phaseHeading": "Phase 2 — Mission Lifecycle & Engineering Memory",
           "slug": "story-ka-001",
-          "date": "2026-12-20"
+          "date": "2026-12-23"
         },
         "expectedCurrentStory": "none",
         "work": {
@@ -487,7 +487,7 @@
           "phase": "phase-3",
           "phaseHeading": "Phase 3 — Security & Trust Boundaries",
           "slug": "story-sec-001a",
-          "date": "2026-12-20"
+          "date": "2026-12-23"
         },
         "expectedCurrentStory": "none",
         "work": {
@@ -537,7 +537,7 @@
           "phase": "phase-3",
           "phaseHeading": "Phase 3 — Security & Trust Boundaries",
           "slug": "story-sec-002",
-          "date": "2026-12-20"
+          "date": "2026-12-23"
         },
         "expectedCurrentStory": "none",
         "work": {
@@ -587,7 +587,7 @@
           "phase": "phase-3",
           "phaseHeading": "Phase 3 — Security & Trust Boundaries",
           "slug": "story-sec-001b-1",
-          "date": "2026-12-20"
+          "date": "2026-12-23"
         },
         "expectedCurrentStory": "none",
         "work": {
@@ -635,7 +635,7 @@
           "phase": "phase-3",
           "phaseHeading": "Phase 3 — Security & Trust Boundaries",
           "slug": "story-sec-001b-2",
-          "date": "2026-12-20"
+          "date": "2026-12-23"
         },
         "expectedCurrentStory": "none",
         "work": {
@@ -685,7 +685,7 @@
           "phase": "phase-3",
           "phaseHeading": "Phase 3 — Security & Trust Boundaries",
           "slug": "story-sec-001b-1-r",
-          "date": "2026-12-20"
+          "date": "2026-12-23"
         },
         "expectedCurrentStory": "none",
         "work": {
@@ -735,7 +735,7 @@
           "phase": "phase-3",
           "phaseHeading": "Phase 3 — Security & Trust Boundaries",
           "slug": "story-lock-fix-002",
-          "date": "2026-12-20"
+          "date": "2026-12-23"
         },
         "expectedCurrentStory": "none",
         "work": {
@@ -780,7 +780,7 @@
           "phase": "phase-5",
           "phaseHeading": "Phase 5 — Context Awareness & Project Recovery",
           "slug": "story-discovery-001b-1",
-          "date": "2026-12-20"
+          "date": "2026-12-23"
         },
         "expectedCurrentStory": "none",
         "work": {
@@ -820,7 +820,7 @@
           "phase": "phase-5",
           "phaseHeading": "Phase 5 — Context Awareness & Project Recovery",
           "slug": "story-discovery-001b-2",
-          "date": "2026-12-20"
+          "date": "2026-12-23"
         },
         "expectedCurrentStory": "none",
         "work": {
@@ -861,7 +861,7 @@
           "phase": "phase-5",
           "phaseHeading": "Phase 5 — Context Awareness & Project Recovery",
           "slug": "story-discovery-001b-2d",
-          "date": "2026-12-20"
+          "date": "2026-12-23"
         },
         "expectedCurrentStory": "none",
         "work": {
@@ -901,7 +901,7 @@
           "phase": "phase-5",
           "phaseHeading": "Phase 5 — Context Awareness & Project Recovery",
           "slug": "story-discovery-001b-3",
-          "date": "2026-12-20"
+          "date": "2026-12-23"
         },
         "expectedCurrentStory": "none",
         "work": {
@@ -941,7 +941,7 @@
           "phase": "phase-5",
           "phaseHeading": "Phase 5 — Context Awareness & Project Recovery",
           "slug": "story-discovery-001c",
-          "date": "2026-12-20"
+          "date": "2026-12-23"
         },
         "expectedCurrentStory": "none",
         "work": {
@@ -982,7 +982,7 @@
           "phase": "phase-5",
           "phaseHeading": "Phase 5 — Context Awareness & Project Recovery",
           "slug": "story-discovery-001c-g",
-          "date": "2026-12-20"
+          "date": "2026-12-23"
         },
         "expectedCurrentStory": "none",
         "work": {
@@ -1022,7 +1022,7 @@
           "phase": "phase-5",
           "phaseHeading": "Phase 5 — Context Awareness & Project Recovery",
           "slug": "story-spec-001a",
-          "date": "2026-12-20"
+          "date": "2026-12-23"
         },
         "expectedCurrentStory": "none",
         "work": {
@@ -1070,7 +1070,7 @@
           "phase": "phase-6",
           "phaseHeading": "Phase 6 — Mission Control & Visualization",
           "slug": "story-ui-001a",
-          "date": "2026-12-20"
+          "date": "2026-12-23"
         },
         "expectedCurrentStory": "none",
         "work": {
@@ -1120,7 +1120,7 @@
           "phase": "phase-6",
           "phaseHeading": "Phase 6 — Mission Control & Visualization",
           "slug": "story-ui-001b-1",
-          "date": "2026-12-20"
+          "date": "2026-12-23"
         },
         "expectedCurrentStory": "none",
         "work": {
@@ -1161,7 +1161,7 @@
           "phase": "phase-6",
           "phaseHeading": "Phase 6 — Mission Control & Visualization",
           "slug": "story-ui-001b-2",
-          "date": "2026-12-20"
+          "date": "2026-12-23"
         },
         "expectedCurrentStory": "none",
         "work": {
@@ -1201,7 +1201,7 @@
           "phase": "phase-6",
           "phaseHeading": "Phase 6 — Mission Control & Visualization",
           "slug": "story-ui-001b-3",
-          "date": "2026-12-20"
+          "date": "2026-12-23"
         },
         "expectedCurrentStory": "none",
         "work": {
@@ -1251,7 +1251,7 @@
           "phase": "phase-6",
           "phaseHeading": "Phase 6 — Mission Control & Visualization",
           "slug": "story-ui-002b",
-          "date": "2026-12-20"
+          "date": "2026-12-23"
         },
         "expectedCurrentStory": "none",
         "work": {
@@ -1292,7 +1292,7 @@
           "phase": "phase-6",
           "phaseHeading": "Phase 6 — Mission Control & Visualization",
           "slug": "story-ui-002c",
-          "date": "2026-12-20"
+          "date": "2026-12-23"
         },
         "expectedCurrentStory": "none",
         "work": {
@@ -1331,7 +1331,7 @@
           "phase": "phase-6",
           "phaseHeading": "Phase 6 — Mission Control & Visualization",
           "slug": "story-ui-002d",
-          "date": "2026-12-20"
+          "date": "2026-12-23"
         },
         "expectedCurrentStory": "none",
         "work": {
@@ -1369,7 +1369,7 @@
           "phase": "phase-6",
           "phaseHeading": "Phase 6 — Mission Control & Visualization",
           "slug": "story-ui-002e",
-          "date": "2026-12-20"
+          "date": "2026-12-23"
         },
         "expectedCurrentStory": "none",
         "work": {
@@ -1410,7 +1410,7 @@
           "phase": "phase-6",
           "phaseHeading": "Phase 6 — Mission Control & Visualization",
           "slug": "story-ui-002f",
-          "date": "2026-12-20"
+          "date": "2026-12-23"
         },
         "expectedCurrentStory": "none",
         "work": {
@@ -1456,7 +1456,7 @@
           "phase": "phase-6",
           "phaseHeading": "Phase 6 — Mission Control & Visualization",
           "slug": "story-ui-003a",
-          "date": "2026-12-20"
+          "date": "2026-12-23"
         },
         "expectedCurrentStory": "none",
         "work": {
@@ -1498,7 +1498,7 @@
           "phase": "phase-6",
           "phaseHeading": "Phase 6 — Mission Control & Visualization",
           "slug": "story-ui-003d",
-          "date": "2026-12-20"
+          "date": "2026-12-23"
         },
         "expectedCurrentStory": "none",
         "work": {
@@ -1546,7 +1546,7 @@
           "phase": "phase-7",
           "phaseHeading": "Phase 7 — Managed Execution & Governance",
           "slug": "story-gov-evolution-beta2",
-          "date": "2026-12-20"
+          "date": "2026-12-23"
         },
         "expectedCurrentStory": "none",
         "work": {
@@ -1596,7 +1596,7 @@
           "phase": "phase-8",
           "phaseHeading": "Phase 8 — Evidence & Deterministic Finalization",
           "slug": "story-docsync-001",
-          "date": "2026-12-20"
+          "date": "2026-12-23"
         },
         "expectedCurrentStory": "none",
         "work": {
@@ -1646,7 +1646,7 @@
           "phase": "phase-8",
           "phaseHeading": "Phase 8 — Evidence & Deterministic Finalization",
           "slug": "story-fin-001",
-          "date": "2026-12-20"
+          "date": "2026-12-23"
         },
         "expectedCurrentStory": "none",
         "work": {
@@ -1686,7 +1686,7 @@
           "phase": "phase-8",
           "phaseHeading": "Phase 8 — Evidence & Deterministic Finalization",
           "slug": "story-fin-002",
-          "date": "2026-12-20"
+          "date": "2026-12-23"
         },
         "expectedCurrentStory": "none",
         "work": {
@@ -1729,7 +1729,7 @@
           "phase": "phase-8",
           "phaseHeading": "Phase 8 — Evidence & Deterministic Finalization",
           "slug": "story-fin-003",
-          "date": "2026-12-20"
+          "date": "2026-12-23"
         },
         "expectedCurrentStory": "none",
         "work": {
@@ -1769,7 +1769,7 @@
           "phase": "phase-8",
           "phaseHeading": "Phase 8 — Evidence & Deterministic Finalization",
           "slug": "story-dogfood-005",
-          "date": "2026-12-20"
+          "date": "2026-12-23"
         },
         "expectedCurrentStory": "none",
         "work": {
@@ -1808,7 +1808,7 @@
           "phase": "phase-9",
           "phaseHeading": "Phase 9 — MCP, Agent Communication & Project Observer",
           "slug": "story-monolith-self-001",
-          "date": "2026-12-20"
+          "date": "2026-12-23"
         },
         "expectedCurrentStory": "none",
         "work": {
@@ -1849,7 +1849,7 @@
           "phase": "phase-11",
           "phaseHeading": "Phase 11 — Public Beta & Product Maturity",
           "slug": "story-release-001",
-          "date": "2026-12-20"
+          "date": "2026-12-23"
         },
         "expectedCurrentStory": "none",
         "work": {
@@ -1897,7 +1897,7 @@
           "phase": "phase-11",
           "phaseHeading": "Phase 11 — Public Beta & Product Maturity",
           "slug": "story-dist-002",
-          "date": "2026-12-20"
+          "date": "2026-12-23"
         },
         "expectedCurrentStory": "none",
         "work": {
@@ -1939,7 +1939,7 @@
           "phase": "phase-11",
           "phaseHeading": "Phase 11 — Public Beta & Product Maturity",
           "slug": "story-brand-001",
-          "date": "2026-12-20"
+          "date": "2026-12-23"
         },
         "expectedCurrentStory": "none",
         "work": {
@@ -1983,7 +1983,7 @@
           "phase": "phase-11",
           "phaseHeading": "Phase 11 — Public Beta & Product Maturity",
           "slug": "story-dx-update-001",
-          "date": "2026-12-20"
+          "date": "2026-12-23"
         },
         "expectedCurrentStory": "none",
         "work": {
@@ -2031,7 +2031,7 @@
           "phase": "phase-11",
           "phaseHeading": "Phase 11 — Public Beta & Product Maturity",
           "slug": "story-cli-ux-001",
-          "date": "2026-12-20"
+          "date": "2026-12-23"
         },
         "expectedCurrentStory": "none",
         "work": {
@@ -2075,7 +2075,7 @@
           "phase": "phase-11",
           "phaseHeading": "Phase 11 — Public Beta & Product Maturity",
           "slug": "story-beta-001",
-          "date": "2026-12-20"
+          "date": "2026-12-23"
         },
         "expectedCurrentStory": "none",
         "work": {
@@ -2117,11 +2117,11 @@
     {
       "kind": "integrity",
       "ids": [
-        "EVD-0194",
-        "EVD-0195",
-        "EVD-0197",
-        "EVD-0199",
-        "EVD-0200"
+        "EVD-0344",
+        "EVD-0345",
+        "EVD-0347",
+        "EVD-0349",
+        "EVD-0350"
       ],
       "covers": [
         "SELF-AWARENESS-001",
@@ -2177,7 +2177,7 @@
     {
       "kind": "governance",
       "ids": [
-        "EVD-0196"
+        "EVD-0346"
       ],
       "covers": [
         "SELF-AWARENESS-001",

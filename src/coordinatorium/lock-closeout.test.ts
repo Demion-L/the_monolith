@@ -23,7 +23,7 @@ vi.mock('fs', async (original) => {
       return real.openSync(path, flags, mode);
     }) as typeof real.openSync,
     lstatSync: ((path: string, options?: never) => {
-      if (beforeStagingStat && path.includes('.lock.creating.')) {
+      if (beforeStagingStat && path.endsWith(`.${'a'.repeat(16)}`)) {
         const run = beforeStagingStat;
         beforeStagingStat = null;
         run();

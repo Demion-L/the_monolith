@@ -7,6 +7,7 @@ import './styles/overview.css';
 import './styles/unified.css';
 import './styles/skins/cosmic-glass.css';
 import './styles/themes.css';
+import './styles/skins/boring-corporate.css';
 
 initSkin();
 createApp(App).mount('#app');

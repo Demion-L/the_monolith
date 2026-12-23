@@ -1,31 +1,31 @@
-/* Two themes, one layout (BETA-020). Loaded last.
-   Classic: strict everywhere, after the Overview tiles: thin gradient hairline, flat fill, no glow, no icons.
+/* Themes, one layout (BETA-020). Loaded last.
+   Elegant Glass (id 'classic'): strict everywhere, after the Overview tiles: thin gradient hairline, flat fill, no glow, no icons.
    Cosmic Glass: bright everywhere, after the Handover cards: a colour per category (--k), accent line, soft glow.
    Colour is never the only carrier of meaning: every status keeps its text label. Galaxy scene is not styled here. */
 
 .mc-ticon { display: none; }
 
-/* ======================================================= Classic ================================================= */
-:root:not([data-skin='cosmic-glass']) {
+/* ======================================================= Elegant Glass ================================================= */
+:root[data-skin='classic'] {
   --frame: linear-gradient(140deg, color-mix(in srgb, var(--c-active) 45%, var(--border)), var(--border) 40%, color-mix(in srgb, var(--c-mission) 40%, var(--border)));
 }
-:root:not([data-skin='cosmic-glass']) .content .panel :is(.card:not(.hist-card), .phase, .dcard, .hv-v2, .hv-passport, .hv-acard, .hv-sc, .hv-block, .mc-attn li, .xg-details) {
+:root[data-skin='classic'] .content .panel :is(.card:not(.hist-card), .phase, .dcard, .hv-v2, .hv-passport, .hv-acard, .hv-sc, .hv-block, .mc-attn li, .xg-details) {
   border: 1px solid transparent; border-radius: 14px; box-shadow: none;
   /* --hv-surface-base is the opaque theme surface: inside Handover the plain tokens are see-through. */
   background: linear-gradient(var(--hv-surface-base), var(--hv-surface-base)) padding-box, var(--frame) border-box;
 }
-:root:not([data-skin='cosmic-glass']) .content .panel :is(.hv-v2, .hv-acard, .hv-sc, .hv-block)::before,
-:root:not([data-skin='cosmic-glass']) .content .panel :is(.hv-v2, .hv-acard, .hv-sc, .hv-block, .hv-passport)::after,
-:root:not([data-skin='cosmic-glass']) .content .panel .hv-passport::before { content: none; }
-:root:not([data-skin='cosmic-glass']) .content .panel :is(.hv-aicon, .hv-bicon) { display: none; }
-:root:not([data-skin='cosmic-glass']) .content .panel :is(.hv-num, .hv-ring-n, .hv-rb-n) { text-shadow: none; }
-:root:not([data-skin='cosmic-glass']) .content .panel :is(.hv-ring-seg, .hv-ring svg *, .hv-rbring svg *, .hv-colbar, .hv-level-dot) { filter: none; box-shadow: none; }
-:root:not([data-skin='cosmic-glass']) .content .panel .hv-v2 .hv-verdict-title { background: none; -webkit-text-fill-color: var(--text); color: var(--text); }
-:root:not([data-skin='cosmic-glass']) .content .panel :is(.hv-kicker, .hv-alink) { color: var(--accent); }
-:root:not([data-skin='cosmic-glass']) .content .panel .hv-v2 .hv-chip { background: transparent; }
+:root[data-skin='classic'] .content .panel :is(.hv-v2, .hv-acard, .hv-sc, .hv-block)::before,
+:root[data-skin='classic'] .content .panel :is(.hv-v2, .hv-acard, .hv-sc, .hv-block, .hv-passport)::after,
+:root[data-skin='classic'] .content .panel .hv-passport::before { content: none; }
+:root[data-skin='classic'] .content .panel :is(.hv-aicon, .hv-bicon) { display: none; }
+:root[data-skin='classic'] .content .panel :is(.hv-num, .hv-ring-n, .hv-rb-n) { text-shadow: none; }
+:root[data-skin='classic'] .content .panel :is(.hv-ring-seg, .hv-ring svg *, .hv-rbring svg *, .hv-colbar, .hv-level-dot) { filter: none; box-shadow: none; }
+:root[data-skin='classic'] .content .panel .hv-v2 .hv-verdict-title { background: none; -webkit-text-fill-color: var(--text); color: var(--text); }
+:root[data-skin='classic'] .content .panel :is(.hv-kicker, .hv-alink) { color: var(--accent); }
+:root[data-skin='classic'] .content .panel .hv-v2 .hv-chip { background: transparent; }
 /* Graph controls follow the theme; the scene itself keeps its own look. */
-:root:not([data-skin='cosmic-glass']) .content .xg-toolbar button { border: 1px solid var(--control-border); background: var(--surface-2); color: var(--text); box-shadow: none; }
-:root:not([data-skin='cosmic-glass']) .content .xg-toolbar button:hover:not(:disabled) { border-color: var(--accent); }
+:root[data-skin='classic'] .content .xg-toolbar button { border: 1px solid var(--control-border); background: var(--surface-2); color: var(--text); box-shadow: none; }
+:root[data-skin='classic'] .content .xg-toolbar button:hover:not(:disabled) { border-color: var(--accent); }
 
 /* ===================================================== Cosmic Glass ============================================== */
 /* A colour per category. */

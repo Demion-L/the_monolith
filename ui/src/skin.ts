@@ -1,4 +1,4 @@
-export const SKINS = ['classic', 'cosmic-glass'] as const;
+export const SKINS = ['classic', 'cosmic-glass', 'boring-corporate'] as const;
 export type SkinId = (typeof SKINS)[number];
 
 export const DEFAULT_SKIN: SkinId = 'cosmic-glass';

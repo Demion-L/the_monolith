@@ -83,10 +83,10 @@ describe('skin manager', () => {
 });
 
 describe('SkinSwitcher', () => {
-  it('lists both skins', () => {
+  it('lists every skin', () => {
     const options = mount(SkinSwitcher).findAll('option');
-    expect(options.map((o) => o.element.value)).toEqual(['classic', 'cosmic-glass']);
-    expect(options.map((o) => o.text())).toEqual(['Classic', 'Cosmic Glass']);
+    expect(options.map((o) => o.element.value)).toEqual(['classic', 'cosmic-glass', 'boring-corporate']);
+    expect(options.map((o) => o.text())).toEqual(['Elegant Glass', 'Cosmic Glass', 'Boring Corporate']);
   });
 
   it('reflects the active skin', () => {
@@ -122,5 +122,15 @@ describe('SkinSwitcher', () => {
 
     window.history.replaceState({}, '', '/?mode=demo');
     expect(mount(App).find('[data-testid="skin-select"]').exists()).toBe(true);
+  });
+});
+
+describe('Boring Corporate', () => {
+  it('keeps the saved id of the renamed Classic theme and applies the new one', () => {
+    window.localStorage.setItem(SKIN_STORAGE_KEY, 'classic');
+    expect(initSkin()).toBe('classic');
+    setSkin('boring-corporate');
+    expect(readSavedSkin()).toBe('boring-corporate');
+    expect(document.documentElement.dataset.skin).toBe('boring-corporate');
   });
 });

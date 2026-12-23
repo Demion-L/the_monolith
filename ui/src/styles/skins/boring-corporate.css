@@ -1,0 +1,74 @@
+/* Boring Corporate (BETA-020, owner request): deliberately faceless office software. Loaded last.
+   Light, grey and white, one dull blue, system font, square corners; no gradients, glow, glass, icons or motion.
+   Layout, data and behaviour are unchanged. Status colours stay, muted, and every status keeps its text label. */
+
+:root[data-skin='boring-corporate'] {
+  color-scheme: light;
+  --bg: #eeeeee; --surface: #ffffff; --surface-2: #f6f6f6; --border: #d2d2d2; --control-border: #767676;
+  --hv-surface-base: #ffffff; --hv-surface-2-base: #f6f6f6;
+  --text: #222222; --muted: #555555; --accent: #2f5577;
+  --ok: #356140; --warn: #6e5410; --err: #8f342e; --demo: #d9d9d9;
+  --info: #2f5577; --meta: #555a66; --reported: #2f5577; --active: #2f5577; --neutral-fill: #8a8a8a;
+  --ev-start: #2f5577; --ev-checkpoint: #555a66; --ev-cancelled: #6e5410;
+  --c-active: #2f5577; --c-mission: #555a66;
+  --hv-frame: #d2d2d2; --hv-frame-2: #d2d2d2; --hv-glow: transparent;
+  --hv-coral: #8f342e; --hv-pink: #6e5410; --hv-violet: #555a66; --hv-cyan: #2f5577; --hv-mint: #356140;
+  --hv-sky: #2f5577; --hv-indigo: #555a66; --hv-stale: #555a66; --hv-grey: #777777; --hv-grey-dark: #999999;
+}
+
+:root[data-skin='boring-corporate'] *,
+:root[data-skin='boring-corporate'] *::before,
+:root[data-skin='boring-corporate'] *::after {
+  animation: none !important; transition: none !important; box-shadow: none !important; text-shadow: none !important;
+  filter: none !important; backdrop-filter: none !important; -webkit-backdrop-filter: none !important;
+}
+:root[data-skin='boring-corporate'] body { font-family: Arial, Helvetica, sans-serif; }
+:root[data-skin='boring-corporate'] :is(button, select, input, .tag, .pill, .card, .phase, .dcard, .hist-card, .status-badge) { border-radius: 2px !important; }
+:root[data-skin='boring-corporate'] .content .panel :is(.mc-tile, .mc-card, .mc-strip, .card, .phase, .dcard, .mc-attn li, .xg-details, .hv-v2, .hv-passport, .hv-acard, .hv-sc, .hv-block, .hv-verdict, .hv-chip, .hv-calm) {
+  border-radius: 2px; background-image: none; background-color: var(--hv-surface-base);
+}
+:root[data-skin='boring-corporate'] .content .panel :is(.mc-tile, .mc-card, .mc-strip)::before,
+:root[data-skin='boring-corporate'] .content .panel :is(.hv-v2, .hv-acard, .hv-sc, .hv-block, .hv-passport)::before,
+:root[data-skin='boring-corporate'] .content .panel :is(.hv-v2, .hv-acard, .hv-sc, .hv-block, .hv-passport)::after { content: none; }
+:root[data-skin='boring-corporate'] .content .panel :is(.hv-aicon, .hv-bicon) { display: none; }
+:root[data-skin='boring-corporate'] .content .panel .hv-v2 .hv-verdict-title { background: none; -webkit-text-fill-color: var(--text); color: var(--text); letter-spacing: 0; }
+:root[data-skin='boring-corporate'] .content .panel :is(.hv-kicker, .hv-alink) { color: var(--accent); }
+
+/* Graph: a flat office diagram on white. Same galaxy layout, no light effects. */
+:root[data-skin='boring-corporate'] .content .xg-viewport { background: #ffffff; border-color: var(--border); border-radius: 2px; }
+:root[data-skin='boring-corporate'] .content .xg-viewport:focus-visible, :root[data-skin='boring-corporate'] .content .xg-node:focus-visible { outline-color: var(--accent); }
+:root[data-skin='boring-corporate'] .content .xg-toolbar button { border: 1px solid var(--control-border); background: var(--surface-2); color: var(--text); }
+:root[data-skin='boring-corporate'] .content :is(.xg-toolbar button, .xg-zoom, .xg-kind, .xg-status, .xg-count, .xg-id, .xg-halo-label, .xg-more-phase, .xg-final) {
+  font-family: Arial, Helvetica, sans-serif; letter-spacing: 0; text-transform: none;
+}
+:root[data-skin='boring-corporate'] .content .xg-viewport .xg-node { background: #ffffff; border-color: #b4b4b4; color: var(--text); }
+:root[data-skin='boring-corporate'] .content .xg-viewport .xg-node.xg-selected { border: 2px solid var(--accent); }
+:root[data-skin='boring-corporate'] .content .xg-viewport :is(.xg-story, .xg-phase).xg-node { background: transparent; border-color: transparent; }
+:root[data-skin='boring-corporate'] .content :is(.xg-title, .xg-story .xg-id, .xg-phase .xg-title) { color: var(--text); }
+:root[data-skin='boring-corporate'] .content :is(.xg-kind, .xg-status, .xg-count, .xg-zoom, .xg-more-phase, .xg-halo-label) { color: var(--muted); }
+:root[data-skin='boring-corporate'] .content .xg-phase.xg-current .xg-kind .tag { color: #ffffff; background: var(--accent); border-color: var(--accent); }
+:root[data-skin='boring-corporate'] .content .xg-orb-disc { background: #e4e4e4; }
+:root[data-skin='boring-corporate'] .content .xg-orb-glint { display: none; }
+:root[data-skin='boring-corporate'] .content .xg-orb-ok { --s: #5b7f64; }
+:root[data-skin='boring-corporate'] .content .xg-orb-progress { --s: #2f5577; }
+:root[data-skin='boring-corporate'] .content .xg-orb-current { --s: #8a6d1f; }
+:root[data-skin='boring-corporate'] .content .xg-pill { color: #ffffff; }
+:root[data-skin='boring-corporate'] .content .xg-nebula { background: transparent; border: 1px solid #cccccc; }
+:root[data-skin='boring-corporate'] .content .xg-nebula-current { border: 2px solid var(--accent); }
+:root[data-skin='boring-corporate'] .content .xg-nebula-idle { border-style: dashed; }
+:root[data-skin='boring-corporate'] .content .xg-halo { background: radial-gradient(circle closest-side, rgb(var(--n)) 0 22%, transparent 23%); }
+:root[data-skin='boring-corporate'] .content .xg-halo { --n: 110, 110, 110 !important; }
+:root[data-skin='boring-corporate'] .content .xg-halo-label { color: var(--text); }
+:root[data-skin='boring-corporate'] .content :is(.xg-aura, .xg-edge-flow, .xg-edge-dots) { display: none; }
+:root[data-skin='boring-corporate'] .content .xg-edge { stroke: #999999; opacity: 0.5; }
+:root[data-skin='boring-corporate'] .content .xg-seq-edge { stroke: #6a7f93; }
+:root[data-skin='boring-corporate'] .content .xg-arrow { fill: #6a7f93; }
+:root[data-skin='boring-corporate'] .content svg stop { stop-color: #8a8a8a; }
+:root[data-skin='boring-corporate'] .content .xg-disc { fill: #f6f6f6; stroke: #b4b4b4; }
+:root[data-skin='boring-corporate'] .content :is(.xg-ring-static, .xg-ring, .xg-ring-arcs) { stroke: #b4b4b4; }
+:root[data-skin='boring-corporate'] .content .xg-details { border: 1px solid var(--border); background: #ffffff; }
+
+/* Square corners everywhere (dots, rings and graph circles stay round), and every block has the same grey frame. */
+:root[data-skin='boring-corporate'] :is(.content, .sidebar, .topbar) *:not([class*='xg-'], [class*='dot'], [class*='ring']) { border-radius: 2px !important; }
+:root[data-skin='boring-corporate'] .content .panel { border-radius: 2px; }
+:root[data-skin='boring-corporate'] .content .panel :is(.mc-tile, .mc-card, .mc-strip) { border: 1px solid var(--border); }

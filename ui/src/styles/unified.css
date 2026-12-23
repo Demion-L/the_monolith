@@ -1,0 +1,43 @@
+/* One visual language for all eight sections (BETA-020 final pass). The reference is the approved Handover and Galaxy
+   design: 12px glass cards with a thin accent line along the top, 8px controls, pill badges, one focus ring.
+   Shape, rhythm and states only: colours come from the theme tokens, so Classic and Cosmic Glass both apply. */
+:root { --r-sm: 8px; --r-md: 12px; --r-pill: 999px; --line: var(--hv-violet); }
+
+.panel { border-radius: var(--r-md); }
+
+/* Controls */
+.content button:where(:not(.xg-node, .link, .mc-btn-link, .hv-chip, .hv-grow, .hv-toggle, .hv-acard, .hv-plink, .hv-fbtn, .hv-dx)),
+.topbar button, .topbar select, .sidebar select { border-radius: var(--r-sm); }
+.content .panel button.btn { min-height: 36px; padding: 6px 14px; }
+:where(.content .panel) select, :where(.content .panel) input:where(:not([type='checkbox'])) {
+  min-height: 36px; padding: 6px 10px; border: 1px solid var(--control-border); border-radius: var(--r-sm);
+  background: var(--surface); color: var(--text); font: inherit; font-size: var(--fs-secondary);
+}
+.content :is(input, summary):focus-visible, .content .panel :is(button, select, input):focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+/* Tabs: the selected one is visibly selected */
+.content .tabs { display: inline-flex; flex-wrap: wrap; gap: 4px; padding: 4px; border: 1px solid var(--border); border-radius: var(--r-md); }
+:root .content .tabs button[aria-selected='true'] { background: color-mix(in srgb, var(--accent) 24%, transparent); border-color: var(--accent); font-weight: 600; }
+
+/* Card frames and accents differ per theme: see themes.css. Here only the status stripe of history cards. */
+:root .content .panel :is(.card, .phase, .dcard) { border-radius: var(--r-md); }
+:root .content .panel .hist-card, :root .content .panel .hist-card:hover { border-left-color: var(--line); }
+.content .panel .hist-card[data-status='completed'] { --line: var(--ok); }
+.content .panel .hist-card[data-status='in_progress'] { --line: var(--ev-start); }
+.content .panel .hist-card[data-status='failed'] { --line: var(--err); }
+.content .panel .hist-card[data-status='cancelled'] { --line: var(--ev-cancelled); }
+.content .panel :is(.hist-toolbar, .xg-viewport, .roadmap, .conflict, .splitbrain) { border-radius: var(--r-md); }
+.content .panel .xg-notice { border-radius: var(--r-sm); }
+
+/* Badges */
+.content .panel :is(.status, .tag, .status-badge, .hist-chip, .pill, .diag-badge):not(.xg-world *) { border-radius: var(--r-pill); }
+
+/* Empty states */
+.content .panel p.empty { padding: 12px 16px; border: 1px dashed var(--border); border-radius: var(--r-md); }
+
+@media (prefers-reduced-motion: no-preference) {
+  .content .panel :is(.card, .phase, .dcard) { transition: border-color 0.15s ease; }
+}
+@media (max-width: 600px) {
+  .content .panel button.btn, .content .panel select { min-height: 40px; }
+}

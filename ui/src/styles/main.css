@@ -364,7 +364,7 @@ button:disabled { opacity: 0.5; cursor: default; }
 .xg-zoom { min-width: 48px; text-align: center; font-variant-numeric: tabular-nums; color: #8aa0b4; font-family: "JetBrains Mono", "IBM Plex Mono", ui-monospace, monospace; font-size: 13px; }
 /* Toolbar in the same language as the graph: transparent, 1px frame, monospace (beats the skin's generic button rule). */
 :root .xg-toolbar button {
-  min-height: 34px; min-width: 34px; padding: 4px 12px; background: transparent; border: 1px solid rgba(94, 230, 255, 0.28); border-radius: 2px;
+  min-height: 34px; min-width: 34px; padding: 4px 12px; background: transparent; border: 1px solid rgba(94, 230, 255, 0.28); border-radius: 8px;
   color: #c9d6e3; font-family: "JetBrains Mono", "IBM Plex Mono", ui-monospace, monospace; font-size: 12px; letter-spacing: 0.06em; text-transform: uppercase; font-weight: 500;
 }
 :root .xg-toolbar button:hover:not(:disabled) { border-color: rgba(94, 230, 255, 0.7); background: rgba(94, 230, 255, 0.07); box-shadow: 0 0 14px rgba(94, 230, 255, 0.15); }
@@ -441,7 +441,6 @@ button:disabled { opacity: 0.5; cursor: default; }
 .xg-glowing .xg-rings, .xg-glowing .xg-aura, .xg-glowing .xg-nebula, .xg-glowing .xg-edges, .xg-glowing .xg-edge-dots { opacity: calc(1 - var(--galaxy)); }
 .xg-glowing .xg-story:not(:focus-visible), .xg-glowing .xg-hub { opacity: calc(1 - var(--galaxy) * 0.88); }
 .xg-glowing .xg-seq { opacity: calc(1 - var(--galaxy) * 0.55); }
-.xg-far .xg-story { pointer-events: none; }
 
 /* Tiles: dark glass, a faint cyan frame, HUD corners. Monospace. Glow only on accents (current, hover, selection). */
 .xg-node {
@@ -630,6 +629,10 @@ button:disabled { opacity: 0.5; cursor: default; }
 @media (max-width: 900px) {
   .xg-details:not(.xg-details-empty) { top: auto; bottom: 12px; max-height: 50%; }
   .xg-viewport { height: 60vh; }
+}
+/* Phones: the details go under the canvas instead of covering half of it (fullscreen keeps the overlay). */
+@media (max-width: 640px) {
+  .panel:not(.xg-fs) .xg-details:not(.xg-details-empty) { position: static; width: auto; max-height: none; margin-top: 8px; }
 }
 
 /* Fullscreen: the graph panel fills the screen (native Fullscreen API, or a fixed overlay where it is unavailable). */

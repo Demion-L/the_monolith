@@ -1,5 +1,7 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
+import { fetchHandover } from './live/handover';
+import type { HandoverLoadState } from './live/handover';
 import CheckpointsPanel from './components/CheckpointsPanel.vue';
 import HistoryPanel from './components/HistoryPanel.vue';
 import HandoverPanel from './components/HandoverPanel.vue';
@@ -92,6 +94,33 @@ onBeforeUnmount(() => {
   window.removeEventListener('popstate', syncFromHash);
 });
 
+// Project Overview also shows the handover report. It is fetched when the overview is on screen with live data, and
+// dropped on Refresh together with the dashboard snapshot.
+const handover = ref<HandoverLoadState>({ status: 'idle' });
+let handoverRequest = 0;
+async function loadHandover(): Promise<void> {
+  const mine = ++handoverRequest;
+  // A report already on screen stays there while a newer one is fetched.
+  if (handover.value.status !== 'ready') handover.value = { status: 'loading' };
+  try {
+    const report = await fetchHandover();
+    if (mine === handoverRequest) handover.value = { status: 'ready', data: report };
+  } catch (e) {
+    if (mine === handoverRequest) handover.value = { status: 'error', message: e instanceof Error ? e.message : 'The handover report could not be loaded.' };
+  }
+}
+watch([section, () => live.value.status], ([id, status], [previous]) => {
+  if (demo) return;
+  if (status !== 'ready') {
+    handoverRequest++;
+    handover.value = { status: 'idle' };
+  } else if (id === 'overview' && (previous !== 'overview' || handover.value.status === 'idle')) void loadHandover();
+});
+const overviewHandover = computed<HandoverLoadState | undefined>(() => {
+  if (!demo) return handover.value;
+  return scenario.value === 'normal' ? { status: 'ready', data: demoHandover } : undefined;
+});
+
 const data = computed(() => {
   if (demo) return scenarios[scenario.value];
   return live.value.status === 'ready' ? toDashboardData(live.value.data) : null;
@@ -130,6 +159,7 @@ const loading = computed(() => !demo && live.value.status === 'loading');
             :checkpoints="data.checkpoints"
             :history="data.history"
             :missions="data.missions"
+            :handover="overviewHandover"
             @navigate="selectSection"
           />
           <template v-else-if="section === 'history'">

@@ -90,6 +90,8 @@ const arrowPx = computed(() => Math.min(44, Math.max(14, 14 / k.value)));
 
 const linkedCount = computed(() => graph.value.edges.length);
 const unlinkedCount = computed(() => graph.value.stories.length - linkedCount.value);
+/** Current stories that `story-index.md` does not list: drawn without a link, and counted apart from index entries. */
+const outsideIds = computed(() => graph.value.currentOutside.map((c) => c.id).join(', '));
 
 // ---- Selection (view-only; nothing is written anywhere) ----
 const selectedKey = ref<string | null>(null);
@@ -108,8 +110,11 @@ watch(graph, (g) => {
   }
 });
 
+const details = ref<HTMLElement | null>(null);
 function toggle(key: string): void {
   selectedKey.value = selectedKey.value === key ? null : key;
+  // On a phone the details sit under the canvas: show them without moving the page further than needed.
+  if (selectedKey.value !== null && window.matchMedia?.('(max-width: 640px)').matches) void nextTick(() => details.value?.scrollIntoView?.({ block: 'nearest' }));
 }
 function clear(): void {
   selectedKey.value = null;
@@ -119,6 +124,10 @@ function clear(): void {
 /** The node under the pointer: its links light up too (view state only). */
 const hoverKey = ref<string | null>(null);
 const focusKey = ref<string | null>(null);
+/** Zoomed far out the story lines are all but invisible: rerouting them on every hover would only cost paint time. */
+function onStoryEnter(key: string): void {
+  if (galaxy.value <= 0.6) hoverKey.value = key;
+}
 /** Story boxes as the lines see them: the outer ring of the node, larger while it is swollen. */
 const edgeRects = computed(() => {
   const m = new Map(rects.value);
@@ -158,7 +167,9 @@ const related = computed(() => {
 // ---- Camera: pan (tx, ty) and zoom (k) of the canvas only; the page and the details panel never scale ----
 const MIN_K = 0.1;
 const MAX_K = 2.5;
-const DRAG_THRESHOLD = 4; // screen px: below it a press is a click, not a drag
+const DRAG_THRESHOLD = 4; // screen px: below it a press on the canvas is a click, not a pan
+// A node is a target first and a draggable thing second: a click with a little pointer jitter must still select it.
+const NODE_DRAG_THRESHOLD: Record<string, number> = { mouse: 8, pen: 10, touch: 12 };
 const tx = ref(0);
 const ty = ref(0);
 const k = ref(1);
@@ -338,7 +349,7 @@ function capture(el: Element | null, id: number, on: boolean): void {
 }
 
 // ---- Dragging a node ----
-interface Drag { key: string; sx: number; sy: number; origin: Pt; moved: boolean }
+interface Drag { key: string; sx: number; sy: number; origin: Pt; moved: boolean; pans: { tx: number; ty: number } | null }
 let drag: Drag | null = null;
 let suppressClick = false;
 
@@ -347,15 +358,24 @@ function onNodeDown(e: PointerEvent, key: string): void {
   const r = rects.value.get(key);
   if (r === undefined) return;
   e.stopPropagation(); // a press on a node never pans the canvas
-  drag = { key, sx: e.clientX, sy: e.clientY, origin: { x: r.x, y: r.y }, moved: false };
+  // Zoomed far out a story is only a few pixels: dragging it pans the canvas (a tap still selects), so a pan gesture
+  // that happens to start on a star does not rearrange the galaxy.
+  const story = (e.currentTarget as HTMLElement | null)?.dataset.testid === 'graph-story';
+  const pans = story && galaxy.value > 0.6 ? { tx: tx.value, ty: ty.value } : null;
+  drag = { key, sx: e.clientX, sy: e.clientY, origin: { x: r.x, y: r.y }, moved: false, pans };
   capture(e.currentTarget as HTMLElement | null, e.pointerId, true);
 }
 function onNodeMove(e: PointerEvent, key: string): void {
   if (drag === null || drag.key !== key) return;
   const dx = e.clientX - drag.sx;
   const dy = e.clientY - drag.sy;
-  if (!drag.moved && Math.hypot(dx, dy) < DRAG_THRESHOLD) return;
+  if (!drag.moved && Math.hypot(dx, dy) < (NODE_DRAG_THRESHOLD[e.pointerType] ?? NODE_DRAG_THRESHOLD.mouse)) return;
   drag.moved = true;
+  if (drag.pans !== null) {
+    panning.value = true;
+    panBy(drag.pans.tx + dx - tx.value, drag.pans.ty + dy - ty.value);
+    return;
+  }
   dragging.value = key;
   overrides.value = new Map(overrides.value).set(key, { x: drag.origin.x + dx / k.value, y: drag.origin.y + dy / k.value });
 }
@@ -369,6 +389,7 @@ function onNodeUp(e: PointerEvent, key: string): void {
   }
   drag = null;
   dragging.value = null;
+  panning.value = false;
   capture(e.currentTarget as HTMLElement | null, e.pointerId, false);
 }
 function onNodeClick(key: string): void {
@@ -536,7 +557,8 @@ function roadmapStateNote(): string | null {
         {{ graph.phases.length }} {{ graph.phases.length === 1 ? 'phase' : 'phases' }} ·
         {{ graph.stories.length }} {{ graph.stories.length === 1 ? 'story' : 'stories' }} in the index ·
         {{ linkedCount }} confirmed {{ linkedCount === 1 ? 'link' : 'links' }} ·
-        {{ unlinkedCount }} not linked
+        {{ unlinkedCount + graph.currentOutside.length }} not linked<template v-if="graph.currentOutside.length > 0">
+        ({{ unlinkedCount }} from the index · {{ graph.currentOutside.length }} current outside the index: {{ outsideIds }})</template>
         <template v-if="graph.stories.length === 0 && graph.phases.length > 0"> · no stories to link</template>
       </p>
 
@@ -580,7 +602,7 @@ function roadmapStateNote(): string | null {
         >
           <div class="xg-sky" :style="skyStyle" aria-hidden="true" data-testid="graph-sky"></div>
 
-          <div class="xg-world" :class="{ 'xg-glowing': galaxy > 0, 'xg-far': galaxy > 0.6 }" :style="worldStyle" :data-k="k" :data-tx="tx" :data-ty="ty" data-testid="graph-canvas">
+          <div class="xg-world" :class="{ 'xg-glowing': galaxy > 0 }" :style="worldStyle" :data-k="k" :data-tx="tx" :data-ty="ty" data-testid="graph-canvas">
             <div
               v-for="n in nebulae"
               :key="`neb-${n.key}`"
@@ -726,7 +748,7 @@ function roadmapStateNote(): string | null {
               @pointerup="onNodeUp($event, s.key)"
               @pointercancel="onNodeUp($event, s.key)"
               @click="onNodeClick(s.key)"
-              @pointerenter="hoverKey = s.key"
+              @pointerenter="onStoryEnter(s.key)"
               @pointerleave="hoverKey = null"
               @focus="focusKey = s.key"
               @blur="focusKey = null"
@@ -767,7 +789,7 @@ function roadmapStateNote(): string | null {
           </div>
         </div>
 
-        <aside class="xg-details" :class="{ 'xg-details-empty': selectedKey === null }" aria-live="polite" data-testid="graph-details" @keydown.esc="clear">
+        <aside ref="details" class="xg-details" :class="{ 'xg-details-empty': selectedKey === null }" aria-live="polite" data-testid="graph-details" @keydown.esc="clear">
           <p v-if="selectedKey === null" class="muted" data-testid="graph-details-empty">Select a phase or a story to see its details. Press Escape to clear the selection.</p>
 
           <template v-else-if="selectedPhase">

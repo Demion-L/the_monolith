@@ -17,7 +17,7 @@
  * `EvidenceRecord`. Command lines and notes are redacted for obvious secrets; redaction is best effort.
  */
 import { type GitView } from './git.js';
-import type { EvidenceLevel, EvidenceProvenance, EvidenceResult, Freshness, FreshnessReason } from './types.js';
+import type { EvidenceLevel, EvidenceProvenance, EvidenceResult, Freshness, FreshnessReason, HandoverFailures } from './types.js';
 export type { EvidenceLevel, EvidenceProvenance, EvidenceResult, Freshness, FreshnessReason };
 export declare const EVIDENCE_REL = "memory/long-term/verification";
 export declare const EVIDENCE_SCHEMA = 1;
@@ -106,4 +106,13 @@ export interface AssessedEvidence {
     level: EvidenceLevel;
 }
 export declare function assessAll(projectRoot: string, records: EvidenceRecord[], view: GitView, excludeRels: string[]): AssessedEvidence[];
+/**
+ * Whether recorded failures still concern the current revision. A view over the same records: no level, count or gate
+ * changes, and history is never removed. One "check" is one recorded command line; its latest run decides.
+ *  - CURRENT:  the latest run failed on a clean tree at HEAD, and the tree is still clean.
+ *              A run or a tree with uncommitted changes cannot be compared, so it is UNKNOWN.
+ *  - RESOLVED: the latest run is VERIFIED (observed pass, same revision, clean tree). A REPORTED or stale pass is not enough.
+ *  - UNKNOWN:  everything else, including commands whose stored text was redacted or cut (they may name different checks).
+ */
+export declare function assessFailures(assessed: readonly AssessedEvidence[]): HandoverFailures;
 //# sourceMappingURL=evidence.d.ts.map

@@ -8,8 +8,8 @@
 import { sanitizeSingleLine } from '../brief/sanitize.js';
 import { compareStrings } from '../brief/selectors.js';
 import { buildGovernanceReport } from '../governance/check.js';
-import { loadStoryAuthority, readDashboardModel, resolveStoryStateIn } from '../readmodel/index.js';
-import { assessAll, evidenceStore, listEvidence, EVIDENCE_REL } from './evidence.js';
+import { loadStoryAuthority, readDashboardModel, resolveStoryStateIn, storyIdentity } from '../readmodel/index.js';
+import { assessAll, assessFailures, evidenceStore, listEvidence, EVIDENCE_REL } from './evidence.js';
 import { readGitView } from './git.js';
 import { buildExecutionStatus } from '../hooks/execution-status.js';
 import { resolveWorktreeRoot } from '../coordinatorium/context.js';
@@ -167,8 +167,9 @@ export function buildHandoverReport(projectRoot, deps = {}) {
         c[key(a.level)]++;
         evByStory.set(a.record.storyId, c);
     }
+    const failures = assessFailures(assessed);
     if (evCounts.failed > 0)
-        issues.push(native({ code: 'EVIDENCE_FAILED', kind: 'attention', message: `${evCounts.failed} recorded check(s) failed.`, basis: evidenceDirRel }));
+        issues.push(native({ code: 'EVIDENCE_FAILED', kind: 'attention', message: `${evCounts.failed} recorded check(s) failed: ${failures.current} of a check still failing at this revision, ${failures.resolved} of a check verified since, ${failures.unknown} of unknown current relevance.`, basis: evidenceDirRel }));
     if (evCounts.stale > 0)
         issues.push(native({ code: 'EVIDENCE_STALE', kind: 'attention', message: `${evCounts.stale} recorded check(s) predate later changes (potentially stale); re-run them.`, basis: evidenceDirRel }));
     if (evCounts.unknown > 0)
@@ -232,14 +233,21 @@ export function buildHandoverReport(projectRoot, deps = {}) {
     const awaiting = [];
     const unverifiedStories = [];
     if (ctx !== null) {
-        const seen = new Set();
-        for (const raw of [...storyIds].sort(compareStrings)) {
-            const r = resolveStoryStateIn(ctx, raw);
-            if (seen.has(r.storyId))
-                continue;
-            seen.add(r.storyId);
-            const ms = byStory.get(raw) ?? byStory.get(r.storyId) ?? [];
-            const ev = evByStory.get(raw) ?? evByStory.get(r.storyId) ?? { verified: 0, reported: 0, stale: 0, unknown: 0, failed: 0 };
+        // One story may be spelled differently by different documents (`1.1` in the roadmap, `STORY 1.1` in the index):
+        // group the spellings first, so it is counted once and keeps the missions and evidence of every spelling.
+        const spellings = new Map();
+        for (const raw of [...storyIds].sort(compareStrings))
+            spellings.set(storyIdentity(raw), [...(spellings.get(storyIdentity(raw)) ?? []), raw]);
+        for (const aliases of spellings.values()) {
+            const r = resolveStoryStateIn(ctx, aliases[0]);
+            const ms = aliases.flatMap((a) => byStory.get(a) ?? []);
+            const ev = { verified: 0, reported: 0, stale: 0, unknown: 0, failed: 0 };
+            for (const a of aliases) {
+                const c = evByStory.get(a);
+                if (c !== undefined)
+                    for (const k of Object.keys(ev))
+                        ev[k] += c[k];
+            }
             const entry = r.finalization.state === 'FINALIZED' || r.finalization.state === 'LISTED_NOT_FINAL' ? r.finalization.entries[0] : undefined;
             const indexStatus = entry?.status ?? null;
             const finalized = r.finalization.state === 'FINALIZED';
@@ -316,7 +324,9 @@ export function buildHandoverReport(projectRoot, deps = {}) {
     const shownIssues = sortedIssues.slice(0, MAX_HANDOVER_ISSUES);
     if (trimmed)
         shownIssues.push(native({ code: 'ISSUES_TRUNCATED', kind: 'attention', message: `${issues.length - MAX_HANDOVER_ISSUES} more issue(s) not shown; run \`monolith governance check\`.`, basis: 'monolith governance check' }));
+    const checkState = new Map(failures.checks.map((c) => [c.command, c.state]));
     const items = assessed.slice(-MAX_HANDOVER_EVIDENCE).map((a) => ({
+        ...(a.level === 'FAILED' ? { failureState: checkState.get(a.record.command) ?? 'UNKNOWN' } : {}),
         id: a.record.id,
         storyId: a.record.storyId,
         command: a.record.command,
@@ -355,6 +365,7 @@ export function buildHandoverReport(projectRoot, deps = {}) {
             counts: evCounts,
             items,
             groups,
+            failures: { ...failures, checks: failures.checks.slice(0, MAX_HANDOVER_GROUPS) },
             unreadableRecords: listing.unreadable.length,
             recordsTruncated: listing.truncated,
             storiesWithoutVerifiedEvidence: unverifiedStories.sort(compareStrings),

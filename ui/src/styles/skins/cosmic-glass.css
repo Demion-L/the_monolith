@@ -80,7 +80,7 @@
 :root[data-skin="cosmic-glass"] .panel {
   background: var(--surface);
   backdrop-filter: var(--glass-blur);
-  border-radius: 10px;
+  border-radius: var(--r-md);
   box-shadow: var(--glass-edge), var(--glass-shadow);
   padding: 18px 22px;
 }
@@ -92,13 +92,13 @@
 :root[data-skin="cosmic-glass"] .panel h3 { font-size: var(--fs-h3); font-weight: 650; }
 :root[data-skin="cosmic-glass"] .card {
   background: var(--surface-2);
-  border-radius: 8px;
+  border-radius: var(--r-md);
   box-shadow: var(--glass-edge);
   line-height: 1.55;
 }
 :root[data-skin="cosmic-glass"] .phase {
   background: var(--surface-2);
-  border-radius: 8px;
+  border-radius: var(--r-md);
   box-shadow: var(--glass-edge);
   line-height: 1.55;
 }

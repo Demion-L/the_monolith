@@ -32,7 +32,7 @@ import {
 } from '../root/index.js';
 import { STORY_ID_RE } from '../coordinatorium/types.js';
 import { changedBetween, type GitView } from './git.js';
-import type { EvidenceLevel, EvidenceProvenance, EvidenceResult, Freshness, FreshnessReason } from './types.js';
+import type { EvidenceLevel, EvidenceProvenance, EvidenceResult, Freshness, FreshnessReason, HandoverFailureCheck, HandoverFailures } from './types.js';
 
 export type { EvidenceLevel, EvidenceProvenance, EvidenceResult, Freshness, FreshnessReason };
 
@@ -346,4 +346,42 @@ export function assessAll(projectRoot: string, records: EvidenceRecord[], view: 
     const a = assessFreshness(record, view, changed);
     return { record, freshness: a.freshness, reason: a.reason, level: classifyEvidence(record, a) };
   });
+}
+
+/**
+ * Whether recorded failures still concern the current revision. A view over the same records: no level, count or gate
+ * changes, and history is never removed. One "check" is one recorded command line; its latest run decides.
+ *  - CURRENT:  the latest run failed on a clean tree at HEAD, and the tree is still clean.
+ *              A run or a tree with uncommitted changes cannot be compared, so it is UNKNOWN.
+ *  - RESOLVED: the latest run is VERIFIED (observed pass, same revision, clean tree). A REPORTED or stale pass is not enough.
+ *  - UNKNOWN:  everything else, including commands whose stored text was redacted or cut (they may name different checks).
+ */
+export function assessFailures(assessed: readonly AssessedEvidence[]): HandoverFailures {
+  const byCommand = new Map<string, AssessedEvidence[]>();
+  for (const a of assessed) byCommand.set(a.record.command, [...(byCommand.get(a.record.command) ?? []), a]);
+  const out: HandoverFailures = { current: 0, resolved: 0, unknown: 0, checks: [] };
+  for (const [command, runs] of byCommand) {
+    const failedRuns = runs.filter((a) => a.level === 'FAILED').length;
+    if (failedRuns === 0) continue;
+    // Time of recording, then id: ids allocated in different worktrees need not be chronological.
+    const latest = runs.reduce((x, y) => (Date.parse(y.record.recordedAt) >= Date.parse(x.record.recordedAt) ? y : x));
+    const ambiguous = command.includes('[REDACTED]') || command.endsWith('…');
+    let state: HandoverFailureCheck['state'] = 'UNKNOWN';
+    if (latest.level === 'FAILED' && latest.freshness === 'REVISION_MATCH' && latest.record.dirty === false) state = 'CURRENT';
+    else if (latest.level === 'VERIFIED' && !ambiguous) state = 'RESOLVED';
+    out[state === 'CURRENT' ? 'current' : state === 'RESOLVED' ? 'resolved' : 'unknown'] += failedRuns;
+    out.checks.push({
+      command,
+      state,
+      failedRuns,
+      latestId: latest.record.id,
+      latestLevel: latest.level,
+      latestRecordedAt: latest.record.recordedAt,
+      latestGitHead: latest.record.gitHead,
+      latestFreshnessReason: latest.reason,
+    });
+  }
+  const rank = { CURRENT: 0, UNKNOWN: 1, RESOLVED: 2 } as const;
+  out.checks.sort((a, b) => rank[a.state] - rank[b.state] || Date.parse(b.latestRecordedAt) - Date.parse(a.latestRecordedAt));
+  return out;
 }

@@ -99,6 +99,18 @@
 .mc-phase-done .mc-phase-st { color: var(--c-ok); }
 .mc-phase-current .mc-phase-st { color: var(--c-active); }
 
+/* Current objective, project state and attention */
+/* The legacy `.ov-block + .ov-block` reset removes spacing and top padding: restore both for the top-level blocks. */
+.panel.mc > .ov-block:not(.mc-head) { margin-top: 16px; }
+.panel.mc > .mc-card.ov-block { padding-top: 20px; }
+.panel.mc > .mc-strip.ov-block { padding-top: 14px; }
+.mc-objective .mc-story { margin-top: 8px; padding-top: 0; border-top: 0; }
+.mc-strip-h { flex: 1 0 100%; }
+.mc-attn { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 10px; }
+.mc-attn li { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 2px 10px; align-items: baseline; padding: 10px 12px; border: 1px solid var(--border); border-radius: 10px; background: var(--surface-2); min-width: 0; }
+.mc-attn-t { font-weight: 600; font-size: var(--fs-secondary); }
+.mc-attn-d { grid-column: 2; font-size: var(--fs-meta); }
+
 /* Main grid */
 .mc-grid-main { margin-top: 16px; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); align-items: stretch; }
 .mc-card { padding: 20px 24px; }
@@ -174,6 +186,7 @@
   .mc-phase + .mc-phase::before { width: 18px; margin: 0 8px; }
 }
 @media (max-width: 560px) {
+  .panel.mc > .mc-card.ov-block { padding-top: 16px; }
   .mc-tiles { grid-template-columns: minmax(0, 1fr); }
   .mc-card { padding: 16px; }
   .mc-ev { grid-template-columns: 34px minmax(0, 1fr); }

@@ -125,9 +125,9 @@ describe('LIVE knowledge', () => {
     expect(w.get('[data-testid="knowledge-title"]').text()).toContain('LLLL');
   });
 
-  it('makes no network request besides the one dashboard call', async () => {
+  it('makes no network request besides the two reads of the overview', async () => {
     const { spy } = await live({ ...base(), hypotheses: sec([view()]), decisions: sec([]) });
-    expect(spy.mock.calls.map((c) => (c as unknown[])[0])).toEqual(['/api/dashboard']);
+    expect(spy.mock.calls.map((c) => (c as unknown[])[0])).toEqual(['/api/dashboard', '/api/handover']); // the second one is the overview's Project state
   });
 
   it('DEMO stays isolated from LIVE', async () => {

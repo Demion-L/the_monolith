@@ -40,6 +40,26 @@ export type EvidenceLevel = 'VERIFIED' | 'REPORTED' | 'STALE' | 'UNKNOWN' | 'FAI
 
 export const HANDOVER_SCHEMA = 1;
 
+/** Whether a recorded failure still concerns the current revision (see `assessFailures`). Not an evidence level. */
+export type FailureState = 'CURRENT' | 'RESOLVED' | 'UNKNOWN';
+export interface HandoverFailureCheck {
+  command: string;
+  state: FailureState;
+  failedRuns: number;
+  latestId: string;
+  latestLevel: EvidenceLevel;
+  latestRecordedAt: string;
+  latestGitHead: string | null;
+  latestFreshnessReason: FreshnessReason;
+}
+/** Failed records split by the state of their check: `current + resolved + unknown` equals `counts.failed`. */
+export interface HandoverFailures {
+  current: number;
+  resolved: number;
+  unknown: number;
+  checks: HandoverFailureCheck[];
+}
+
 /**
  * - READY_FOR_REVIEW:   every source was readable and nothing needs attention before a human reviews it.
  * - REVIEW_WITH_ISSUES: reviewable, but the report lists issues (governance findings, failed/stale evidence,
@@ -83,6 +103,8 @@ export interface HandoverEvidenceItem {
   dirty: boolean | null;
   /** Project-relative source file. */
   source: string;
+  /** Additive; set on FAILED items only. */
+  failureState?: FailureState;
 }
 
 /**
@@ -201,6 +223,8 @@ export interface HandoverReport {
     items: HandoverEvidenceItem[];
     /** Additive. Per-command aggregates over all records; absent in reports of older versions. */
     groups: HandoverEvidenceGroup[];
+    /** Additive; absent in reports of older versions. */
+    failures?: HandoverFailures;
     unreadableRecords: number;
     recordsTruncated: boolean;
     /** Stories with at least one completed mission and no VERIFIED evidence. */

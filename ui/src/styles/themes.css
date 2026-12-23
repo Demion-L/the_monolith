@@ -1,0 +1,94 @@
+/* Two themes, one layout (BETA-020). Loaded last.
+   Classic: strict everywhere, after the Overview tiles: thin gradient hairline, flat fill, no glow, no icons.
+   Cosmic Glass: bright everywhere, after the Handover cards: a colour per category (--k), accent line, soft glow.
+   Colour is never the only carrier of meaning: every status keeps its text label. Galaxy scene is not styled here. */
+
+.mc-ticon { display: none; }
+
+/* ======================================================= Classic ================================================= */
+:root:not([data-skin='cosmic-glass']) {
+  --frame: linear-gradient(140deg, color-mix(in srgb, var(--c-active) 45%, var(--border)), var(--border) 40%, color-mix(in srgb, var(--c-mission) 40%, var(--border)));
+}
+:root:not([data-skin='cosmic-glass']) .content .panel :is(.card:not(.hist-card), .phase, .dcard, .hv-v2, .hv-passport, .hv-acard, .hv-sc, .hv-block, .mc-attn li, .xg-details) {
+  border: 1px solid transparent; border-radius: 14px; box-shadow: none;
+  /* --hv-surface-base is the opaque theme surface: inside Handover the plain tokens are see-through. */
+  background: linear-gradient(var(--hv-surface-base), var(--hv-surface-base)) padding-box, var(--frame) border-box;
+}
+:root:not([data-skin='cosmic-glass']) .content .panel :is(.hv-v2, .hv-acard, .hv-sc, .hv-block)::before,
+:root:not([data-skin='cosmic-glass']) .content .panel :is(.hv-v2, .hv-acard, .hv-sc, .hv-block, .hv-passport)::after,
+:root:not([data-skin='cosmic-glass']) .content .panel .hv-passport::before { content: none; }
+:root:not([data-skin='cosmic-glass']) .content .panel :is(.hv-aicon, .hv-bicon) { display: none; }
+:root:not([data-skin='cosmic-glass']) .content .panel :is(.hv-num, .hv-ring-n, .hv-rb-n) { text-shadow: none; }
+:root:not([data-skin='cosmic-glass']) .content .panel :is(.hv-ring-seg, .hv-ring svg *, .hv-rbring svg *, .hv-colbar, .hv-level-dot) { filter: none; box-shadow: none; }
+:root:not([data-skin='cosmic-glass']) .content .panel .hv-v2 .hv-verdict-title { background: none; -webkit-text-fill-color: var(--text); color: var(--text); }
+:root:not([data-skin='cosmic-glass']) .content .panel :is(.hv-kicker, .hv-alink) { color: var(--accent); }
+:root:not([data-skin='cosmic-glass']) .content .panel .hv-v2 .hv-chip { background: transparent; }
+/* Graph controls follow the theme; the scene itself keeps its own look. */
+:root:not([data-skin='cosmic-glass']) .content .xg-toolbar button { border: 1px solid var(--control-border); background: var(--surface-2); color: var(--text); box-shadow: none; }
+:root:not([data-skin='cosmic-glass']) .content .xg-toolbar button:hover:not(:disabled) { border-color: var(--accent); }
+
+/* ===================================================== Cosmic Glass ============================================== */
+/* A colour per category. */
+:root[data-skin='cosmic-glass'] .content .panel :where(.mc-tile, .mc-card, .mc-strip, .card, .phase, .dcard, .mc-attn li, .xg-details) { --k: var(--hv-violet); }
+:root[data-skin='cosmic-glass'] .content .panel .mc-tiles > li:nth-child(1) { --k: var(--hv-cyan); }
+:root[data-skin='cosmic-glass'] .content .panel .mc-tiles > li:nth-child(2) { --k: var(--hv-mint); }
+:root[data-skin='cosmic-glass'] .content .panel .mc-tiles > li:nth-child(3) { --k: var(--hv-violet); }
+:root[data-skin='cosmic-glass'] .content .panel .mc-tiles > li:nth-child(4) { --k: var(--hv-sky); }
+:root[data-skin='cosmic-glass'] .content .panel .mc-tiles > li:nth-child(5) { --k: var(--hv-pink); }
+:root[data-skin='cosmic-glass'] .content .panel .mc-objective { --k: var(--hv-violet); }
+:root[data-skin='cosmic-glass'] .content .panel .mc-now { --k: var(--hv-cyan); }
+:root[data-skin='cosmic-glass'] .content .panel .mc-last { --k: var(--hv-mint); }
+:root[data-skin='cosmic-glass'] .content .panel .mc-strip { --k: var(--hv-sky); }
+:root[data-skin='cosmic-glass'] .content .panel .mc-activity { --k: var(--hv-indigo); }
+:root[data-skin='cosmic-glass'] .content .panel .mc-attention { --k: var(--hv-pink); }
+:root[data-skin='cosmic-glass'] .content .panel :is(.mc-attn li, .dcard):nth-child(4n + 1) { --k: var(--hv-pink); }
+:root[data-skin='cosmic-glass'] .content .panel :is(.mc-attn li, .dcard):nth-child(4n + 2) { --k: var(--hv-violet); }
+:root[data-skin='cosmic-glass'] .content .panel :is(.mc-attn li, .dcard):nth-child(4n + 3) { --k: var(--hv-cyan); }
+:root[data-skin='cosmic-glass'] .content .panel :is(.mc-attn li, .dcard):nth-child(4n) { --k: var(--hv-mint); }
+/* Roadmap phases take the colour of their reported status. */
+:root[data-skin='cosmic-glass'] .content .panel .phase:has(.tone-progress) { --k: var(--hv-cyan); }
+:root[data-skin='cosmic-glass'] .content .panel .phase:has(.tone-done) { --k: var(--hv-mint); }
+:root[data-skin='cosmic-glass'] .content .panel .phase:has(.tone-warn) { --k: var(--hv-pink); }
+:root[data-skin='cosmic-glass'] .content .panel .phase.phase-active { --k: var(--hv-cyan); box-shadow: 0 0 34px -12px var(--hv-cyan); }
+:root[data-skin='cosmic-glass'] .content .panel .hist-card { --k: var(--line); }
+/* ADR cards take the colour of their declared status; the badge keeps the word and matches the frame. */
+:root[data-skin='cosmic-glass'] .content .panel [data-testid='decisions-list'] .card:has(.tag.tone-ok) { --k: var(--hv-mint); }
+:root[data-skin='cosmic-glass'] .content .panel [data-testid='decisions-list'] .card:has(.tag.tone-warn) { --k: var(--hv-pink); }
+:root[data-skin='cosmic-glass'] .content .panel [data-testid='decisions-list'] .card:has(.tag.tone-neutral) { --k: var(--hv-grey); }
+:root[data-skin='cosmic-glass'] .content .panel [data-testid='decisions-list'] .card .tag { color: var(--k); border-color: var(--k); }
+:root[data-skin='cosmic-glass'] .content .panel [data-testid='decisions-list'] .card .tag.tone-neutral { color: var(--muted); }
+
+/* The Handover card: coloured frame, accent line with a soft halo on the top edge, a glow in the corner. */
+:root[data-skin='cosmic-glass'] .content .panel :is(.mc-tile, .mc-card, .mc-strip, .card, .phase, .dcard, .mc-attn li, .xg-details) {
+  border: 1px solid color-mix(in srgb, var(--k) 42%, var(--border)); border-radius: 12px;
+  background-image:
+    linear-gradient(90deg, transparent, color-mix(in srgb, var(--k) 55%, transparent) 14%, var(--k) 50%, color-mix(in srgb, var(--k) 55%, transparent) 86%, transparent),
+    radial-gradient(ellipse 60% 16px at 50% 0, color-mix(in srgb, var(--k) 30%, transparent), transparent 75%),
+    radial-gradient(circle 70px at 26px 26px, color-mix(in srgb, var(--k) 16%, transparent), transparent),
+    linear-gradient(160deg, color-mix(in srgb, var(--k) 10%, transparent), transparent 55%);
+  background-size: 100% 2px, 100% 100%, 100% 100%, 100% 100%; background-repeat: no-repeat; background-position: top;
+}
+:root[data-skin='cosmic-glass'] .content .panel :is(.mc-tile, .mc-card, .mc-strip)::before { content: none; }
+:root[data-skin='cosmic-glass'] .content .panel .hist-card { border-left-color: var(--line); }
+:root[data-skin='cosmic-glass'] .content .panel :is(.mc-h, .dcard h3) { color: var(--text); }
+:root[data-skin='cosmic-glass'] .content .panel .mc-objective .mc-h::before {
+  content: '◎'; display: inline-grid; place-items: center; width: 30px; height: 30px; margin-right: 10px; vertical-align: middle;
+  border: 1px solid var(--k); border-radius: 9px; color: var(--k); background: color-mix(in srgb, var(--k) 12%, transparent);
+}
+
+/* Tiles: icon in a coloured square beside a large number, title under them, as on the Handover attention cards. */
+:root[data-skin='cosmic-glass'] .content .panel .mc-tile { display: grid; grid-template-columns: auto minmax(0, 1fr); align-content: start; align-items: center; gap: 6px 12px; }
+:root[data-skin='cosmic-glass'] .content .panel .mc-tile > * { grid-column: 1 / -1; }
+:root[data-skin='cosmic-glass'] .content .panel .mc-tile > .mc-ticon {
+  display: grid; grid-column: 1; grid-row: 1; place-items: center; width: 34px; height: 34px; font-weight: 700;
+  border: 1px solid var(--k); border-radius: 9px; color: var(--k); background: color-mix(in srgb, var(--k) 12%, transparent);
+  box-shadow: 0 0 14px -4px var(--k);
+}
+:root[data-skin='cosmic-glass'] .content .panel .mc-tile > :is(.mc-tile-n, .mc-tile-d) { grid-column: 2; grid-row: 1; text-shadow: 0 0 18px color-mix(in srgb, var(--k) 70%, transparent); }
+:root[data-skin='cosmic-glass'] .content .panel .mc-tile > .mc-tile-k { color: var(--text); font-weight: 700; }
+:root[data-skin='cosmic-glass'] .content .panel .mc-tile > .mc-btn { justify-self: start; }
+
+@media (hover: hover) {
+  :root[data-skin='cosmic-glass'] .content .panel :is(.mc-tile, .card, .phase, .dcard):hover { border-color: color-mix(in srgb, var(--k) 70%, var(--border)); }
+  :root[data-skin='cosmic-glass'] .content .panel .hist-card:hover { border-left-color: var(--line); }
+}

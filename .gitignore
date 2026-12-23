@@ -7,4 +7,4 @@ package-lock.json
 
 # Finalization lock: runtime only. A killed `finalize` leaves it behind, and as an untracked file it would make every
 # `monolith evidence run` of the recovery DIRTY. The next `apply` reclaims it.
-.monolith/memory/working/finalize.lock
+.monolith/memory/working/finalize.lock*

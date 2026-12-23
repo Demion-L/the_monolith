@@ -1,3 +1,3 @@
 # MONOLITH runtime lock. A killed `monolith finalize` leaves it behind; never commit it. An untracked lock would make
 # every `monolith evidence run` of the recovery DIRTY. The next `apply` reclaims the lock of a dead process.
-finalize.lock
+finalize.lock*

@@ -21,6 +21,7 @@ describe('init: finalization lock', () => {
     git('init', '-q');
     await scaffoldInstance(dir, { projectName: 'p', language: 'typescript', packageManager: 'pnpm', aiTool: 'claude', finalizationProtocol: 'finalize-story', protocols: ['finalize-story'], monolithRoot: root });
     writeFileSync(join(dir, root, 'memory/working/finalize.lock'), 'x');
+    writeFileSync(join(dir, root, 'memory/working/finalize.lock.recovery'), 'x');
     writeFileSync(join(dir, root, 'memory/working/other.lock'), 'x');
     const untracked = git('status', '--porcelain', '--untracked-files=all');
     expect(untracked).not.toContain('finalize.lock');

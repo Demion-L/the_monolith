@@ -56,6 +56,7 @@ MEMORY-RECONSTRUCTION-001 (48 Stories) поэтому `NOT_READY`.
 - Прерванная кампания в реальном репозитории оставляет изменения вне `memory/working/` (`execution-history.md`,
   `HANDOFF.md`), поэтому цитируемые Evidence перестают быть `VERIFIED`. Гейт свежести не ослаблялся: восстановление —
   commit частичного состояния, новые Evidence, новый манифест и новый digest владельца.
+- В digest с `preserve` входит hash всего `active.md`: любая его правка после `plan` делает digest устаревшим.
 - В манифесте кампании `"none"` заменяется на `{"preserve": "BETA-020"}`, Evidence записываются заново,
   digest получается новый.
 - Существующие proposals и их digest не меняются: значения `"none"` и `contains` работают по-прежнему.

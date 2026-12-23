@@ -4,9 +4,9 @@ import { currentSkin, isSkinId, setSkin, SKINS } from '../skin';
 import type { SkinId } from '../skin';
 
 const labels: Record<SkinId, string> = {
-  classic: 'Elegant Glass',
+  'elegant-glass': 'Elegant Glass',
   'cosmic-glass': 'Cosmic Glass',
-  'boring-corporate': 'Boring Corporate',
+  'corporate': 'Corporate',
 };
 
 const selected = ref<SkinId>(currentSkin());

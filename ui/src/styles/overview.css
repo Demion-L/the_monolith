@@ -276,8 +276,8 @@
 /* No active story (the state after a finalization) or an unreadable one: same bar, hollow pill. */
 .mc-idle-bar .mc-story-k { margin: 0; }
 .mc-idle-bar .unknown { color: inherit; font-style: normal; }
-/* Boring Corporate has no decorative icons. */
-:root[data-skin='boring-corporate'] .mc-pill-ico, :root[data-skin='boring-corporate'] .mc-stag::before { display: none; }
+/* Corporate has no decorative icons. */
+:root[data-skin='corporate'] .mc-pill-ico, :root[data-skin='corporate'] .mc-stag::before { display: none; }
 
 /* Active mission branches: one row each; the git state is a labelled mark on the right. */
 .mc-blist, .mc-bmarks { list-style: none; margin: 0; padding: 0; }

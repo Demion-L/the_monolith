@@ -21,3 +21,13 @@
 
 - Origin: supplied by the owner (2026-12-23) as `Obsidian Glass Monument in Shadow.png` (1672×941) for the Elegant Glass theme; the original is unchanged. How the image was made was not stated.
 - Method: converted to WebP at quality 84, same size and proportions.
+
+## corporate-bg.webp
+
+- Origin: supplied by the owner (2026-12-23) as `Minimal Pearl Architecture in Soft Light.png` (1672×941) for the Corporate theme; the original is unchanged. How the image was made was not stated.
+- Method: converted to WebP at quality 82, same size and proportions.
+
+## wordmark-letters.webp, wordmark-slab.webp
+
+- Origin: supplied by the owner (2026-12-23) as `Monolith wordmark with emerald inlays.png` (1672×941), the MONOLITH name in the sidebar; the original is unchanged. How the image was made was not stated.
+- Method: cropped to the wordmark and resized to 660×113. `letters`: the letters as a transparency mask (backdrop removed), coloured by the theme. `slab`: the pillar standing for the "I", original pixels, backdrop removed. Nothing redrawn.

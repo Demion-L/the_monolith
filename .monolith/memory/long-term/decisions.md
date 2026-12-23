@@ -91,3 +91,15 @@ Updated by the finalize-story skill when a story records a decision that is not 
 **Context:** The acceptance matrix proposed 14 Stories as ready, 22 as acceptable with documented limitations, 1 not ready and 11 unknown.
 **Decision:** The owner accepted the 14 and the 22 (with their documented limitations) and approved `campaign apply` for digest `82957eaf6a17f40cba33a48ae8fb3a47399716f22c3f3b0cbc036bd25c1c0398` only. BETA-020 stays active; the other 12 are not finalized.
 **Consequences:** Applied 2026-12-23 at HEAD `01c5567`. Acceptance of the Security Stories does **not** mean that G-LOCK passed, that SEC-001B.3 / TOCTOU is closed, that any other registered Security debt is resolved, or that STATE-003 is allowed.
+
+---
+
+## DEC-2026-0007 — Owner visual acceptance of the final Mission Control design
+
+**Date:** 2026-12-23
+**Story:** BETA-020 — final visual consistency pass (Mission MIS-0051)
+**Status:** Active
+
+**Context:** The final visual campaign before the release ended at checkpoint MIS-0051-CKPT-0010.
+**Decision:** The owner passed the final visual acceptance and approved all changes: Cosmic Glass; Elegant Glass with the Obsidian Architecture backdrop; Corporate with the Pearl Architecture backdrop; the MONOLITH wordmark for light and dark themes. IDEA-032 (the wordmark) is implemented. Feature freeze: no further design improvements.
+**Consequences:** Visual acceptance only: not a security or functional acceptance, and it finalizes nothing — BETA-020 stays open as part of the release campaign. npm is not published and no tag is moved.

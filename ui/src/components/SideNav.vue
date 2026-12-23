@@ -39,7 +39,12 @@ function onKeydown(event: KeyboardEvent): void {
       <div class="brand">
         <img class="brand-logo" src="../assets/monolith-mark.webp" alt="" width="40" height="40" />
         <span class="brand-text">
-          <strong>MONOLITH</strong>
+          <!-- The wordmark is the owner's artwork; the name stays in the DOM for readers. -->
+          <strong class="brand-word">
+            <span class="sr-only">MONOLITH</span>
+            <span class="brand-letters" aria-hidden="true"></span>
+            <span class="brand-slab" aria-hidden="true"></span>
+          </strong>
           <span class="muted">Mission Control</span>
         </span>
       </div>

@@ -31,3 +31,6 @@
   :root[data-skin] .shell-main > .topbar:not(:has(select)) { position: absolute; top: 8px; right: 64px; z-index: 3; padding: 0; border: 0; background: transparent; }
   :root[data-skin] .shell-main > .topbar:not(:has(select)) button { min-height: 40px; }
 }
+
+/* Refresh shares the header row: the wordmark gives it room. */
+@media (max-width: 420px) { :root[data-skin] .brand-word { width: 132px; } }

@@ -132,7 +132,7 @@ describe('Project Overview — skins and layout', () => {
     vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify(model()), { status: 200, headers: { 'content-type': 'application/json' } })));
     const w = mount(App);
     await flushPromises();
-    for (const skin of ['classic', 'cosmic-glass']) {
+    for (const skin of ['elegant-glass', 'cosmic-glass']) {
       document.documentElement.setAttribute('data-skin', skin);
       expect(w.find('[data-testid="ov-identity"]').exists()).toBe(true);
       expect(w.find('[data-testid="ov-focus"]').exists()).toBe(true);

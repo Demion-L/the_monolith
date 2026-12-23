@@ -1,9 +1,21 @@
 /* Themes, one layout (BETA-020). Loaded last.
-   Elegant Glass (id 'classic'): strict everywhere, after the Overview tiles: thin gradient hairline, flat fill, no glow, no icons.
+   Elegant Glass (id 'elegant-glass'): strict everywhere, after the Overview tiles: thin gradient hairline, flat fill, no glow, no icons.
    Cosmic Glass: bright everywhere, after the Handover cards: a colour per category (--k), accent line, soft glow.
    Colour is never the only carrier of meaning: every status keeps its text label. Galaxy scene is not styled here. */
 
 .mc-ticon { display: none; }
+
+/* The sidebar wordmark, the same in every theme. */
+.brand-word { position: relative; display: block; width: 168px; max-width: 100%; aspect-ratio: 660 / 113; margin-bottom: 4px; }
+.brand-letters, .brand-slab { position: absolute; inset: 0; width: 100%; height: 100%; }
+/* The letters take the theme's text colour, so they stay readable on light themes. */
+.brand-letters {
+  background: currentColor;
+  -webkit-mask: url('../assets/wordmark-letters.webp') center / contain no-repeat;
+  mask: url('../assets/wordmark-letters.webp') center / contain no-repeat;
+}
+.brand-slab { background: url('../assets/wordmark-slab.webp') center / contain no-repeat; }
+@media (forced-colors: active) { .brand-letters { forced-color-adjust: none; background: CanvasText; } }
 
 /* ======================================================= Elegant Glass ================================================= */
 :root {
@@ -11,50 +23,50 @@
   --frame: linear-gradient(140deg, color-mix(in srgb, var(--c-active) 45%, var(--border)), var(--border) 40%, color-mix(in srgb, var(--c-mission) 40%, var(--border)));
 }
 /* Cards are see-through, so the frame cannot be a background under the fill: it is a masked ring on ::after. */
-:root[data-skin='classic'] { --glass-fill: color-mix(in srgb, var(--hv-surface-base) 70%, transparent); }
-:root[data-skin='classic'] .content .panel :is(.card:not(.hist-card), .phase, .dcard, .hv-v2, .hv-passport, .hv-acard, .hv-sc, .hv-block, .mc-attn li) {
+:root[data-skin='elegant-glass'] { --glass-fill: color-mix(in srgb, var(--hv-surface-base) 70%, transparent); }
+:root[data-skin='elegant-glass'] .content .panel :is(.card:not(.hist-card), .phase, .dcard, .hv-v2, .hv-passport, .hv-acard, .hv-sc, .hv-block, .mc-attn li) {
   position: relative; border: 1px solid transparent; border-radius: 14px; box-shadow: none; background: var(--glass-fill);
 }
-:root[data-skin='classic'] .content .panel :is(.card:not(.hist-card), .phase, .dcard, .hv-v2, .hv-passport, .hv-acard, .hv-sc, .hv-block, .mc-attn li)::after {
+:root[data-skin='elegant-glass'] .content .panel :is(.card:not(.hist-card), .phase, .dcard, .hv-v2, .hv-passport, .hv-acard, .hv-sc, .hv-block, .mc-attn li)::after {
   content: ''; position: absolute; inset: 0; width: auto; height: auto; padding: 1px; border-radius: inherit; pointer-events: none;
   opacity: 1; filter: none; transform: none; background: var(--frame);
   -webkit-mask: linear-gradient(black 0 0) content-box, linear-gradient(black 0 0);
   -webkit-mask-composite: xor;
   mask: linear-gradient(black 0 0) content-box exclude, linear-gradient(black 0 0);
 }
-:root[data-skin='classic'] .content .panel :is(.mc-card, .mc-tile, .mc-strip) { background: var(--glass-fill); }
+:root[data-skin='elegant-glass'] .content .panel :is(.mc-card, .mc-tile, .mc-strip) { background: var(--glass-fill); }
 /* The graph details box is positioned over the canvas: it stays opaque. */
-:root[data-skin='classic'] .content .panel .xg-details {
+:root[data-skin='elegant-glass'] .content .panel .xg-details {
   border: 1px solid transparent; border-radius: 14px; box-shadow: none;
   background: linear-gradient(var(--hv-surface-base), var(--hv-surface-base)) padding-box, var(--frame) border-box;
 }
 /* Inner boxes: the same frame. The fill is opaque, otherwise the frame gradient would show through it.
    Borders that carry a status (coloured or dashed) and control borders keep their own colour. */
-:root[data-skin='classic'] .content :is(.mc-brow, .mc-statusbar, .mc-stag, .mc-chips li, .mc-meta li, .mc-ladder li, .mc-att-list > li, .hist-toolbar, .hist-chip, .hist-result, .hv-calm, .hv-glass, .hv-tile, .hv-ids code, .tabs, .xg-notice, .roadmap) {
+:root[data-skin='elegant-glass'] .content :is(.mc-brow, .mc-statusbar, .mc-stag, .mc-chips li, .mc-meta li, .mc-ladder li, .mc-att-list > li, .hist-toolbar, .hist-chip, .hist-result, .hv-calm, .hv-glass, .hv-tile, .hv-ids code, .tabs, .xg-notice, .roadmap) {
   border: 1px solid transparent;
   background: linear-gradient(color-mix(in srgb, var(--text) 4%, var(--hv-surface-base)) 0 0) padding-box, var(--frame) border-box;
 }
-:root[data-skin='classic'] .content .panel :is(.hv-v2, .hv-acard, .hv-sc, .hv-block)::before,
-:root[data-skin='classic'] .content .panel .hv-passport::before { content: none; }
-:root[data-skin='classic'] .content .panel :is(.hv-aicon, .hv-bicon) { display: none; }
-:root[data-skin='classic'] .content .panel :is(.hv-num, .hv-ring-n, .hv-rb-n) { text-shadow: none; }
-:root[data-skin='classic'] .content .panel :is(.hv-ring-seg, .hv-ring svg *, .hv-rbring svg *, .hv-colbar, .hv-level-dot) { filter: none; box-shadow: none; }
-:root[data-skin='classic'] .content .panel .hv-v2 .hv-verdict-title { background: none; -webkit-text-fill-color: var(--text); color: var(--text); }
-:root[data-skin='classic'] .content .panel :is(.hv-kicker, .hv-alink) { color: var(--accent); }
-:root[data-skin='classic'] .content .panel .hv-v2 .hv-chip { background: transparent; }
+:root[data-skin='elegant-glass'] .content .panel :is(.hv-v2, .hv-acard, .hv-sc, .hv-block)::before,
+:root[data-skin='elegant-glass'] .content .panel .hv-passport::before { content: none; }
+:root[data-skin='elegant-glass'] .content .panel :is(.hv-aicon, .hv-bicon) { display: none; }
+:root[data-skin='elegant-glass'] .content .panel :is(.hv-num, .hv-ring-n, .hv-rb-n) { text-shadow: none; }
+:root[data-skin='elegant-glass'] .content .panel :is(.hv-ring-seg, .hv-ring svg *, .hv-rbring svg *, .hv-colbar, .hv-level-dot) { filter: none; box-shadow: none; }
+:root[data-skin='elegant-glass'] .content .panel .hv-v2 .hv-verdict-title { background: none; -webkit-text-fill-color: var(--text); color: var(--text); }
+:root[data-skin='elegant-glass'] .content .panel :is(.hv-kicker, .hv-alink) { color: var(--accent); }
+:root[data-skin='elegant-glass'] .content .panel .hv-v2 .hv-chip { background: transparent; }
 /* Graph controls follow the theme; the scene itself keeps its own look. */
-:root[data-skin='classic'] .content .xg-toolbar button { border: 1px solid var(--control-border); background: var(--surface-2); color: var(--text); box-shadow: none; }
-:root[data-skin='classic'] .content .xg-toolbar button:hover:not(:disabled) { border-color: var(--accent); }
+:root[data-skin='elegant-glass'] .content .xg-toolbar button { border: 1px solid var(--control-border); background: var(--surface-2); color: var(--text); box-shadow: none; }
+:root[data-skin='elegant-glass'] .content .xg-toolbar button:hover:not(:disabled) { border-color: var(--accent); }
 
 /* Background picture (owner's choice): one fixed layer; surfaces above it are see-through, cards stay opaque. */
-:root[data-skin='classic'] { background: var(--bg); }
-:root[data-skin='classic'] body { background: transparent; isolation: isolate; }
-:root[data-skin='classic'] body::before {
+:root[data-skin='elegant-glass'] { background: var(--bg); }
+:root[data-skin='elegant-glass'] body { background: transparent; isolation: isolate; }
+:root[data-skin='elegant-glass'] body::before {
   content: ''; position: fixed; inset: 0; z-index: -1; pointer-events: none;
   background: url('../assets/elegant-glass-bg.webp') center bottom / cover no-repeat;
 }
-:root[data-skin='classic'] :is(.sidebar, .topbar) { background: color-mix(in srgb, var(--hv-surface-base) 46%, transparent); }
-:root[data-skin='classic'] .content .panel:not(.xg-fs) { background: color-mix(in srgb, var(--hv-surface-base) 42%, transparent); }
+:root[data-skin='elegant-glass'] :is(.sidebar, .topbar) { background: color-mix(in srgb, var(--hv-surface-base) 46%, transparent); }
+:root[data-skin='elegant-glass'] .content .panel:not(.xg-fs) { background: color-mix(in srgb, var(--hv-surface-base) 42%, transparent); }
 
 /* ===================================================== Cosmic Glass ============================================== */
 /* A colour per category. */

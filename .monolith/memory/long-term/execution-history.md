@@ -393,3 +393,12 @@ Each entry is written by the finalize-story skill at story completion.
 The 36 entries above dated 2026-12-23 were generated from the manifest as approved. Where an entry says "pending owner
 approval of the campaign digest", that was the state when the manifest was written; the owner then approved the 36 Stories
 and digest `82957eaf6a17f40cba33a48ae8fb3a47399716f22c3f3b0cbc036bd25c1c0398` (DEC-2026-0006). The entries are kept unchanged.
+
+---
+
+## BETA-020 — Interactive Mission Control & Project Universe (2026-12-23)
+
+**Phase:** 11 — Public Beta & Product Maturity
+**Decision:** Finalized under the owner's conditional approval (DEC-2026-0008); publication stays with the owner.
+**Build:** PASS
+**Capsule:** `.monolith/memory/working/phases/phase-11/stories/interactive-mission-control.md`

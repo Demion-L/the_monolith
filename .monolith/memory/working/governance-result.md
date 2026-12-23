@@ -8,8 +8,6 @@ stability: volatile
 
 **Status:** PASS
 **Date:** 2026-12-23
-**Story:** BETA-001 — Structured update/validate/reconcile output; version 0.2.0-beta.1
+**Story:** BETA-020 — Interactive Mission Control & Project Universe
 
-**Source:** campaign MEMORY-RECONSTRUCTION-001; written by `monolith finalize campaign` from OBSERVED `monolith evidence run` records that were VERIFIED at the campaign plan; not a hand-written attestation.
-**Records:**
-- EVD-0368: `node dist/cli/index.js governance check` → pass (OBSERVED, exit 0, HEAD d3cba44ff437)
+`monolith governance check`: 0 errors, 2 known warnings (ADR-017-followups frontmatter; MIS-0007 story PARALLEL-001 unknown) (EVD-0443). The executing agent's own report, not an independent check.

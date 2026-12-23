@@ -21,7 +21,7 @@ recorded before; where a fact is not recorded it says UNKNOWN.
 
 - **Phases are themes, not a strict time line.** Themes overlap; the order is the order of the owner's preliminary architectural
   reference, checked against dates. The arrows Mission Control draws between phases are document order, **not dependencies**.
-- **Only `memory/working/story-index.md` records finalized Stories** (41 after campaign MEMORY-RECONSTRUCTION-001 of 2026-12-23: 5 earlier and 36 finalized retroactively; the finalization date is not the merge date). A Story is linked to a Phase by its
+- **Only `memory/working/story-index.md` records finalized Stories** (42: 41 after campaign MEMORY-RECONSTRUCTION-001 of 2026-12-23, plus BETA-020 the same day; 5 earlier and 36 finalized retroactively; the finalization date is not the merge date). A Story is linked to a Phase by its
   position there. The tables below describe other work **descriptively**; a row in a table is not a registered Story.
 - **Phase `Status` uses the existing four values and means one thing: delivery of the phase's own Goal.** `COMPLETE` = every
   deliverable named in the Goal is merged to `main`. `IN PROGRESS` = a deliverable named in the
@@ -170,7 +170,7 @@ Git shows the project's first commit on 2026-06-21 (`validate` prototype, Webway
 | UI-001A, UI-001B.1/.2/.3 | Dashboard skeleton, typed read model, loopback HTTP API, live data | MERGED · FINALIZED 2026-12-23 (001A and 001B.2 accepted with limitations) | 2026-10-23…26 | `da612a4`, `c99fa70`, `34eb93d`, `a7c81a5` |
 | UI-002B…F, UI-003A/D | Skin infrastructure, sidebar shell, Cosmic Glass, visual audit, animated navigation, appearance and typography | MERGED · not finalized | 2026-10-27…11-04 | merges `56082ac`…`306edb6`, `174b41b`, `c468e56` |
 | `monolith ui` launcher | CLI launcher and README | MERGED | 2026-10-28 | merge `838e3ff` |
-| BETA-020 Mission Control phases 1–3 | Structured overview/roadmap, interactive diagnostics, Roadmap Navigator, hypotheses/ADR (UI-004, UI-006) | MERGED · umbrella Story BETA-020 still open | 2026-11-12…17 | `75bc380`, `214bc4a`, `c9d32b6`, merges `e3eb1e9`, `462f93e` |
+| BETA-020 Mission Control phases 1–3 | Structured overview/roadmap, interactive diagnostics, Roadmap Navigator, hypotheses/ADR (UI-004, UI-006) | MERGED · umbrella Story BETA-020 FINALIZED 2026-12-23 | 2026-11-12…17 | `75bc380`, `214bc4a`, `c9d32b6`, merges `e3eb1e9`, `462f93e` |
 | Execution Graph | Constellation graph (`820598f`), status colours and phase sequence (`1577ec9`), Semantic Zoom with Strategic view (`7317855`; the Strategic view was removed again by `c0614b0`, galaxy-spiral layout and nebulae follow), roadmap-link emphasis (`bcb70f6`) | MERGED · VERIFIED then at `ce64bcd` (EVD-0138…0143; freshness is HEAD-bound) · not finalized | 2026-11-19…12-20 | Missions MIS-0024, MIS-0032 |
 | Development History, Knowledge Lab, Handover section | Read models and panels | MERGED · not finalized | 2026-11-20 | `eb6748c`, `8596be9`, `f5ab0ca` |
 | Project Overview redesign | Mission Control overview | MERGED | 2026-12-17 | `a992c7b` |
@@ -300,12 +300,11 @@ Git shows the project's first commit on 2026-06-21 (`validate` prototype, Webway
 
 ---
 
-## Open umbrella Story
+## Umbrella Story BETA-020
 
-**BETA-020** (registered 2026-11-16, `38caee5`) is an **open umbrella Story**, not a finalized one. Its registered title still says
-"MONOLITH v0.2.0-beta.1 / Interactive Mission Control & Project Universe", while many Missions in MIS-0004…MIS-0053 link to it (not all: e.g. MIS-0002 and MIS-0007 link other story ids, several link none) and the work spans
-Beta 1 through Beta 6 (Phases 6–11). It is not in `story-index.md`. Whether to close, split or retitle it is an owner decision
-(see the reconstruction report).
+**BETA-020** (registered 2026-11-16, `38caee5`) was the open umbrella Story for Beta 1 to Beta 7 (Phases 6–11). It was finalized on
+2026-12-23 under the owner's conditional approval (DEC-2026-0008), against the `0.2.0-beta.7` checklist; no separate acceptance criteria
+had been recorded for it. Its registration title said "MONOLITH v0.2.0-beta.1". Publication of beta.7 is still the owner's step.
 
 **Backlog and candidates** (not decisions): CONTEXT-001B (`monolith context <topic>`), SEC-001 residuals, TD-007b, STATE-001, MEM-001,
 DOCINT-001, Review Gate v1 (ADR-026), corpus relationship density, Engineering Gate runtime (ADR-003).
@@ -316,7 +315,7 @@ Terra persistence and Webway improvements belong to Webway: https://github.com/D
 ## Current Focus
 
 Active Phase: 11 — Public Beta & Product Maturity
-Active Story: BETA-020 — open umbrella Story (see `active.md`)
+Active Story: —
 
 ---
 
@@ -334,6 +333,6 @@ Active Story: BETA-020 — open umbrella Story (see `active.md`)
 | 8 | 6 | COMPLETE |
 | 9 | 4 | IN PROGRESS |
 | 10 | 0 | IN PROGRESS |
-| 11 | 5 | IN PROGRESS |
+| 11 | 6 | IN PROGRESS |
 
 Finalization does not change a phase's Status: that means delivery of the phase Goal (see each Basis).

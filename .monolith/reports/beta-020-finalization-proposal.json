@@ -1,0 +1,46 @@
+{
+ "schemaVersion": 1,
+ "story": {
+  "id": "BETA-020",
+  "title": "Interactive Mission Control & Project Universe",
+  "phase": "phase-11",
+  "phaseHeading": "Phase 11 — Public Beta & Product Maturity",
+  "slug": "interactive-mission-control",
+  "date": "2026-12-23"
+ },
+ "expectedCurrentStory": {
+  "contains": "BETA-020"
+ },
+ "work": {
+  "objective": "Interactive Mission Control & Project Universe. Registered 2026-11-16 as the umbrella Story \"MONOLITH v0.2.0-beta.1\"; the work grew across Beta 1 to Beta 7 (roadmap Phases 6–11).",
+  "implementationSummary": "Mission Control (overview, history, roadmap, execution graph, handover, knowledge lab, decisions, diagnostics; three themes), Managed Execution and multi-host Missions, and preparation of the 0.2.0-beta.7 release. The release is prepared but not published and not tagged.",
+  "filesChanged": [
+   "src/",
+   "ui/",
+   "dist/",
+   "templates/",
+   "docs/",
+   "package.json"
+  ],
+  "tests": "Core 3909/3909 and UI 686/686 passed; release checklist docs/release/0.2.0-beta.7-acceptance.md checks 1–10 (EVD-0420…0443).",
+  "keyDecisions": "DEC-2026-0002, DEC-2026-0004, DEC-2026-0007, DEC-2026-0008. No separate acceptance criteria were ever recorded for this umbrella Story: it is finalized against the beta.7 checklist and the recorded owner visual acceptances. Limitations: npm publication and the tag are pending; G-LOCK NOT PASSED; Durable State security acceptance open; Codex /hooks trust review not tested; Windows and macOS not verified; the Durable State prune fix a1ce7fe has had no independent review.",
+  "adrs": [
+   "ADR-010",
+   "ADR-028",
+   "ADR-029"
+  ],
+  "lessons": "A CI failure that passes on rerun can be a real race: TEST-5 was a prune-attempt defect present since at least beta.4."
+ },
+ "summary": "Mission Control and the release line up to 0.2.0-beta.7, prepared and accepted against its checklist; publication is pending the owner.",
+ "keyOutputs": [
+  "ui/",
+  "docs/release/0.2.0-beta.7.md",
+  "docs/release/0.2.0-beta.7-acceptance.md",
+  "CHANGELOG.md"
+ ],
+ "history": {
+  "phaseName": "11 — Public Beta & Product Maturity",
+  "decision": "Finalized under the owner's conditional approval (DEC-2026-0008); publication stays with the owner.",
+  "build": "PASS"
+ }
+}

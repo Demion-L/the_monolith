@@ -16,22 +16,16 @@ Update this file at the end of each work session before closing.
 
 ## Active Story
 
-**BETA-020** — open umbrella Story (registered 2026-11-16, not finalized). See `active.md` and the "Open umbrella Story" section of
-`roadmap-index.md`. Last finalization: campaign MEMORY-RECONSTRUCTION-001 (2026-12-23). Registered, finalized Stories: 41.
+None. **BETA-020** was finalized on 2026-12-23 (DEC-2026-0008). Registered, finalized Stories: 42; the 12 items excluded from
+MEMORY-RECONSTRUCTION-001 stay unfinalized with reasons in `roadmap-index.md`.
 
 ---
 
-## Objective (2026-12-20, updated 2026-12-23 — MEMORY-RECONSTRUCTION-001, Mission MIS-0033, STATE-DRIFT-001 / backlog IDEA-008)
+## Objective (2026-12-23 — Mission MIS-0020, "The Hyper Release")
 
-The project memory was rebuilt from documented facts. `roadmap-index.md` now defines 11 phases (Phase 11, Public Beta & Product Maturity, is
-active) and lists every merged item with its own state: MERGED, VERIFIED (then, mostly `STALE` now), OWNER-ACCEPTED (only where a
-document records it) and FINALIZED are kept apart. **A merge is not an acceptance.** `story-index.md` is written only by
-`monolith finalize`; nothing was finalized by hand.
-
-The owner accepted ADR-029 (DEC-2026-0003), declined a blanket approval of 48 Stories (DEC-2026-0005), then accepted 36 of them
-after a retrospective matrix (DEC-2026-0006). Campaign MEMORY-RECONSTRUCTION-001 was applied on 2026-12-23: 14 ready and 22 with
-documented limitations are finalized; 12 are not (reasons in `roadmap-index.md`). Security acceptance does not mean G-LOCK passed,
-SEC-001B.3/TOCTOU is closed, other Security debts are resolved, or STATE-003 is allowed. BETA-020 stays open.
+`0.2.0-beta.7` is prepared and passed its acceptance checklist on `fc22bfd` ([checklist](../../../docs/release/0.2.0-beta.7-acceptance.md)).
+Tarball sha256 `def4a3edca1b95263ae1d3d5cc7818650bcff87e03dcc2dd0b845d42c9ca1176`. **Nothing is published or tagged.**
+On the way IDEA-031 (pending-prune TEST-5) turned out to be a real prune race; fixed in `a1ce7fe`, not independently reviewed.
 
 ---
 
@@ -61,24 +55,24 @@ SEC-001B.3/TOCTOU is closed, other Security debts are resolved, or STATE-003 is 
 
 ## Constraints
 
-- **Do not publish to npm.** `v0.2.0-beta.6` is tagged and unpublished; the public Hyper Release is `0.2.0-beta.7` (not prepared). The owner's record of that decision (DEC-2026-0002) is in local commit `827a31c` of `worktree-beta6-release`, not in `main`.
-- Missions MIS-0020 and MIS-0031 belong to other worktrees; do not checkpoint or finish them.
-- Do not remove or replace BETA-020 in `active.md` to get past a finalization gate. The applied campaign digest approves nothing else. Do not finalize BETA-020. Do not change UI design from this Mission.
-- SEC-001 (root containment) was resolved by SEC-001A (ADR-009, 2026-10-22) and the SEC-001B series. SEC-001B.3/TOCTOU (ADR-013) is documented only.
-- `proposed` ADRs awaiting owner decision: ADR-013, 016, 017, 025, 026, 027 (ADR-015 is superseded by ADR-028; ADR-017-followups.md lacks frontmatter — governance warning).
-- Missions link to the umbrella BETA-020, not to per-item Stories, so Mission → Story → Evidence cannot be read from `state` alone;
-  the roadmap tables carry the mapping descriptively. Do not invent per-Story acceptance criteria or owner decisions retroactively.
-- `monolith evidence` freshness is tied to `HEAD`: re-run checks at the commit being approved before `campaign plan`.
+- **Do not publish to npm and do not create `v0.2.0-beta.7`** without the owner's explicit permission. `v0.2.0-beta.6` is not moved.
+- Feature freeze: no new functional or hardening campaigns.
+- G-LOCK (ADR-016 §14.2) is **NOT PASSED**; STATE-003 does not start. Durable State security acceptance is open.
+- Private Ideas are not published.
+- `proposed` ADRs awaiting owner decision: ADR-013, 016, 017, 025, 026, 027. `ADR-017-followups.md` lacks frontmatter and MIS-0007 names
+  story PARALLEL-001 that no document lists (two known governance warnings).
+- Missions were linked to the umbrella BETA-020, not to per-item Stories. Do not invent per-Story acceptance criteria or owner decisions retroactively.
+- `monolith evidence` freshness is tied to `HEAD`.
 
 ---
 
 ## Next Step
 
-Owner decisions (none made on the owner's behalf):
+Owner decisions:
 
-1. Decide DISCOVERY-PUBLISH-001 and the `proposed` ADRs.
-2. Decide whether to accept any of the 11 UNKNOWN items (the 7 UI ones need a visual review).
-3. BETA-020 closure, split or retitle.
+1. Publish or not: `npm publish <tarball> --tag beta` from the accepted tarball, then tag `v0.2.0-beta.7` on the release commit.
+2. After publication: update "not published" in the release notes and CHANGELOG, and refresh the `dist-tag` statements.
+3. `proposed` ADRs; DISCOVERY-PUBLISH-001; the 11 UNKNOWN items.
 
 ---
 

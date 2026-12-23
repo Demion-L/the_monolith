@@ -534,3 +534,15 @@ Use this when you need to know:
 **Key outputs:** AGENTS.md
 
 ---
+
+### BETA-020 — Interactive Mission Control & Project Universe
+
+**Date:** 2026-12-23
+**Status:** COMPLETED
+**Capsule:** `.monolith/memory/working/phases/phase-11/stories/interactive-mission-control.md`
+
+**Summary:** Mission Control and the release line up to 0.2.0-beta.7, prepared and accepted against its checklist; publication is pending the owner.
+
+**Key outputs:** ui/, docs/release/0.2.0-beta.7.md, docs/release/0.2.0-beta.7-acceptance.md, CHANGELOG.md
+
+---

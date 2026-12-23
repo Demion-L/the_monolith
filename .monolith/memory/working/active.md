@@ -26,30 +26,23 @@ This document does not independently define the active phase.
 
 ## Current Story
 
-**Story:** BETA-020
-**Title:** Interactive Mission Control & Project Universe (registered 2026-11-16 as "MONOLITH v0.2.0-beta.1")
-**Goal:** Interactive Mission Control & Project Universe
-**Status:** IN PROGRESS — open **umbrella** Story; **not finalized**, not in `story-index.md`
-**Branch:** no single branch. Registered on `feat/beta-020-development` (2026-11-16); since then the work ran as Missions MIS-0004…MIS-0053 in separate worktrees and was merged to `main`.
-**Current milestone:** Beta VII, the Hyper Release (0.2.0-beta.7; prepared and accepted; not published).
+No active story recorded.
 
-**Reconstruction note (2026-12-20, MEMORY-RECONSTRUCTION-001, Mission MIS-0033):** this file said "Beta 1" and "Phase 2 accepted" — both stale. The title above is kept as registered (identifiers are preserved); the scope has since grown across Beta 1…6 (roadmap Phases 6–11). Whether BETA-020 is closed, split or retitled is an **owner decision**. The roadmap phases and the state of every merged item are in `roadmap-index.md` (reconstructed from git, ADRs, tags, Missions and Evidence; `STATE-DRIFT-001` in `tech-debt.md`).
-
-Registered, finalized Stories: 41 (`story-index.md`). On 2026-12-23 the owner accepted 36 of 48 reviewed Stories (DEC-2026-0006) and campaign MEMORY-RECONSTRUCTION-001 finalized them; the other 12 stay unfinalized with reasons in `roadmap-index.md`. BETA-020 stays open by owner decision: the campaign left this Story in place through `{"preserve": "BETA-020"}` (ADR-029). Do not remove this Story to get past a gate.
+Previous recorded story: **BETA-020 — Interactive Mission Control & Project Universe** (COMPLETED 2026-12-23)
 
 ---
 
 ## Last Finalization
 
-**Story:** BETA-001 — Structured update/validate/reconcile output; version 0.2.0-beta.1
+**Story:** BETA-020 — Interactive Mission Control & Project Universe
 **Date:** 2026-12-23
-**Capsule:** `.monolith/memory/working/phases/phase-11/stories/story-beta-001.md`
+**Capsule:** `.monolith/memory/working/phases/phase-11/stories/interactive-mission-control.md`
 
 ---
 
 ## Current Operational Focus
 
-As of 2026-12-23: `0.2.0-beta.7` is prepared and passed its acceptance checklist (roadmap Phase 11). Publishing to npm and creating the tag `v0.2.0-beta.7` wait for the owner. Feature freeze: no new functional or hardening campaigns. MIS-0031 and MIS-0051 are completed; in-progress Missions are listed by `monolith mission list`.
+As of 2026-12-23: `0.2.0-beta.7` is prepared and passed its acceptance checklist (roadmap Phase 11). Publishing to npm and creating the tag `v0.2.0-beta.7` wait for the owner. BETA-020 is finalized (DEC-2026-0008); no Story is active. Registered, finalized Stories: 42. Feature freeze: no new functional or hardening campaigns. MIS-0031 and MIS-0051 are completed; in-progress Missions are listed by `monolith mission list`.
 
 Older focus text (CONTEXT-001A, 2026-10-22, 374 tests) is history and is kept in the capsule `phases/phase-1/stories/story-context-001a-monolith-brief.md`, not here. It said SEC-001 and the Mission UI were "not started": **that is no longer true** — SEC-001A/B (ADR-009, ADR-012, ADR-014) and Mission Control (ADR-010) are merged; see `roadmap-index.md` Phases 3 and 6.
 

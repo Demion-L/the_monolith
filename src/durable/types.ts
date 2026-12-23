@@ -413,8 +413,11 @@ export interface EventStore {
    * the attempt and the commit itself when there is none and `requireCommit` is not set — this form does NOT look for
    * referrers), publish `tombstone.json` from the commit, then remove the task's data. Idempotent: a second call
    * finishes an interrupted one. With `requireCommit` it refuses unless a verified `commit` already exists.
+   * `attempt` binds the commit to one attempt: the caller looked for referrers while that attempt was open, so it may
+   * not commit a later one that somebody else opened and nobody has checked yet. Refused unless that attempt is still
+   * open (an already committed prune is finished either way).
    */
-  prune(tombstone: Tombstone, opts?: { requireCommit?: boolean }): Promise<{ removedFiles: number }>;
+  prune(tombstone: Tombstone, opts?: { requireCommit?: boolean; attempt?: number }): Promise<{ removedFiles: number }>;
   /**
    * Optional. Finish an interrupted compaction: remove loose event copies that a verified segment already covers.
    * A copy is removed only if it is byte-identical to the event in the segment; anything else is kept (`keptFiles`)
@@ -435,8 +438,11 @@ export interface EventStore {
   pinReference?(parentId: string, childId: string, at: string): Promise<'pinned' | 'parent-pruned' | 'parent-missing'>;
   /** The references recorded by `pinReference` (pins stay until the parent is pruned). */
   listReferences?(parentId: string): Promise<Array<{ childId: string; at: string }>>;
-  /** Adapter of the pre-register protocol: open a prune attempt (`preparePrune`), remove nothing. Idempotent. */
-  markPruned?(tombstone: Tombstone): Promise<void>;
+  /**
+   * Adapter of the pre-register protocol: open a prune attempt (`preparePrune`), remove nothing. Idempotent. Returns
+   * the number of the open (or committed) attempt, to be passed to `prune`.
+   */
+  markPruned?(tombstone: Tombstone): Promise<number | void>;
   /**
    * Adapter of the pre-register protocol: `decidePrune(abort)` for the open attempt. Throws `TombstoneCommittedError`
    * when the register says `commit`: a committed prune cannot be taken back.

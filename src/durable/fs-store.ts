@@ -667,15 +667,15 @@ export class FsEventStore implements EventStore {
 
   // ----- adapters of the pre-register operations ----------------------------------------------------------------
 
-  async markPruned(tombstone: Tombstone): Promise<void> {
+  async markPruned(tombstone: Tombstone): Promise<number> {
     this.gate('write');
     const taskId = tombstone.taskId;
     const st = this.derive(taskId);
     if (st.kind === 'preparing' || st.kind === 'committed') {
       if ((st.tombstone as Tombstone).headHash !== tombstone.headHash) throw new LogCorruptError(taskId, null, 'a different tombstone already exists');
-      return;
+      return st.attempt as number;
     }
-    await this.preparePrune(tombstone);
+    return (await this.preparePrune(tombstone)).attempt;
   }
 
   async withdrawTombstone(tombstone: Tombstone): Promise<void> {
@@ -690,7 +690,7 @@ export class FsEventStore implements EventStore {
     if (w === 'commit') throw new TombstoneCommittedError(taskId, 'the prune is committed; the tombstone cannot be withdrawn');
   }
 
-  async prune(tombstone: Tombstone, opts: { requireCommit?: boolean } = {}): Promise<{ removedFiles: number }> {
+  async prune(tombstone: Tombstone, opts: { requireCommit?: boolean; attempt?: number } = {}): Promise<{ removedFiles: number }> {
     this.gate('write');
     const taskId = tombstone.taskId;
     let committed: Tombstone | null = null;
@@ -710,6 +710,9 @@ export class FsEventStore implements EventStore {
           // only be finished: an attempt that was ABORTED (by a task that needs the parent) is not silently replaced by a
           // new one that commits without looking for referrers. A pruner that wants another try calls `markPruned` again
           // and does its own check.
+          if (opts.attempt !== undefined && (st.kind !== 'preparing' || st.attempt !== opts.attempt)) {
+            throw new RetentionRefusedError(taskId, 'the prune attempt that was checked for referrers is no longer open');
+          }
           if (st.kind === 'live' && (st.attempt ?? 0) > 0) throw new RetentionRefusedError(taskId, 'its last prune attempt was aborted by a task that needs it');
           if (st.kind === 'preparing' && (st.tombstone as Tombstone).headHash !== tombstone.headHash) {
             throw new LogCorruptError(taskId, null, 'a different tombstone already exists');

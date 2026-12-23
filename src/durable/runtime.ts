@@ -1421,9 +1421,11 @@ export class DurableTasks {
     // referring to it in the meantime (see the pins) must not be left pointing at deleted data.
     const marker = await this.store.readLog(taskId, { afterSeq: Number.MAX_SAFE_INTEGER });
     if (marker.tombstone) {
+      // The attempt is named BEFORE the look for referrers, and only that attempt is committed afterwards.
+      const attempt = (await this.store.markPruned?.(marker.tombstone)) ?? undefined;
       const holder = await this.activeReferrer(taskId);
       if (holder !== null) await this.refuseAfterTombstone(marker.tombstone, holder);
-      await this.store.prune(marker.tombstone);
+      await this.store.prune(marker.tombstone, { attempt });
       this.cache.delete(taskId);
       return marker.tombstone;
     }
@@ -1437,12 +1439,14 @@ export class DurableTasks {
     // The check above can be overtaken: another process may create a task that refers to this one between the
     // check and the removal. So publish the tombstone first (new creations now refuse), then look again
     // (creations that pinned before the tombstone are visible), and take the tombstone back if one is found.
+    let attempt: number | undefined;
     if (this.store.markPruned && this.store.withdrawTombstone) {
-      await this.store.markPruned(tomb);
+      attempt = (await this.store.markPruned(tomb)) ?? undefined;
       const late = await this.activeReferrer(taskId);
       if (late !== null) await this.refuseAfterTombstone(tomb, late);
     }
-    await this.store.prune(tomb);
+    // A child created after the look above aborts `attempt`; another pruner may already have opened the next one.
+    await this.store.prune(tomb, { attempt });
     this.cache.delete(taskId);
     return tomb;
   }

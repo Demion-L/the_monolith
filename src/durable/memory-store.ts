@@ -136,13 +136,13 @@ export class MemoryEventStore implements EventStore {
 
   // ----- adapters of the pre-register operations ------------------------------------------------------------------
 
-  async markPruned(tombstone: Tombstone): Promise<void> {
+  async markPruned(tombstone: Tombstone): Promise<number> {
     const st = this.derive(tombstone.taskId);
     if (st.kind === 'preparing' || st.kind === 'committed') {
       if ((st.tombstone as Tombstone).headHash !== tombstone.headHash) throw new LogCorruptError(tombstone.taskId, null, 'a different tombstone already exists');
-      return;
+      return st.attempt as number;
     }
-    await this.preparePrune(tombstone);
+    return (await this.preparePrune(tombstone)).attempt;
   }
 
   async withdrawTombstone(tombstone: Tombstone): Promise<void> {
@@ -156,12 +156,15 @@ export class MemoryEventStore implements EventStore {
     if (w === 'commit') throw new TombstoneCommittedError(taskId, 'the prune is committed; the tombstone cannot be withdrawn');
   }
 
-  async prune(tombstone: Tombstone, opts: { requireCommit?: boolean } = {}): Promise<{ removedFiles: number }> {
+  async prune(tombstone: Tombstone, opts: { requireCommit?: boolean; attempt?: number } = {}): Promise<{ removedFiles: number }> {
     const taskId = tombstone.taskId;
     let st = this.derive(taskId);
     if (st.kind === 'missing') throw new LogCorruptError(taskId, null, 'cannot prune an unknown task');
     if (st.kind === 'live' || st.kind === 'preparing') {
       if (opts.requireCommit) throw new RetentionRefusedError(taskId, 'no prune decision has been committed for it');
+      if (opts.attempt !== undefined && (st.kind !== 'preparing' || st.attempt !== opts.attempt)) {
+        throw new RetentionRefusedError(taskId, 'the prune attempt that was checked for referrers is no longer open');
+      }
       if (st.kind === 'live' && (st.attempt ?? 0) > 0) throw new RetentionRefusedError(taskId, 'its last prune attempt was aborted by a task that needs it');
       if (st.kind === 'preparing' && (st.tombstone as Tombstone).headHash !== tombstone.headHash) throw new LogCorruptError(taskId, null, 'a different tombstone already exists');
       // `st` was read before `preparePrune` re-derives: only the attempt seen here (or the first) may be committed.

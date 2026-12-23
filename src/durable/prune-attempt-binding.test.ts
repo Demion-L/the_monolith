@@ -92,11 +92,13 @@ describe.each(stores)('a pruner resuming an open attempt is bound to the one it 
     return { store, rt, tomb };
   }
 
-  it('does not commit an attempt somebody opened after its referrer check', async () => {
+  // `reportsAttempt: false` is a custom store whose `LogRead` has no `prune`: the attempt comes from `markPruned`.
+  it.each([true, false])('does not commit an attempt somebody opened after its referrer check (LogRead.prune: %s)', async (reportsAttempt) => {
     const { store, rt, tomb } = await interrupted();
     const atPrune = gate(), mayPrune = gate();
     const resuming = new DurableTasks({ store: wrap(store, {
       prune: async (...args: Parameters<EventStore['prune']>) => { atPrune.open(); await mayPrune.opened; return store.prune(...args); },
+      ...(reportsAttempt ? {} : { readLog: async (...args: Parameters<EventStore['readLog']>) => ({ ...(await store.readLog(...args)), prune: undefined }) }),
     }) });
     const run = resuming.pruneTask('P', { terminalRetentionMs: 0 }).then(() => 'PRUNED', (e) => e.code as string);
     await atPrune.opened;

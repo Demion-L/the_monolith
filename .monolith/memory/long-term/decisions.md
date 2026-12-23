@@ -42,3 +42,16 @@ Updated by the finalize-story skill when a story records a decision that is not 
 **Context:** The implemented lock v3 behaviour reversed parts of a proposed ADR; the owner was asked for four decisions.
 **Decision:** The owner accepted D1–D4. The contract, the decisions and their obligations are recorded in ADR-028 — see the ADR index ([`docs/adr/README.md`](../../../docs/adr/README.md)); they are not repeated here.
 **Consequences:** The earlier lock ADR is superseded. LOCK-RELEASE-001, LOCK-RESIDUAL-001 and the ADR-016 gate G-LOCK remain open.
+
+---
+
+### DEC-2026-0003 — Owner approval of ADR-029 (retroactive finalization)
+
+**Date:** 2026-12-23
+**Story:** BETA-020 — Beta 6 release readiness (Mission MIS-0033; implementation MIS-0052)
+**Status:** Active
+
+**Context:** The 48-Story memory-reconstruction campaign could not be finalized while BETA-020 stays active.
+**Decision:** The owner approved ADR-029 and ordered its implementation and integration — see the ADR index ([`docs/adr/README.md`](../../../docs/adr/README.md)). The approval covers the decision, not the campaign: `campaign apply` still needs the owner's approval of the current digest.
+**Consequences:** `expectedCurrentStory: {"preserve": "<id>"}` exists; BETA-020 stays open and is not finalized. (`DEC-2026-0002` is reserved by an unmerged commit of Mission MIS-0020.)
+

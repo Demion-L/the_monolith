@@ -27,7 +27,7 @@ import { acquireLock } from '../coordinatorium/lock.js';
 import { extractCurrentStory } from '../brief/story.js';
 import { declaresNoActiveStory, maskNonContent } from '../brief/markdown-context.js';
 import { assessConsistency } from './consistency.js';
-import { validDate, validateRelPath } from './proposal.js';
+import { preservedStoryId, validDate, validateRelPath } from './proposal.js';
 const MAX_DOC_BYTES = 4 * 1024 * 1024;
 const LOCK_NAME = 'finalize.lock';
 const sha = (s) => createHash('sha256').update(s).digest('hex');
@@ -375,7 +375,12 @@ const sectionBody = (lines, s) => lines
     .trim();
 const CURRENT_RE = /^##\s+Current Story\s*$/i;
 const LAST_RE = /^##\s+Last Finalization\s*$/i;
-function editActive(content, bodies) {
+/**
+ * `preserveCurrent` (ADR-029): only `## Last Finalization` is written. The
+ * `## Current Story` section must still exist exactly once, is never spliced,
+ * and its lines are compared before and after as a last line of defence.
+ */
+function editActive(content, bodies, preserveCurrent) {
     const lines = content.split('\n');
     const structural = maskNonContent(content).split('\n');
     const cur = findSection(lines, structural, CURRENT_RE);
@@ -388,17 +393,25 @@ function editActive(content, bodies) {
     }
     const c = cur;
     const l = last;
-    if (sectionBody(lines, c) === bodies.current && sectionBody(lines, l) === bodies.last)
+    if ((preserveCurrent || sectionBody(lines, c) === bodies.current) && sectionBody(lines, l) === bodies.last)
         return { state: 'done' };
     const eol = eolOf(content);
     const cr = eol === '\r\n' ? '\r' : '';
     const fill = (body) => [cr, ...body.split('\n').map((x) => x + cr), cr];
     const out = lines.slice();
-    const ordered = [[c, bodies.current], [l, bodies.last]];
+    const ordered = preserveCurrent ? [[l, bodies.last]] : [[c, bodies.current], [l, bodies.last]];
     ordered.sort((a, b) => b[0].start - a[0].start);
     for (const [sec, body] of ordered)
         out.splice(sec.start + 1, sec.end - sec.start - 1, ...fill(body));
-    return { state: 'pending', content: out.join('\n') };
+    const next = out.join('\n');
+    if (preserveCurrent) {
+        const after = next.split('\n');
+        const kept = findSection(after, maskNonContent(next).split('\n'), CURRENT_RE);
+        if (typeof kept === 'string' || after.slice(kept.start, kept.end).join('\n') !== lines.slice(c.start, c.end).join('\n')) {
+            return { state: 'conflict', reason: 'writing "## Last Finalization" would change the preserved "## Current Story" section; nothing is written.' };
+        }
+    }
+    return { state: 'pending', content: next };
 }
 /**
  * Structural identity of an entry: a heading line `<level> <story id> — …`
@@ -723,7 +736,9 @@ function buildInternals(ctx, p) {
         textTarget('handoff', 'handoff', `${r}/context/boot/HANDOFF.md`, (c) => (c === content ? { state: 'done' } : { state: 'pending', content }), `(full replacement, ${Buffer.byteLength(content)} bytes, sha256 ${sha(content).slice(0, 12)}…)`, 'HANDOFF.md does not exist; it is never created automatically');
     }
     const bodies = activeBodies(r, p);
-    textTarget('active', 'active', `${r}/memory/working/active.md`, (c) => editActive(c, bodies), `## Current Story ← ${bodies.current.split('\n')[0]} …\n## Last Finalization ← ${bodies.last.split('\n')[0]} …`, 'active.md does not exist; it is never created automatically');
+    const preserved = preservedStoryId(p.expectedCurrentStory);
+    const currentPreview = preserved === null ? `## Current Story ← ${bodies.current.split('\n')[0]} …` : `## Current Story: unchanged (${preserved} stays active)`;
+    textTarget('active', 'active', `${r}/memory/working/active.md`, (c) => editActive(c, bodies, preserved !== null), `${currentPreview}\n## Last Finalization ← ${bodies.last.split('\n')[0]} …`, 'active.md does not exist; it is never created automatically');
     // two targets must never share a path (a doc update cannot alias a canonical file)
     const seen = new Map();
     for (const it of out) {
@@ -783,7 +798,11 @@ function plan(ctx, p) {
         ? { id: 'targets', status: 'PASS', detail: `${targets.length} write target(s) are inside the instance, regular files and applicable.`, source: 'MONOLITH (safe read, containment, no symlinks)' }
         : { id: 'targets', status: 'FAIL', detail: bad.map((t) => `${t.id} [${t.state}]: ${t.reason}`).join(' | '), source: 'MONOLITH (safe read, containment, no symlinks)' });
     const active = targets.find((t) => t.id === 'active');
-    if (active?.state === 'done') {
+    // ADR-029: a recorded "Last Finalization" says nothing about which story is active, so for `preserve` the guard is
+    // skipped only when there is nothing left to write.
+    const preserved = preservedStoryId(p.expectedCurrentStory);
+    const settled = preserved === null ? active?.state === 'done' : targets.every((t) => t.state === 'done');
+    if (settled) {
         checks.push({ id: 'expected-state', status: 'PASS', detail: 'active.md is already in its final state.', source: 'MONOLITH' });
     }
     else {
@@ -791,6 +810,13 @@ function plan(ctx, p) {
         const exp = p.expectedCurrentStory;
         if (d.kind !== 'present')
             checks.push({ id: 'expected-state', status: 'FAIL', detail: 'active.md could not be read.', source: 'MONOLITH' });
+        else if (typeof exp === 'object' && 'preserve' in exp) {
+            // The whole section, not the brief's excerpt: the same boundaries that `editActive` leaves untouched.
+            const ident = activeStoryIdentityOfActiveMd(d.content);
+            const want = `"${exp.preserve}" stays the active story`;
+            const why = exp.preserve.toLowerCase() === p.story.id.toLowerCase() ? `${p.story.id} cannot be both finalized and preserved.` : !ident.ok ? ident.reason : ident.id !== exp.preserve ? `the active story is "${ident.id}".` : null;
+            checks.push({ id: 'expected-state', status: why === null ? 'PASS' : 'FAIL', detail: why === null ? `Current Story matches the expected state: ${want}; its section is not written.` : `Current Story does not match the expected state: ${want}. ${why}`, source: 'MONOLITH (structural **Story:** field of the whole Current Story section)' });
+        }
         else {
             const ex = extractCurrentStory(d.content);
             const excerpt = ex.excerpt ?? '';

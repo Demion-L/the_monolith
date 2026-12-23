@@ -12,11 +12,17 @@ export declare const PROPOSAL_SCHEMA_VERSION = 1;
  * What the Current Story section of active.md must hold before the transition.
  * There is deliberately no "any": a proposal cannot switch the guard off and
  * silently replace somebody else's active story. `contains` must name the
- * story being finalized (checked in `parseProposal`).
+ * story being finalized (checked in `parseProposal`). `preserve` (ADR-029) is
+ * retroactive finalization: ANOTHER story, named exactly, is active and its
+ * Current Story section is not written at all.
  */
 export type ExpectedCurrentStory = 'none' | {
     contains: string;
+} | {
+    preserve: string;
 };
+/** The story id a proposal declares it must leave active (ADR-029), or null. */
+export declare const preservedStoryId: (e: ExpectedCurrentStory) => string | null;
 export interface FinalizationProposal {
     schemaVersion: 1;
     story: {

@@ -28,7 +28,7 @@ import type { Mission } from '../coordinatorium/types.js';
 import { assessAll, EVIDENCE_REL, listEvidence, type AssessedEvidence } from '../handover/evidence.js';
 import { readGitView } from '../handover/git.js';
 import { applyFinalization, finalizationFootprint, planFinalization, storyRecordedInIndex, writeWorkingFile, type Check, type CheckStatus } from './core.js';
-import { parseProposal, type FinalizationProposal } from './proposal.js';
+import { parseProposal, preservedStoryId, type FinalizationProposal } from './proposal.js';
 
 export const CAMPAIGN_SCHEMA_VERSION = 1;
 const EVIDENCE_KINDS = ['integrity', 'governance'] as const;
@@ -284,6 +284,17 @@ async function evaluate(targetDir: string, m: CampaignManifest, deps: CampaignDe
   if (fp === null) blockers.push('the instance cannot be resolved (monolith.config.json / MONOLITH root).');
   if (cycle.length > 0) blockers.push(`dependency cycle among: ${cycle.join(', ')}.`);
   if (cycle.length > 0) diagnostics.push('Stories in a dependency cycle are not evaluated.');
+  // ADR-029: one preserved story means the whole campaign is retroactive around it. Without `preserve`, the existing
+  // mix ("contains" for the first story, "none" for the later ones) is unchanged.
+  const preserved = m.stories.map((s) => preservedStoryId(s.proposal.expectedCurrentStory)).filter((x): x is string => x !== null);
+  if (preserved.length > 0) {
+    if (preserved.length !== m.stories.length || new Set(preserved).size > 1) {
+      blockers.push('expectedCurrentStory: incompatible expectations; when any story uses {"preserve": …}, every story of the campaign must preserve the same story id.');
+    }
+    for (const p of new Set(preserved)) {
+      for (const s of m.stories) if (s.proposal.story.id.toLowerCase() === p.toLowerCase()) blockers.push(`expectedCurrentStory: story ${s.proposal.story.id} is declared preserved, so this campaign cannot finalize it.`);
+    }
+  }
 
   // Already finalized Stories need no gates: their targets are in their final state (idempotent re-run).
   // `## Last Finalization` in active.md is a single slot, so after a campaign only the LAST Story's `active` target is

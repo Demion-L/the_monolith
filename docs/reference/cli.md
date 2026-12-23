@@ -350,8 +350,8 @@ One story id is finalized once. History and index entries are recognised by the
 heading `## <id> — …` / `### <id> — …` (id compared case-insensitively), and a
 capsule by its `id: story-<id>` frontmatter in any phase; a repeat with other
 title, slug or date is a `conflict` (nothing is written), an identical repeat is
-`ALREADY_FINALIZED`. `expectedCurrentStory` is `"none"` or `{"contains": "…"}`
-naming the story id; `"any"` is not accepted, so a proposal cannot replace an
+`ALREADY_FINALIZED`. `expectedCurrentStory` is `"none"`, `{"contains": "…"}`
+naming the story id, or `{"preserve": "<active story id>"}` (below); `"any"` is not accepted, so a proposal cannot replace an
 unrelated active story. With `{"contains"}`, the active story is identified only by
 the structural field: exactly one line `**Story:** <id> — <title>` (at line start, outside
 code fences and `<!-- -->` comments) in `## Current Story`; its first token must equal the
@@ -363,6 +363,20 @@ not validate the field. Ids in free text never count; a missing, duplicate, conf
 malformed field makes `expected-state` FAIL (plan `NOT_READY`, apply `REFUSED`) and
 active.md is never rewritten automatically. An `active.md` that predates this field needs
 that one line added by the owner before it can be finalized.
+
+**Retroactive finalization (`preserve`, ADR-029).** `{"preserve": "<id>"}` closes already
+finished work while another story stays active. `expected-state` passes only if the single
+`**Story:**` field of `## Current Story` equals `<id>` exactly; `<id>` cannot be the story
+being finalized. Only `## Last Finalization` is written in `active.md`; `## Current Story`
+keeps its bytes. The value is part of the digest, so approval is bound to it, and any change
+of `active.md` after `plan` makes `apply` refuse. In a campaign, either every story preserves
+the same id or none does, and the preserved story cannot be a member. The other checks
+(evidence, Missions, required documents, targets) are unchanged.
+
+If a campaign is interrupted in a real repository, its own writes outside `memory/working/`
+(`execution-history.md`, `HANDOFF.md`) leave the tree dirty, so cited evidence is no longer
+`VERIFIED`. Recovery: commit the partial state, record the evidence again at the new HEAD,
+update the manifest, `plan`, and have the owner approve the new digest.
 
 **Capsule formatting (alpha.4).** MONOLITH renders the Story Capsule in a layout that
 Prettier's Markdown formatter leaves unchanged (a blank line after every heading); the

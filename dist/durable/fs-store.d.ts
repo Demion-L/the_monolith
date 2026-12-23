@@ -161,10 +161,11 @@ export declare class FsEventStore implements EventStore {
         created: boolean;
     }>;
     decidePrune(taskId: string, attempt: number, outcome: PruneOutcome, tombstone?: Tombstone, by?: DecisionBy): Promise<PruneOutcome>;
-    markPruned(tombstone: Tombstone): Promise<void>;
+    markPruned(tombstone: Tombstone): Promise<number>;
     withdrawTombstone(tombstone: Tombstone): Promise<void>;
     prune(tombstone: Tombstone, opts?: {
         requireCommit?: boolean;
+        attempt?: number;
     }): Promise<{
         removedFiles: number;
     }>;

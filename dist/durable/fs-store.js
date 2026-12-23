@@ -617,9 +617,9 @@ export class FsEventStore {
         if (st.kind === 'preparing' || st.kind === 'committed') {
             if (st.tombstone.headHash !== tombstone.headHash)
                 throw new LogCorruptError(taskId, null, 'a different tombstone already exists');
-            return;
+            return st.attempt;
         }
-        await this.preparePrune(tombstone);
+        return (await this.preparePrune(tombstone)).attempt;
     }
     async withdrawTombstone(tombstone) {
         this.gate('write');
@@ -659,6 +659,9 @@ export class FsEventStore {
                     // only be finished: an attempt that was ABORTED (by a task that needs the parent) is not silently replaced by a
                     // new one that commits without looking for referrers. A pruner that wants another try calls `markPruned` again
                     // and does its own check.
+                    if (opts.attempt !== undefined && (st.kind !== 'preparing' || st.attempt !== opts.attempt)) {
+                        throw new RetentionRefusedError(taskId, 'the prune attempt that was checked for referrers is no longer open');
+                    }
                     if (st.kind === 'live' && (st.attempt ?? 0) > 0)
                         throw new RetentionRefusedError(taskId, 'its last prune attempt was aborted by a task that needs it');
                     if (st.kind === 'preparing' && st.tombstone.headHash !== tombstone.headHash) {

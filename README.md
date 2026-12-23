@@ -102,7 +102,7 @@ supported host routes through its hook.
 ## Core Capabilities
 
 Capabilities are listed by what they are for. Everything below ships in the npm
-package `@latysh-development/monolith@0.2.0-beta.6`. Items marked *(opt-in)* need extra
+package `@latysh-development/monolith@0.2.0-beta.7`. Items marked *(opt-in)* need extra
 setup; see [Status & Limitations](#status--limitations).
 
 ### Development Governance
@@ -132,7 +132,7 @@ Latysh Development's own internal infrastructure has used this server from ChatG
 
 ### Execution Visibility
 
-- **Mission Control** — a local, read-only web interface (`monolith ui`).
+- **Mission Control** — a local, read-only web interface (`monolith ui`) with three themes: Cosmic Glass (default), Elegant Glass and Corporate.
 - **Development History, Execution Graph, Project Overview** — missions, checkpoints and relationships as recorded.
 - **Project continuity** — `monolith brief` summarizes project state in the terminal, including whether it looks stale.
 
@@ -158,11 +158,11 @@ Requires Node.js >= 20. Install the current pre-release from the `beta` dist-tag
 
 ```bash
 npm install -g @latysh-development/monolith@beta
-monolith --version      # 0.2.0-beta.6
+monolith --version      # 0.2.0-beta.7
 ```
 
 No build from source is needed: the package ships the CLI, the Mission Control UI and the project templates. The `latest`
-dist-tag still points to an old alpha, so always use `@beta`. Release notes: [`0.2.0-beta.6`](./docs/release/0.2.0-beta.6.md).
+dist-tag still points to an old alpha, so always use `@beta`. Release notes: [`0.2.0-beta.7`](./docs/release/0.2.0-beta.7.md) · [Changelog](./CHANGELOG.md).
 Guides: [installation and upgrade](./docs/guides/installation-and-upgrade.md) · [quick start](./docs/guides/quick-start.md).
 
 Then, in a project directory:
@@ -185,8 +185,8 @@ All commands: [CLI reference](./docs/reference/cli.md).
 | Agent | Status |
 |---|---|
 | Claude Code | supported ([integration guide](./docs/guides/claude-code.md)) |
-| OpenAI Codex | supported since `0.2.0-beta.6`, **new and less mature than Claude Code**: `monolith hook install --host codex`; hooks work only after you trust them in Codex ([Codex guide](./docs/guides/codex.md); exercised with Codex 0.167.2 — reported, not re-run for this release) |
-| Qwen Code, Kiro CLI | **experimental**, in the package since `0.2.0-beta.6`, verified only with synthetic payloads — **not verified with a real agent** ([Qwen Code](./docs/guides/qwen-code.md), [Kiro](./docs/guides/kiro.md)) |
+| OpenAI Codex | supported since `0.2.0-beta.7`, **new and less mature than Claude Code**: `monolith hook install --host codex`; hooks work only after you trust them in Codex ([Codex guide](./docs/guides/codex.md); exercised with Codex 0.167.2; the evidence level for this release is in the release notes) |
+| Qwen Code, Kiro CLI | **experimental**, in the package since `0.2.0-beta.7`, verified only with synthetic payloads — **not verified with a real agent** ([Qwen Code](./docs/guides/qwen-code.md), [Kiro](./docs/guides/kiro.md)) |
 | Others | **not supported**; see [Supported agents](./docs/reference/supported-agents.md) for a researched capability matrix |
 
 ### What needs extra setup
@@ -347,8 +347,8 @@ listing — not an official partnership, endorsement or certification.
 
 ## Status & Limitations
 
-**Pre-release.** The current version is `0.2.0-beta.6` (`beta` dist-tag; earlier betas `0.2.0-beta.2`, `0.2.0-beta.4` and `0.2.0-beta.5` are also on npm;
-`0.2.0-beta.3` was tagged in Git but never published; the previous alpha is `0.1.0-alpha.4`). This is not a stable production
+**Pre-release.** The current version is `0.2.0-beta.7` (`beta` dist-tag; earlier betas `0.2.0-beta.2`, `0.2.0-beta.4` and `0.2.0-beta.5` are also on npm;
+`0.2.0-beta.3` and `0.2.0-beta.6` were tagged in Git but never published; the previous alpha is `0.1.0-alpha.4`). This is not a stable production
 release; the API and CLI are experimental and may change without notice. Docs live in this repository (`docs/`) and are not part of the npm package.
 
 | Component | Status |
@@ -357,7 +357,7 @@ release; the API and CLI are experimental and may change without notice. Docs li
 | Managed Execution, Stop/PreCompact hooks, async rewake | in the package, **opt-in** |
 | Agent Transport MCP server, Observer tools, TODO tools, campaign finalization | in the package, **experimental** |
 | Durable State and the Coordinatorium (`monolith durable`, `monolith mission`) | experimental |
-| Supported agent adapters | Claude Code (mature) and OpenAI Codex (new in beta.6; tested with codex-cli 0.167.2, hooks need owner trust). The Core is host-agnostic. The two are **not** functionally equivalent: see [Supported Agents](./docs/reference/supported-agents.md) |
+| Supported agent adapters | Claude Code (mature) and OpenAI Codex (new in beta.7; tested with codex-cli 0.167.2, hooks need owner trust). The Core is host-agnostic. The two are **not** functionally equivalent: see [Supported Agents](./docs/reference/supported-agents.md) |
 
 **Limits to keep in mind:**
 
@@ -368,7 +368,7 @@ release; the API and CLI are experimental and may change without notice. Docs li
 - Not implemented: a write-enabled UI, authentication for Mission Control, `monolith context <topic>`, `monolith status`, `monolith dry-run`, a generic enforcement gate engine and integrity validators (type declarations only), and protocol drift detection. Managed Execution is a host-hook adapter, not that gate engine.
 
 See [Security & Limitations](./docs/reference/security-and-limitations.md) and the
-[Beta 6 known limitations](./docs/release/0.2.0-beta.6.md#known-limitations).
+[Beta 7 known limitations](./docs/release/0.2.0-beta.7.md#known-limitations).
 `AGENTS.md` is the authoritative status record.
 
 ## License

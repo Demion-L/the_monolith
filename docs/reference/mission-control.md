@@ -55,9 +55,9 @@ only entered explicitly; it is marked `DEMO DATA`.
 
 ## Skins
 
-*Classic* (default) and *Cosmic Glass* are two visual skins of the same
+*Cosmic Glass* (default), *Elegant Glass* and *Corporate* are three visual themes of the same
 interface; the choice is stored in the browser (`localStorage`) and changes
-nothing about the data.
+nothing about the data. A choice of *Classic* saved by beta.5 opens as *Elegant Glass*.
 
 ## Limitations
 

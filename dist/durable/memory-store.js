@@ -104,9 +104,9 @@ export class MemoryEventStore {
         if (st.kind === 'preparing' || st.kind === 'committed') {
             if (st.tombstone.headHash !== tombstone.headHash)
                 throw new LogCorruptError(tombstone.taskId, null, 'a different tombstone already exists');
-            return;
+            return st.attempt;
         }
-        await this.preparePrune(tombstone);
+        return (await this.preparePrune(tombstone)).attempt;
     }
     async withdrawTombstone(tombstone) {
         const taskId = tombstone.taskId;
@@ -131,6 +131,9 @@ export class MemoryEventStore {
         if (st.kind === 'live' || st.kind === 'preparing') {
             if (opts.requireCommit)
                 throw new RetentionRefusedError(taskId, 'no prune decision has been committed for it');
+            if (opts.attempt !== undefined && (st.kind !== 'preparing' || st.attempt !== opts.attempt)) {
+                throw new RetentionRefusedError(taskId, 'the prune attempt that was checked for referrers is no longer open');
+            }
             if (st.kind === 'live' && (st.attempt ?? 0) > 0)
                 throw new RetentionRefusedError(taskId, 'its last prune attempt was aborted by a task that needs it');
             if (st.kind === 'preparing' && st.tombstone.headHash !== tombstone.headHash)

@@ -1,7 +1,7 @@
-# MONOLITH — DevHunt Launch Kit (0.2.0-beta.6)
+# MONOLITH — DevHunt Launch Kit (0.2.0-beta.7)
 
 Draft materials for the owner and the official site. **Nothing here has been published, posted or submitted.**
-Claims map to behaviour recorded in the [release notes](./0.2.0-beta.6.md), with its evidence levels (observed / synthetic / reported / not verified).
+Claims map to behaviour recorded in the [release notes](./0.2.0-beta.7.md), with its evidence levels (observed / synthetic / reported / not verified).
 
 ## Key messages
 
@@ -40,19 +40,19 @@ taking over the same work, and a Mission can continue from one agent to the othe
 integrations are not equivalent (see the matrix). An experimental local MCP server lets a planning assistant read project status,
 register TODO proposals and exchange approved tasks; approval always stays with the owner.
 
-## Release highlights (0.2.0-beta.6)
+## Release highlights (0.2.0-beta.7)
 
 - OpenAI Codex integration: `monolith hook install --host codex`.
 - Cross-agent Mission continuity between Claude Code and Codex; Mission Control shows previous owners.
-- `monolith --version` now always matches the package (single source of truth + release-version gate).
-- Campaign finalization, Project Observer and TODO tools over MCP (from beta.5).
-- Dynamic npm badge, Supported Agents matrix, Codex quick start, corrected MCP guidance.
+- Mission Control redesign: galaxy Execution Graph, Handover dashboard, phone layout, three themes.
+- Retroactive campaign finalization that keeps the active Story.
+- Safer Durable State retention; state lock recovery after a crash or reboot.
 
 ## Supported Agents matrix
 
 | Capability | Claude Code | OpenAI Codex |
 |---|---|---|
-| Project context at session start | Yes (real agent) | Yes; owner must trust the hook; real runs reported, beta.6 re-checked with synthetic payloads |
+| Project context at session start | Yes (real agent) | Yes; owner must trust the hook; real runs reported, evidence level for this release in the notes |
 | Mission auto-enrolment / Managed Execution deny | Yes, opt-in, hook-routed calls only | Yes, opt-in, hook-routed calls only; enforcement unverifiable by MONOLITH until the owner trusts the hook |
 | Cross-agent Mission continuity | Yes | Yes (synthetic for the Claude side) |
 | Checkpoints, evidence, finish | Agent protocol (CLI) | Agent protocol (CLI) |
@@ -90,7 +90,7 @@ are unverified. Managed Execution is a guard against accidents, not a security b
 is read-only, loopback-only, unauthenticated. The MCP server is experimental and local (static bearer token, no OAuth); ChatGPT use
 was demonstrated on Latysh Development's own infrastructure and is not a universal supported hosted integration; `serve --read-only`
 removes only the TODO tools. MONOLITH does not guarantee that code or agent actions are correct.
-Full list: [Known limitations](./0.2.0-beta.6.md#known-limitations).
+Full list: [Known limitations](./0.2.0-beta.7.md#known-limitations).
 
 ## Do not claim
 
@@ -101,5 +101,5 @@ enforcement; a universal hosted ChatGPT integration; MONOLITH Enterprise feature
 
 - Documentation: https://github.com/Demion-L/the_monolith/tree/main/docs
 - GitHub: https://github.com/Demion-L/the_monolith
-- npm: https://www.npmjs.com/package/@latysh-development/monolith *(live after publication of 0.2.0-beta.6)*
-- GitHub Release: https://github.com/Demion-L/the_monolith/releases/tag/v0.2.0-beta.6 *(live after publication)*
+- npm: https://www.npmjs.com/package/@latysh-development/monolith *(live after publication of 0.2.0-beta.7)*
+- GitHub Release: https://github.com/Demion-L/the_monolith/releases/tag/v0.2.0-beta.7 *(live after publication)*

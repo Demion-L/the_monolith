@@ -1,6 +1,6 @@
 # MONOLITH with OpenAI Codex
 
-> **Availability.** Included in `@latysh-development/monolith@0.2.0-beta.6` and later (`monolith hook install --host codex`).
+> **Availability.** Included in `@latysh-development/monolith@0.2.0-beta.7` and later (`monolith hook install --host codex`).
 > Exercised against **codex-cli 0.167.2** only. Not equivalent to the Claude Code integration: see "What is and is not guaranteed" below.
 > Evidence levels: real-Codex runs from the Multi-Agent campaign are *reported*; for beta.6 the packaged adapter was re-checked with *synthetic* Codex hook payloads only.
 

@@ -78,3 +78,46 @@ describe.each(stores)('prune commit is bound to the checked attempt (%s)', (_nam
     expect((await rt.claim('C', { owner: 'w' })).epoch).toBe(1);
   });
 });
+
+describe.each(stores)('a pruner resuming an open attempt is bound to the one it found (%s)', (_name, make) => {
+  /** A completed task whose first pruner stopped after publishing its attempt. */
+  async function interrupted() {
+    const store = make();
+    const rt = new DurableTasks({ store });
+    await rt.createTask({ taskId: 'P', kind: 'k', goal: 'g' });
+    await rt.complete(await rt.claim('P', { owner: 'w' }), 1);
+    let tomb!: Parameters<EventStore['prune']>[0];
+    const crashing = new DurableTasks({ store: wrap(store, { prune: async (t) => { tomb = t; throw new Error('crash'); } }) });
+    await expect(crashing.pruneTask('P', { terminalRetentionMs: 0 })).rejects.toThrow('crash');
+    return { store, rt, tomb };
+  }
+
+  it('does not commit an attempt somebody opened after its referrer check', async () => {
+    const { store, rt, tomb } = await interrupted();
+    const atPrune = gate(), mayPrune = gate();
+    const resuming = new DurableTasks({ store: wrap(store, {
+      prune: async (...args: Parameters<EventStore['prune']>) => { atPrune.open(); await mayPrune.opened; return store.prune(...args); },
+    }) });
+    const run = resuming.pruneTask('P', { terminalRetentionMs: 0 }).then(() => 'PRUNED', (e) => e.code as string);
+    await atPrune.opened;
+    await store.withdrawTombstone!(tomb); // as a child's pin would
+    await store.markPruned!(tomb); // the next attempt, checked by nobody
+    mayPrune.open();
+    expect(await run).toBe('RETENTION_REFUSED');
+    // The unchecked attempt is still only open: nothing was committed or removed.
+    expect((await store.readLog('P', { rawEvents: true })).prune).toMatchObject({ kind: 'preparing', attempt: 2 });
+  });
+
+  it('does not open a new attempt, skipping the retention period, when the one it found is withdrawn', async () => {
+    const { store, rt, tomb } = await interrupted();
+    const resuming = new DurableTasks({ store: wrap(store, {
+      readLog: async (...args: Parameters<EventStore['readLog']>) => {
+        const read = await store.readLog(...args);
+        if (read.tombstone) await store.withdrawTombstone!(tomb);
+        return read;
+      },
+    }) });
+    await expect(resuming.pruneTask('P', { terminalRetentionMs: 1e12 })).rejects.toMatchObject({ code: 'RETENTION_REFUSED' });
+    expect((await rt.getState('P')).status).toBe('completed');
+  });
+});

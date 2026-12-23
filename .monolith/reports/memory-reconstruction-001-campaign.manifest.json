@@ -30,7 +30,7 @@
             "src/brief/freshness.test.ts"
           ],
           "tests": "Original verification: freshness.test.ts added with the commit (371 lines); no run results from 2026-10-27 are recorded in the repository. Current verification is the project-wide integrity and governance Evidence cited in the `evidence` section of this campaign manifest (OBSERVED, recorded by `monolith evidence run` at the approved HEAD); it is not a Story-specific acceptance test.",
-          "keyDecisions": "Freshness reports STALE/FRESH with evidence and never edits a document; mitigation of STATE-DRIFT-001, not a fix.",
+          "keyDecisions": "Freshness reports STALE/FRESH with evidence and never edits a document; mitigation of STATE-DRIFT-001, not a fix. Known limitations recorded at retrospective acceptance (2026-12-23): an unbolded id in prose is no longer an active-story claim (9e78d8f); mitigation of STATE-DRIFT-001, not a fix.",
           "adrs": [],
           "lessons": "None recorded at the time; reconstructed retroactively (MEMORY-RECONSTRUCTION-001), no lessons are invented."
         },
@@ -114,7 +114,7 @@
             "src/governance/check.ts"
           ],
           "tests": "Original: EVD-0001…0006 are OBSERVED pass records for ACCOUNT-001 (typecheck, typecheck:ui, build integrity, package check, test:ui) and are STALE for today's HEAD. Current verification is the project-wide integrity and governance Evidence cited in the `evidence` section of this campaign manifest (OBSERVED, recorded by `monolith evidence run` at the approved HEAD); it is not a Story-specific acceptance test.",
-          "keyDecisions": "The evidence store is not tamper-evident (documented in docs/reference).",
+          "keyDecisions": "The evidence store is not tamper-evident (documented in docs/reference). Known limitations recorded at retrospective acceptance (2026-12-23): evidence store is not tamper-evident; HANDOVER-DUP-001.",
           "adrs": [],
           "lessons": "None recorded at the time; reconstructed retroactively (MEMORY-RECONSTRUCTION-001), no lessons are invented."
         },
@@ -158,7 +158,7 @@
             "src/durable/runtime.ts"
           ],
           "tests": "Original: EVD-0027…0029 (tsc, build, full vitest at 6331827) are OBSERVED pass and STALE now. Current verification is the project-wide integrity and governance Evidence cited in the `evidence` section of this campaign manifest (OBSERVED, recorded by `monolith evidence run` at the approved HEAD); it is not a Story-specific acceptance test.",
-          "keyDecisions": "Owner Approval observation is informational only; no owner acceptance record exists besides merge.",
+          "keyDecisions": "Owner Approval observation is informational only; no owner acceptance record exists besides merge. Known limitations recorded at retrospective acceptance (2026-12-23): proof of concept, experimental.",
           "adrs": [],
           "lessons": "None recorded at the time; reconstructed retroactively (MEMORY-RECONSTRUCTION-001), no lessons are invented."
         },
@@ -198,7 +198,7 @@
             "src/hooks/index.ts"
           ],
           "tests": "Original: EVD-0083…0087 (EVD-0087 is a FAILED full-suite run kept as history; Mission MIS-0015 notes two load-dependent flaky multi-process tests). Current verification is the project-wide integrity and governance Evidence cited in the `evidence` section of this campaign manifest (OBSERVED, recorded by `monolith evidence run` at the approved HEAD); it is not a Story-specific acceptance test.",
-          "keyDecisions": "Waiter lock survives a holder released between create and read (eca8252).",
+          "keyDecisions": "Waiter lock survives a holder released between create and read (eca8252). Known limitations recorded at retrospective acceptance (2026-12-23): proof of concept; the wake notice authorizes nothing.",
           "adrs": [],
           "lessons": "None recorded at the time; reconstructed retroactively (MEMORY-RECONSTRUCTION-001), no lessons are invented."
         },
@@ -260,96 +260,6 @@
       "proposal": {
         "schemaVersion": 1,
         "story": {
-          "id": "KNOWLEDGE-001",
-          "title": "Canonical knowledge routing",
-          "phase": "phase-2",
-          "phaseHeading": "Phase 2 — Mission Lifecycle & Engineering Memory",
-          "slug": "story-knowledge-001",
-          "date": "2026-12-23"
-        },
-        "expectedCurrentStory": {
-          "preserve": "BETA-020"
-        },
-        "work": {
-          "objective": "Deliver: Canonical knowledge routing.",
-          "implementationSummary": "Retroactive finalization (MEMORY-RECONSTRUCTION-001): the work was merged earlier; the date of this record is the finalization date, not the merge date. Merged 2026-10-28 on main; git refs 75f15ce (subjects: Merge feat/knowledge-001: canonical knowledge routing).",
-          "filesChanged": [
-            ".monolith/context/maps/routing-map.md",
-            "CLAUDE.md",
-            "docs/README.md"
-          ],
-          "tests": "No Story-specific verification result is recorded in the repository for this work. Current verification is the project-wide integrity and governance Evidence cited in the `evidence` section of this campaign manifest (OBSERVED, recorded by `monolith evidence run` at the approved HEAD); it is not a Story-specific acceptance test.",
-          "keyDecisions": "None recorded in an ADR.",
-          "adrs": [],
-          "lessons": "None recorded at the time; reconstructed retroactively (MEMORY-RECONSTRUCTION-001), no lessons are invented."
-        },
-        "summary": "Canonical knowledge routing (KNOWLEDGE-001, 75f15ce).",
-        "keyOutputs": [
-          ".monolith/context/maps/routing-map.md"
-        ],
-        "history": {
-          "phaseName": "2 — Mission Lifecycle & Engineering Memory",
-          "decision": "Retroactive finalization, pending owner approval of the campaign digest. No owner acceptance of this implementation is documented before this campaign.",
-          "build": "No per-Story build run; project-wide Evidence is cited in the manifest"
-        }
-      },
-      "dependsOn": [],
-      "missions": []
-    },
-    {
-      "proposal": {
-        "schemaVersion": 1,
-        "story": {
-          "id": "KNOWLEDGE-002",
-          "title": "Knowledge ownership alignment and hypothesis migration (002, 002B)",
-          "phase": "phase-2",
-          "phaseHeading": "Phase 2 — Mission Lifecycle & Engineering Memory",
-          "slug": "story-knowledge-002",
-          "date": "2026-12-23"
-        },
-        "expectedCurrentStory": {
-          "preserve": "BETA-020"
-        },
-        "work": {
-          "objective": "Deliver: Knowledge ownership alignment and hypothesis migration (002, 002B).",
-          "implementationSummary": "Retroactive finalization (MEMORY-RECONSTRUCTION-001): the work was merged earlier; the date of this record is the finalization date, not the merge date. Merged 2026-10-28 on main; git refs 6aa5fdf (subjects: Merge feat/knowledge-002: knowledge ownership alignment and hypothesis migration (002, 002B)).",
-          "filesChanged": [
-            ".monolith/adr/ADR-001-cognitive-loop-architecture.md",
-            ".monolith/adr/ADR-002-cognitive-core-foundation.md",
-            ".monolith/context/maps/dependency-map.md",
-            ".monolith/context/maps/project-map.md",
-            ".monolith/context/maps/roadmap-index.md",
-            ".monolith/context/maps/routing-map.md",
-            ".monolith/context/maps/semantic-map.md",
-            ".monolith/memory/long-term/cognitive-core.md",
-            ".monolith/memory/long-term/decisions.md",
-            ".monolith/memory/long-term/hypotheses.md",
-            ".monolith/memory/long-term/knowledge-lifecycle.md",
-            ".monolith/memory/long-term/knowledge-regions.md",
-            "(+22 more files; see the git refs)"
-          ],
-          "tests": "No Story-specific verification result is recorded in the repository for this work. Current verification is the project-wide integrity and governance Evidence cited in the `evidence` section of this campaign manifest (OBSERVED, recorded by `monolith evidence run` at the approved HEAD); it is not a Story-specific acceptance test.",
-          "keyDecisions": "None recorded in an ADR.",
-          "adrs": [],
-          "lessons": "None recorded at the time; reconstructed retroactively (MEMORY-RECONSTRUCTION-001), no lessons are invented."
-        },
-        "summary": "Knowledge ownership alignment and hypothesis migration (002, 002B) (KNOWLEDGE-002, 6aa5fdf).",
-        "keyOutputs": [
-          ".monolith/adr/ADR-001-cognitive-loop-architecture.md"
-        ],
-        "history": {
-          "phaseName": "2 — Mission Lifecycle & Engineering Memory",
-          "decision": "Retroactive finalization, pending owner approval of the campaign digest. No owner acceptance of this implementation is documented before this campaign.",
-          "build": "No per-Story build run; project-wide Evidence is cited in the manifest"
-        }
-      },
-      "dependsOn": [],
-      "missions": []
-    },
-    {
-      "proposal": {
-        "schemaVersion": 1,
-        "story": {
           "id": "ERG-001A",
           "title": "Canonical identity and deterministic resolution (ERG)",
           "phase": "phase-2",
@@ -379,7 +289,7 @@
             "(+5 more files; see the git refs)"
           ],
           "tests": "No Story-specific verification result is recorded in the repository for this work. Current verification is the project-wide integrity and governance Evidence cited in the `evidence` section of this campaign manifest (OBSERVED, recorded by `monolith evidence run` at the approved HEAD); it is not a Story-specific acceptance test.",
-          "keyDecisions": "None recorded in an ADR.",
+          "keyDecisions": "None recorded in an ADR. Known limitations recorded at retrospective acceptance (2026-12-23): superseded by ADR-020; historical.",
           "adrs": [],
           "lessons": "None recorded at the time; reconstructed retroactively (MEMORY-RECONSTRUCTION-001), no lessons are invented."
         },
@@ -429,7 +339,7 @@
             "(+17 more files; see the git refs)"
           ],
           "tests": "No Story-specific verification result is recorded in the repository for this work. Current verification is the project-wide integrity and governance Evidence cited in the `evidence` section of this campaign manifest (OBSERVED, recorded by `monolith evidence run` at the approved HEAD); it is not a Story-specific acceptance test.",
-          "keyDecisions": "ADR-020 (accepted) records the design decision.",
+          "keyDecisions": "ADR-020 (accepted) records the design decision. Known limitations recorded at retrospective acceptance (2026-12-23): corpus not migrated (see ADR-020, Not decided here).",
           "adrs": [
             "ADR-020"
           ],
@@ -481,7 +391,7 @@
             "(+6 more files; see the git refs)"
           ],
           "tests": "No Story-specific verification result is recorded in the repository for this work. Current verification is the project-wide integrity and governance Evidence cited in the `evidence` section of this campaign manifest (OBSERVED, recorded by `monolith evidence run` at the approved HEAD); it is not a Story-specific acceptance test.",
-          "keyDecisions": "ADR-023 (accepted) records the design decision.",
+          "keyDecisions": "ADR-023 (accepted) records the design decision. Known limitations recorded at retrospective acceptance (2026-12-23): non-ASCII file names are never attributed (fail closed).",
           "adrs": [
             "ADR-023"
           ],
@@ -533,7 +443,7 @@
             "(+2 more files; see the git refs)"
           ],
           "tests": "No Story-specific verification result is recorded in the repository for this work. Current verification is the project-wide integrity and governance Evidence cited in the `evidence` section of this campaign manifest (OBSERVED, recorded by `monolith evidence run` at the approved HEAD); it is not a Story-specific acceptance test.",
-          "keyDecisions": "ADR-009 (accepted) records the design decision.",
+          "keyDecisions": "ADR-009 (accepted) records the design decision. Known limitations recorded at retrospective acceptance (2026-12-23): TOCTOU (SEC-001B.3) open; a rejected root ends brief with an error rather than an INCOMPLETE brief.",
           "adrs": [
             "ADR-009"
           ],
@@ -585,7 +495,7 @@
             "(+1 more files; see the git refs)"
           ],
           "tests": "No Story-specific verification result is recorded in the repository for this work. Current verification is the project-wide integrity and governance Evidence cited in the `evidence` section of this campaign manifest (OBSERVED, recorded by `monolith evidence run` at the approved HEAD); it is not a Story-specific acceptance test.",
-          "keyDecisions": "ADR-011 (accepted) records the design decision.",
+          "keyDecisions": "ADR-011 (accepted) records the design decision. Known limitations recorded at retrospective acceptance (2026-12-23): TOCTOU open; an unreadable directory inside the instance makes the walk throw.",
           "adrs": [
             "ADR-011"
           ],
@@ -637,7 +547,7 @@
             "(+2 more files; see the git refs)"
           ],
           "tests": "No Story-specific verification result is recorded in the repository for this work. Current verification is the project-wide integrity and governance Evidence cited in the `evidence` section of this campaign manifest (OBSERVED, recorded by `monolith evidence run` at the approved HEAD); it is not a Story-specific acceptance test.",
-          "keyDecisions": "None recorded in an ADR.",
+          "keyDecisions": "None recorded in an ADR. Known limitations recorded at retrospective acceptance (2026-12-23): TOCTOU open (SEC-001B.3).",
           "adrs": [],
           "lessons": "None recorded at the time; reconstructed retroactively (MEMORY-RECONSTRUCTION-001), no lessons are invented."
         },
@@ -687,7 +597,7 @@
             "(+24 more files; see the git refs)"
           ],
           "tests": "No Story-specific verification result is recorded in the repository for this work. Current verification is the project-wide integrity and governance Evidence cited in the `evidence` section of this campaign manifest (OBSERVED, recorded by `monolith evidence run` at the approved HEAD); it is not a Story-specific acceptance test.",
-          "keyDecisions": "ADR-012 (accepted) records the design decision.",
+          "keyDecisions": "ADR-012 (accepted) records the design decision. Known limitations recorded at retrospective acceptance (2026-12-23): POSIX only (FS-PLAT-001); SEC-001B.3 and FS-CLEAN-001 open.",
           "adrs": [
             "ADR-012"
           ],
@@ -739,7 +649,7 @@
             "(+19 more files; see the git refs)"
           ],
           "tests": "No Story-specific verification result is recorded in the repository for this work. Current verification is the project-wide integrity and governance Evidence cited in the `evidence` section of this campaign manifest (OBSERVED, recorded by `monolith evidence run` at the approved HEAD); it is not a Story-specific acceptance test.",
-          "keyDecisions": "ADR-014 (accepted) records the design decision.",
+          "keyDecisions": "ADR-014 (accepted) records the design decision. Known limitations recorded at retrospective acceptance (2026-12-23): LOCK-RELEASE-001 and BRIEF-DOCDIR-001 open; TM-C unsupported.",
           "adrs": [
             "ADR-014"
           ],
@@ -788,7 +698,7 @@
             "src/coordinatorium/lock-options.test.ts"
           ],
           "tests": "No Story-specific verification result is recorded in the repository for this work. Current verification is the project-wide integrity and governance Evidence cited in the `evidence` section of this campaign manifest (OBSERVED, recorded by `monolith evidence run` at the approved HEAD); it is not a Story-specific acceptance test.",
-          "keyDecisions": "None recorded in an ADR.",
+          "keyDecisions": "None recorded in an ADR. Known limitations recorded at retrospective acceptance (2026-12-23): LOCK-RESIDUAL-001 open; gate G-LOCK is NOT passed; partly superseded by ADR-028.",
           "adrs": [],
           "lessons": "None recorded at the time; reconstructed retroactively (MEMORY-RECONSTRUCTION-001), no lessons are invented."
         },
@@ -828,7 +738,7 @@
             "src/discovery/traverse.ts"
           ],
           "tests": "No Story-specific verification result is recorded in the repository for this work. Current verification is the project-wide integrity and governance Evidence cited in the `evidence` section of this campaign manifest (OBSERVED, recorded by `monolith evidence run` at the approved HEAD); it is not a Story-specific acceptance test.",
-          "keyDecisions": "ADR-021 (accepted) records the design decision.",
+          "keyDecisions": "ADR-021 (accepted) records the design decision. Known limitations recorded at retrospective acceptance (2026-12-23): library only, no CLI command.",
           "adrs": [
             "ADR-021"
           ],
@@ -871,7 +781,7 @@
             "src/discovery/index.ts"
           ],
           "tests": "No Story-specific verification result is recorded in the repository for this work. Current verification is the project-wide integrity and governance Evidence cited in the `evidence` section of this campaign manifest (OBSERVED, recorded by `monolith evidence run` at the approved HEAD); it is not a Story-specific acceptance test.",
-          "keyDecisions": "ADR-021 (accepted) records the design decision.",
+          "keyDecisions": "ADR-021 (accepted) records the design decision. Known limitations recorded at retrospective acceptance (2026-12-23): documentation analyzer delivered separately (001B-2D); no CLI.",
           "adrs": [
             "ADR-021"
           ],
@@ -913,7 +823,7 @@
             "src/discovery/index.ts"
           ],
           "tests": "No Story-specific verification result is recorded in the repository for this work. Current verification is the project-wide integrity and governance Evidence cited in the `evidence` section of this campaign manifest (OBSERVED, recorded by `monolith evidence run` at the approved HEAD); it is not a Story-specific acceptance test.",
-          "keyDecisions": "ADR-021 (accepted) records the design decision.",
+          "keyDecisions": "ADR-021 (accepted) records the design decision. Known limitations recorded at retrospective acceptance (2026-12-23): no CLI.",
           "adrs": [
             "ADR-021"
           ],
@@ -955,98 +865,13 @@
             "src/discovery/render.ts"
           ],
           "tests": "No Story-specific verification result is recorded in the repository for this work. Current verification is the project-wide integrity and governance Evidence cited in the `evidence` section of this campaign manifest (OBSERVED, recorded by `monolith evidence run` at the approved HEAD); it is not a Story-specific acceptance test.",
-          "keyDecisions": "ADR-021 (accepted) records the design decision.",
+          "keyDecisions": "ADR-021 (accepted) records the design decision. Known limitations recorded at retrospective acceptance (2026-12-23): no CLI.",
           "adrs": [
             "ADR-021"
           ],
           "lessons": "None recorded at the time; reconstructed retroactively (MEMORY-RECONSTRUCTION-001), no lessons are invented."
         },
         "summary": "Project map renderer (DISCOVERY-001B-3, a4a41b8).",
-        "keyOutputs": [
-          "src/discovery/index.ts"
-        ],
-        "history": {
-          "phaseName": "5 — Context Awareness & Project Recovery",
-          "decision": "Retroactive finalization, pending owner approval of the campaign digest. No owner acceptance of this implementation is documented before this campaign.",
-          "build": "No per-Story build run; project-wide Evidence is cited in the manifest"
-        }
-      },
-      "dependsOn": [],
-      "missions": []
-    },
-    {
-      "proposal": {
-        "schemaVersion": 1,
-        "story": {
-          "id": "DISCOVERY-001C",
-          "title": "Project map composer",
-          "phase": "phase-5",
-          "phaseHeading": "Phase 5 — Context Awareness & Project Recovery",
-          "slug": "story-discovery-001c",
-          "date": "2026-12-23"
-        },
-        "expectedCurrentStory": {
-          "preserve": "BETA-020"
-        },
-        "work": {
-          "objective": "Deliver: Project map composer.",
-          "implementationSummary": "Retroactive finalization (MEMORY-RECONSTRUCTION-001): the work was merged earlier; the date of this record is the finalization date, not the merge date. Merged 2026-11-01 on main; git refs 0905d3d (subjects: merge: integrate DISCOVERY-001C project map composer).",
-          "filesChanged": [
-            "src/discovery/compose.test.ts",
-            "src/discovery/compose.ts",
-            "src/discovery/index.ts",
-            "src/discovery/render.ts"
-          ],
-          "tests": "No Story-specific verification result is recorded in the repository for this work. Current verification is the project-wide integrity and governance Evidence cited in the `evidence` section of this campaign manifest (OBSERVED, recorded by `monolith evidence run` at the approved HEAD); it is not a Story-specific acceptance test.",
-          "keyDecisions": "ADR-021 (accepted) records the design decision.",
-          "adrs": [
-            "ADR-021"
-          ],
-          "lessons": "None recorded at the time; reconstructed retroactively (MEMORY-RECONSTRUCTION-001), no lessons are invented."
-        },
-        "summary": "Project map composer (DISCOVERY-001C, 0905d3d).",
-        "keyOutputs": [
-          "src/discovery/compose.test.ts"
-        ],
-        "history": {
-          "phaseName": "5 — Context Awareness & Project Recovery",
-          "decision": "Retroactive finalization, pending owner approval of the campaign digest. No owner acceptance of this implementation is documented before this campaign.",
-          "build": "No per-Story build run; project-wide Evidence is cited in the manifest"
-        }
-      },
-      "dependsOn": [],
-      "missions": []
-    },
-    {
-      "proposal": {
-        "schemaVersion": 1,
-        "story": {
-          "id": "DISCOVERY-001C-G",
-          "title": "Unified discovery orchestration",
-          "phase": "phase-5",
-          "phaseHeading": "Phase 5 — Context Awareness & Project Recovery",
-          "slug": "story-discovery-001c-g",
-          "date": "2026-12-23"
-        },
-        "expectedCurrentStory": {
-          "preserve": "BETA-020"
-        },
-        "work": {
-          "objective": "Deliver: Unified discovery orchestration.",
-          "implementationSummary": "Retroactive finalization (MEMORY-RECONSTRUCTION-001): the work was merged earlier; the date of this record is the finalization date, not the merge date. Merged 2026-11-01 on main; git refs 9d67855 (subjects: merge: integrate DISCOVERY-001C-G unified discovery orchestration).",
-          "filesChanged": [
-            "src/discovery/index.ts",
-            "src/discovery/orchestrate.test.ts",
-            "src/discovery/orchestrate.ts"
-          ],
-          "tests": "No Story-specific verification result is recorded in the repository for this work. Current verification is the project-wide integrity and governance Evidence cited in the `evidence` section of this campaign manifest (OBSERVED, recorded by `monolith evidence run` at the approved HEAD); it is not a Story-specific acceptance test.",
-          "keyDecisions": "ADR-021 (accepted) records the design decision.",
-          "adrs": [
-            "ADR-021"
-          ],
-          "lessons": "None recorded at the time; reconstructed retroactively (MEMORY-RECONSTRUCTION-001), no lessons are invented."
-        },
-        "summary": "Unified discovery orchestration (DISCOVERY-001C-G, 9d67855).",
         "keyOutputs": [
           "src/discovery/index.ts"
         ],
@@ -1142,7 +967,7 @@
             "(+6 more files; see the git refs)"
           ],
           "tests": "No Story-specific verification result is recorded in the repository for this work. Current verification is the project-wide integrity and governance Evidence cited in the `evidence` section of this campaign manifest (OBSERVED, recorded by `monolith evidence run` at the approved HEAD); it is not a Story-specific acceptance test.",
-          "keyDecisions": "ADR-010 (accepted) records the design decision.",
+          "keyDecisions": "ADR-010 (accepted) records the design decision. Known limitations recorded at retrospective acceptance (2026-12-23): skeleton later replaced; historical.",
           "adrs": [
             "ADR-010"
           ],
@@ -1227,7 +1052,7 @@
             "src/http/server.ts"
           ],
           "tests": "No Story-specific verification result is recorded in the repository for this work. Current verification is the project-wide integrity and governance Evidence cited in the `evidence` section of this campaign manifest (OBSERVED, recorded by `monolith evidence run` at the approved HEAD); it is not a Story-specific acceptance test.",
-          "keyDecisions": "ADR-010 (accepted) records the design decision.",
+          "keyDecisions": "ADR-010 (accepted) records the design decision. Known limitations recorded at retrospective acceptance (2026-12-23): no authentication; loopback only.",
           "adrs": [
             "ADR-010"
           ],
@@ -1288,315 +1113,6 @@
         "summary": "Mission Control live data (GET /api/dashboard) (UI-001B.3, a7c81a5).",
         "keyOutputs": [
           "package.json"
-        ],
-        "history": {
-          "phaseName": "6 — Mission Control & Visualization",
-          "decision": "Retroactive finalization, pending owner approval of the campaign digest. No owner acceptance of this implementation is documented before this campaign.",
-          "build": "No per-Story build run; project-wide Evidence is cited in the manifest"
-        }
-      },
-      "dependsOn": [],
-      "missions": []
-    },
-    {
-      "proposal": {
-        "schemaVersion": 1,
-        "story": {
-          "id": "UI-002B",
-          "title": "Skin infrastructure",
-          "phase": "phase-6",
-          "phaseHeading": "Phase 6 — Mission Control & Visualization",
-          "slug": "story-ui-002b",
-          "date": "2026-12-23"
-        },
-        "expectedCurrentStory": {
-          "preserve": "BETA-020"
-        },
-        "work": {
-          "objective": "Deliver: Skin infrastructure.",
-          "implementationSummary": "Retroactive finalization (MEMORY-RECONSTRUCTION-001): the work was merged earlier; the date of this record is the finalization date, not the merge date. Merged 2026-10-27 on main; git refs 56082ac (subjects: Merge feat/ui-002b-skin-infrastructure: UI-002B skin infrastructure).",
-          "filesChanged": [
-            "ui/src/App.vue",
-            "ui/src/__tests__/skin.test.ts",
-            "ui/src/components/SkinSwitcher.vue",
-            "ui/src/main.ts",
-            "ui/src/skin.ts",
-            "ui/src/styles/skins/cosmic-glass.css"
-          ],
-          "tests": "No Story-specific verification result is recorded in the repository for this work. Current verification is the project-wide integrity and governance Evidence cited in the `evidence` section of this campaign manifest (OBSERVED, recorded by `monolith evidence run` at the approved HEAD); it is not a Story-specific acceptance test.",
-          "keyDecisions": "None recorded in an ADR.",
-          "adrs": [],
-          "lessons": "None recorded at the time; reconstructed retroactively (MEMORY-RECONSTRUCTION-001), no lessons are invented."
-        },
-        "summary": "Skin infrastructure (UI-002B, 56082ac).",
-        "keyOutputs": [
-          "ui/src/App.vue"
-        ],
-        "history": {
-          "phaseName": "6 — Mission Control & Visualization",
-          "decision": "Retroactive finalization, pending owner approval of the campaign digest. No owner acceptance of this implementation is documented before this campaign.",
-          "build": "No per-Story build run; project-wide Evidence is cited in the manifest"
-        }
-      },
-      "dependsOn": [],
-      "missions": []
-    },
-    {
-      "proposal": {
-        "schemaVersion": 1,
-        "story": {
-          "id": "UI-002C",
-          "title": "Sidebar layout shell",
-          "phase": "phase-6",
-          "phaseHeading": "Phase 6 — Mission Control & Visualization",
-          "slug": "story-ui-002c",
-          "date": "2026-12-23"
-        },
-        "expectedCurrentStory": {
-          "preserve": "BETA-020"
-        },
-        "work": {
-          "objective": "Deliver: Sidebar layout shell.",
-          "implementationSummary": "Retroactive finalization (MEMORY-RECONSTRUCTION-001): the work was merged earlier; the date of this record is the finalization date, not the merge date. Merged 2026-10-27 on main; git refs 4c3e041 (subjects: Merge feat/ui-002c-layout-shell: UI-002C sidebar layout shell).",
-          "filesChanged": [
-            "ui/src/App.vue",
-            "ui/src/__tests__/layout.test.ts",
-            "ui/src/components/SideNav.vue",
-            "ui/src/styles/main.css"
-          ],
-          "tests": "No Story-specific verification result is recorded in the repository for this work. Current verification is the project-wide integrity and governance Evidence cited in the `evidence` section of this campaign manifest (OBSERVED, recorded by `monolith evidence run` at the approved HEAD); it is not a Story-specific acceptance test.",
-          "keyDecisions": "None recorded in an ADR.",
-          "adrs": [],
-          "lessons": "None recorded at the time; reconstructed retroactively (MEMORY-RECONSTRUCTION-001), no lessons are invented."
-        },
-        "summary": "Sidebar layout shell (UI-002C, 4c3e041).",
-        "keyOutputs": [
-          "ui/src/App.vue"
-        ],
-        "history": {
-          "phaseName": "6 — Mission Control & Visualization",
-          "decision": "Retroactive finalization, pending owner approval of the campaign digest. No owner acceptance of this implementation is documented before this campaign.",
-          "build": "No per-Story build run; project-wide Evidence is cited in the manifest"
-        }
-      },
-      "dependsOn": [],
-      "missions": []
-    },
-    {
-      "proposal": {
-        "schemaVersion": 1,
-        "story": {
-          "id": "UI-002D",
-          "title": "Cosmic Glass skin",
-          "phase": "phase-6",
-          "phaseHeading": "Phase 6 — Mission Control & Visualization",
-          "slug": "story-ui-002d",
-          "date": "2026-12-23"
-        },
-        "expectedCurrentStory": {
-          "preserve": "BETA-020"
-        },
-        "work": {
-          "objective": "Deliver: Cosmic Glass skin.",
-          "implementationSummary": "Retroactive finalization (MEMORY-RECONSTRUCTION-001): the work was merged earlier; the date of this record is the finalization date, not the merge date. Merged 2026-10-27 on main; git refs 7f3e718 (subjects: Merge feat/ui-002d-cosmic-glass: UI-002D Cosmic Glass skin).",
-          "filesChanged": [
-            "ui/src/__tests__/cosmic-glass.test.ts",
-            "ui/src/assets/cosmic-glass-bg.webp",
-            "ui/src/styles/skins/cosmic-glass.css"
-          ],
-          "tests": "No Story-specific verification result is recorded in the repository for this work. Current verification is the project-wide integrity and governance Evidence cited in the `evidence` section of this campaign manifest (OBSERVED, recorded by `monolith evidence run` at the approved HEAD); it is not a Story-specific acceptance test.",
-          "keyDecisions": "None recorded in an ADR.",
-          "adrs": [],
-          "lessons": "None recorded at the time; reconstructed retroactively (MEMORY-RECONSTRUCTION-001), no lessons are invented."
-        },
-        "summary": "Cosmic Glass skin (UI-002D, 7f3e718).",
-        "keyOutputs": [
-          "ui/src/__tests__/cosmic-glass.test.ts"
-        ],
-        "history": {
-          "phaseName": "6 — Mission Control & Visualization",
-          "decision": "Retroactive finalization, pending owner approval of the campaign digest. No owner acceptance of this implementation is documented before this campaign.",
-          "build": "No per-Story build run; project-wide Evidence is cited in the manifest"
-        }
-      },
-      "dependsOn": [],
-      "missions": []
-    },
-    {
-      "proposal": {
-        "schemaVersion": 1,
-        "story": {
-          "id": "UI-002E",
-          "title": "Visual and interaction audit fixes",
-          "phase": "phase-6",
-          "phaseHeading": "Phase 6 — Mission Control & Visualization",
-          "slug": "story-ui-002e",
-          "date": "2026-12-23"
-        },
-        "expectedCurrentStory": {
-          "preserve": "BETA-020"
-        },
-        "work": {
-          "objective": "Deliver: Visual and interaction audit fixes.",
-          "implementationSummary": "Retroactive finalization (MEMORY-RECONSTRUCTION-001): the work was merged earlier; the date of this record is the finalization date, not the merge date. Merged 2026-10-27 on main; git refs 571c66a (subjects: Merge feat/ui-002e-visual-audit: UI-002E visual & interaction audit fixes).",
-          "filesChanged": [
-            "ui/src/__tests__/control-border.test.ts",
-            "ui/src/__tests__/navigation.test.ts",
-            "ui/src/components/SideNav.vue",
-            "ui/src/components/SkinSwitcher.vue",
-            "ui/src/styles/main.css",
-            "ui/src/styles/skins/cosmic-glass.css"
-          ],
-          "tests": "No Story-specific verification result is recorded in the repository for this work. Current verification is the project-wide integrity and governance Evidence cited in the `evidence` section of this campaign manifest (OBSERVED, recorded by `monolith evidence run` at the approved HEAD); it is not a Story-specific acceptance test.",
-          "keyDecisions": "None recorded in an ADR.",
-          "adrs": [],
-          "lessons": "None recorded at the time; reconstructed retroactively (MEMORY-RECONSTRUCTION-001), no lessons are invented."
-        },
-        "summary": "Visual and interaction audit fixes (UI-002E, 571c66a).",
-        "keyOutputs": [
-          "ui/src/__tests__/control-border.test.ts"
-        ],
-        "history": {
-          "phaseName": "6 — Mission Control & Visualization",
-          "decision": "Retroactive finalization, pending owner approval of the campaign digest. No owner acceptance of this implementation is documented before this campaign.",
-          "build": "No per-Story build run; project-wide Evidence is cited in the manifest"
-        }
-      },
-      "dependsOn": [],
-      "missions": []
-    },
-    {
-      "proposal": {
-        "schemaVersion": 1,
-        "story": {
-          "id": "UI-002F",
-          "title": "Animated section navigation",
-          "phase": "phase-6",
-          "phaseHeading": "Phase 6 — Mission Control & Visualization",
-          "slug": "story-ui-002f",
-          "date": "2026-12-23"
-        },
-        "expectedCurrentStory": {
-          "preserve": "BETA-020"
-        },
-        "work": {
-          "objective": "Deliver: Animated section navigation.",
-          "implementationSummary": "Retroactive finalization (MEMORY-RECONSTRUCTION-001): the work was merged earlier; the date of this record is the finalization date, not the merge date. Merged 2026-10-27 on main; git refs 306edb6 (subjects: Merge feat/ui-002f-animated-navigation: UI-002F animated section navigation).",
-          "filesChanged": [
-            "ui/src/App.vue",
-            "ui/src/__tests__/dashboard.test.ts",
-            "ui/src/__tests__/layout.test.ts",
-            "ui/src/__tests__/live.integration.test.ts",
-            "ui/src/__tests__/live.test.ts",
-            "ui/src/__tests__/nav.ts",
-            "ui/src/__tests__/navigation.test.ts",
-            "ui/src/components/SideNav.vue",
-            "ui/src/sections.ts",
-            "ui/src/styles/main.css",
-            "ui/src/styles/skins/cosmic-glass.css"
-          ],
-          "tests": "No Story-specific verification result is recorded in the repository for this work. Current verification is the project-wide integrity and governance Evidence cited in the `evidence` section of this campaign manifest (OBSERVED, recorded by `monolith evidence run` at the approved HEAD); it is not a Story-specific acceptance test.",
-          "keyDecisions": "None recorded in an ADR.",
-          "adrs": [],
-          "lessons": "None recorded at the time; reconstructed retroactively (MEMORY-RECONSTRUCTION-001), no lessons are invented."
-        },
-        "summary": "Animated section navigation (UI-002F, 306edb6).",
-        "keyOutputs": [
-          "ui/src/App.vue"
-        ],
-        "history": {
-          "phaseName": "6 — Mission Control & Visualization",
-          "decision": "Retroactive finalization, pending owner approval of the campaign digest. No owner acceptance of this implementation is documented before this campaign.",
-          "build": "No per-Story build run; project-wide Evidence is cited in the manifest"
-        }
-      },
-      "dependsOn": [],
-      "missions": []
-    },
-    {
-      "proposal": {
-        "schemaVersion": 1,
-        "story": {
-          "id": "UI-003A",
-          "title": "Appearance polish",
-          "phase": "phase-6",
-          "phaseHeading": "Phase 6 — Mission Control & Visualization",
-          "slug": "story-ui-003a",
-          "date": "2026-12-23"
-        },
-        "expectedCurrentStory": {
-          "preserve": "BETA-020"
-        },
-        "work": {
-          "objective": "Deliver: Appearance polish.",
-          "implementationSummary": "Retroactive finalization (MEMORY-RECONSTRUCTION-001): the work was merged earlier; the date of this record is the finalization date, not the merge date. Merged 2026-11-04 on main; git refs 174b41b (subjects: Merge branch 'feat/ui-003a-appearance-polish').",
-          "filesChanged": [
-            "ui/src/__tests__/layout.test.ts",
-            "ui/src/__tests__/skin.test.ts",
-            "ui/src/components/SideNav.vue",
-            "ui/src/components/SkinSwitcher.vue",
-            "ui/src/skin.ts",
-            "ui/src/styles/main.css",
-            "ui/src/styles/skins/cosmic-glass.css"
-          ],
-          "tests": "No Story-specific verification result is recorded in the repository for this work. Current verification is the project-wide integrity and governance Evidence cited in the `evidence` section of this campaign manifest (OBSERVED, recorded by `monolith evidence run` at the approved HEAD); it is not a Story-specific acceptance test.",
-          "keyDecisions": "None recorded in an ADR.",
-          "adrs": [],
-          "lessons": "None recorded at the time; reconstructed retroactively (MEMORY-RECONSTRUCTION-001), no lessons are invented."
-        },
-        "summary": "Appearance polish (UI-003A, 174b41b).",
-        "keyOutputs": [
-          "ui/src/__tests__/layout.test.ts"
-        ],
-        "history": {
-          "phaseName": "6 — Mission Control & Visualization",
-          "decision": "Retroactive finalization, pending owner approval of the campaign digest. No owner acceptance of this implementation is documented before this campaign.",
-          "build": "No per-Story build run; project-wide Evidence is cited in the manifest"
-        }
-      },
-      "dependsOn": [],
-      "missions": []
-    },
-    {
-      "proposal": {
-        "schemaVersion": 1,
-        "story": {
-          "id": "UI-003D",
-          "title": "Typography and branding",
-          "phase": "phase-6",
-          "phaseHeading": "Phase 6 — Mission Control & Visualization",
-          "slug": "story-ui-003d",
-          "date": "2026-12-23"
-        },
-        "expectedCurrentStory": {
-          "preserve": "BETA-020"
-        },
-        "work": {
-          "objective": "Deliver: Typography and branding.",
-          "implementationSummary": "Retroactive finalization (MEMORY-RECONSTRUCTION-001): the work was merged earlier; the date of this record is the finalization date, not the merge date. Merged 2026-11-04 on main; git refs c468e56 (subjects: Merge branch 'feat/ui-003d-typography-branding').",
-          "filesChanged": [
-            "ui/index.html",
-            "ui/public/apple-touch-icon.png",
-            "ui/public/favicon-16x16.png",
-            "ui/public/favicon-32x32.png",
-            "ui/public/favicon.ico",
-            "ui/src/__tests__/branding.test.ts",
-            "ui/src/__tests__/live.test.ts",
-            "ui/src/assets/PROVENANCE.md",
-            "ui/src/assets/monolith-mark.webp",
-            "ui/src/components/SideNav.vue",
-            "ui/src/components/SkinSwitcher.vue",
-            "ui/src/styles/main.css",
-            "(+2 more files; see the git refs)"
-          ],
-          "tests": "No Story-specific verification result is recorded in the repository for this work. Current verification is the project-wide integrity and governance Evidence cited in the `evidence` section of this campaign manifest (OBSERVED, recorded by `monolith evidence run` at the approved HEAD); it is not a Story-specific acceptance test.",
-          "keyDecisions": "None recorded in an ADR.",
-          "adrs": [],
-          "lessons": "None recorded at the time; reconstructed retroactively (MEMORY-RECONSTRUCTION-001), no lessons are invented."
-        },
-        "summary": "Typography and branding (UI-003D, c468e56).",
-        "keyOutputs": [
-          "ui/index.html"
         ],
         "history": {
           "phaseName": "6 — Mission Control & Visualization",
@@ -1692,7 +1208,7 @@
             "(+3 more files; see the git refs)"
           ],
           "tests": "No Story-specific verification result is recorded in the repository for this work. Current verification is the project-wide integrity and governance Evidence cited in the `evidence` section of this campaign manifest (OBSERVED, recorded by `monolith evidence run` at the approved HEAD); it is not a Story-specific acceptance test.",
-          "keyDecisions": "ADR-022 (accepted) records the design decision.",
+          "keyDecisions": "ADR-022 (accepted) records the design decision. Known limitations recorded at retrospective acceptance (2026-12-23): TOCTOU window before rename; integrity and governance are attestations.",
           "adrs": [
             "ADR-022"
           ],
@@ -1907,7 +1423,7 @@
             "src/transport/server.ts"
           ],
           "tests": "No Story-specific verification result is recorded in the repository for this work. Current verification is the project-wide integrity and governance Evidence cited in the `evidence` section of this campaign manifest (OBSERVED, recorded by `monolith evidence run` at the approved HEAD); it is not a Story-specific acceptance test.",
-          "keyDecisions": "None recorded in an ADR.",
+          "keyDecisions": "None recorded in an ADR. Known limitations recorded at retrospective acceptance (2026-12-23): part of the experimental MCP transport; read-only.",
           "adrs": [],
           "lessons": "None recorded at the time; reconstructed retroactively (MEMORY-RECONSTRUCTION-001), no lessons are invented."
         },
@@ -2022,52 +1538,6 @@
       "proposal": {
         "schemaVersion": 1,
         "story": {
-          "id": "BRAND-001",
-          "title": "GitHub README branding",
-          "phase": "phase-11",
-          "phaseHeading": "Phase 11 — Public Beta & Product Maturity",
-          "slug": "story-brand-001",
-          "date": "2026-12-23"
-        },
-        "expectedCurrentStory": {
-          "preserve": "BETA-020"
-        },
-        "work": {
-          "objective": "Deliver: GitHub README branding.",
-          "implementationSummary": "Retroactive finalization (MEMORY-RECONSTRUCTION-001): the work was merged earlier; the date of this record is the finalization date, not the merge date. Merged 2026-10-29 on main; git refs e3066af (subjects: Merge feat/brand-001-github-readme into release-001 integration).",
-          "filesChanged": [
-            "README.md",
-            "assets/branding/monolith-banner.png",
-            "docs/DOCUMENTATION_PRINCIPLES.md",
-            "docs/README.md",
-            "docs/reference/cli.md",
-            "docs/reference/development.md",
-            "docs/reference/mission-control.md",
-            "docs/reference/security-and-limitations.md",
-            "docs/reference/write-scope-api.md"
-          ],
-          "tests": "No Story-specific verification result is recorded in the repository for this work. Current verification is the project-wide integrity and governance Evidence cited in the `evidence` section of this campaign manifest (OBSERVED, recorded by `monolith evidence run` at the approved HEAD); it is not a Story-specific acceptance test.",
-          "keyDecisions": "None recorded in an ADR.",
-          "adrs": [],
-          "lessons": "None recorded at the time; reconstructed retroactively (MEMORY-RECONSTRUCTION-001), no lessons are invented."
-        },
-        "summary": "GitHub README branding (BRAND-001, e3066af).",
-        "keyOutputs": [
-          "README.md"
-        ],
-        "history": {
-          "phaseName": "11 — Public Beta & Product Maturity",
-          "decision": "Retroactive finalization, pending owner approval of the campaign digest. No owner acceptance of this implementation is documented before this campaign.",
-          "build": "No per-Story build run; project-wide Evidence is cited in the manifest"
-        }
-      },
-      "dependsOn": [],
-      "missions": []
-    },
-    {
-      "proposal": {
-        "schemaVersion": 1,
-        "story": {
           "id": "DX-UPDATE-001",
           "title": "Full instance updater (monolith update)",
           "phase": "phase-11",
@@ -2097,7 +1567,7 @@
             "(+8 more files; see the git refs)"
           ],
           "tests": "No Story-specific verification result is recorded in the repository for this work. Current verification is the project-wide integrity and governance Evidence cited in the `evidence` section of this campaign manifest (OBSERVED, recorded by `monolith evidence run` at the approved HEAD); it is not a Story-specific acceptance test.",
-          "keyDecisions": "None recorded in an ADR.",
+          "keyDecisions": "None recorded in an ADR. Known limitations recorded at retrospective acceptance (2026-12-23): monolith update does not add the lock ignore rule to older instances.",
           "adrs": [],
           "lessons": "None recorded at the time; reconstructed retroactively (MEMORY-RECONSTRUCTION-001), no lessons are invented."
         },
@@ -2213,23 +1683,15 @@
     {
       "kind": "integrity",
       "ids": [
-        "EVD-0359",
-        "EVD-0360",
-        "EVD-0362",
-        "EVD-0364",
-        "EVD-0365"
+        "EVD-0366",
+        "EVD-0367",
+        "EVD-0369",
+        "EVD-0371",
+        "EVD-0372"
       ],
       "covers": [
-        "SELF-AWARENESS-001",
-        "SELF-AWARENESS-002",
-        "ACCOUNT-001",
-        "AGENT-COMM-001A",
-        "AGENT-COMM-001B",
-        "TRANSPORT-ACCEPT-001",
-        "KNOWLEDGE-001",
-        "KNOWLEDGE-002",
-        "ERG-001A",
         "KNOWLEDGE-003",
+        "ERG-001A",
         "KA-001",
         "SEC-001A",
         "SEC-002",
@@ -2237,34 +1699,30 @@
         "SEC-001B.2",
         "SEC-001B.1-R",
         "LOCK-FIX-002",
+        "SELF-AWARENESS-001",
+        "SELF-AWARENESS-002",
         "DISCOVERY-001B-1",
         "DISCOVERY-001B-2",
         "DISCOVERY-001B-2D",
         "DISCOVERY-001B-3",
-        "DISCOVERY-001C",
-        "DISCOVERY-001C-G",
         "SPEC-001A",
         "UI-001A",
         "UI-001B.1",
         "UI-001B.2",
         "UI-001B.3",
-        "UI-002B",
-        "UI-002C",
-        "UI-002D",
-        "UI-002E",
-        "UI-002F",
-        "UI-003A",
-        "UI-003D",
+        "ACCOUNT-001",
         "GOV-EVOLUTION-BETA2",
         "DOCSYNC-001",
         "FIN-001",
         "FIN-002",
         "FIN-003",
-        "DOGFOOD-005",
+        "AGENT-COMM-001A",
+        "AGENT-COMM-001B",
+        "TRANSPORT-ACCEPT-001",
         "MONOLITH-SELF-001",
+        "DOGFOOD-005",
         "RELEASE-001",
         "DIST-002",
-        "BRAND-001",
         "DX-UPDATE-001",
         "CLI-UX-001",
         "BETA-001"
@@ -2273,19 +1731,11 @@
     {
       "kind": "governance",
       "ids": [
-        "EVD-0361"
+        "EVD-0368"
       ],
       "covers": [
-        "SELF-AWARENESS-001",
-        "SELF-AWARENESS-002",
-        "ACCOUNT-001",
-        "AGENT-COMM-001A",
-        "AGENT-COMM-001B",
-        "TRANSPORT-ACCEPT-001",
-        "KNOWLEDGE-001",
-        "KNOWLEDGE-002",
-        "ERG-001A",
         "KNOWLEDGE-003",
+        "ERG-001A",
         "KA-001",
         "SEC-001A",
         "SEC-002",
@@ -2293,37 +1743,148 @@
         "SEC-001B.2",
         "SEC-001B.1-R",
         "LOCK-FIX-002",
+        "SELF-AWARENESS-001",
+        "SELF-AWARENESS-002",
         "DISCOVERY-001B-1",
         "DISCOVERY-001B-2",
         "DISCOVERY-001B-2D",
         "DISCOVERY-001B-3",
-        "DISCOVERY-001C",
-        "DISCOVERY-001C-G",
         "SPEC-001A",
         "UI-001A",
         "UI-001B.1",
         "UI-001B.2",
         "UI-001B.3",
-        "UI-002B",
-        "UI-002C",
-        "UI-002D",
-        "UI-002E",
-        "UI-002F",
-        "UI-003A",
-        "UI-003D",
+        "ACCOUNT-001",
         "GOV-EVOLUTION-BETA2",
         "DOCSYNC-001",
         "FIN-001",
         "FIN-002",
         "FIN-003",
-        "DOGFOOD-005",
+        "AGENT-COMM-001A",
+        "AGENT-COMM-001B",
+        "TRANSPORT-ACCEPT-001",
         "MONOLITH-SELF-001",
+        "DOGFOOD-005",
         "RELEASE-001",
         "DIST-002",
-        "BRAND-001",
         "DX-UPDATE-001",
         "CLI-UX-001",
         "BETA-001"
+      ]
+    },
+    {
+      "kind": "integrity",
+      "ids": [
+        "EVD-0373"
+      ],
+      "covers": [
+        "KNOWLEDGE-003",
+        "ERG-001A",
+        "KA-001"
+      ]
+    },
+    {
+      "kind": "integrity",
+      "ids": [
+        "EVD-0374"
+      ],
+      "covers": [
+        "SEC-001A",
+        "SEC-002",
+        "SEC-001B.1",
+        "SEC-001B.2",
+        "SEC-001B.1-R",
+        "LOCK-FIX-002"
+      ]
+    },
+    {
+      "kind": "integrity",
+      "ids": [
+        "EVD-0375"
+      ],
+      "covers": [
+        "SELF-AWARENESS-001",
+        "SELF-AWARENESS-002",
+        "DISCOVERY-001B-1",
+        "DISCOVERY-001B-2",
+        "DISCOVERY-001B-2D",
+        "DISCOVERY-001B-3",
+        "SPEC-001A"
+      ]
+    },
+    {
+      "kind": "integrity",
+      "ids": [
+        "EVD-0376"
+      ],
+      "covers": [
+        "UI-001B.1",
+        "UI-001B.2"
+      ]
+    },
+    {
+      "kind": "integrity",
+      "ids": [
+        "EVD-0377"
+      ],
+      "covers": [
+        "UI-001A",
+        "UI-001B.3"
+      ]
+    },
+    {
+      "kind": "integrity",
+      "ids": [
+        "EVD-0378"
+      ],
+      "covers": [
+        "ACCOUNT-001",
+        "GOV-EVOLUTION-BETA2"
+      ]
+    },
+    {
+      "kind": "integrity",
+      "ids": [
+        "EVD-0379"
+      ],
+      "covers": [
+        "DOCSYNC-001",
+        "FIN-001",
+        "FIN-002",
+        "FIN-003"
+      ]
+    },
+    {
+      "kind": "integrity",
+      "ids": [
+        "EVD-0380"
+      ],
+      "covers": [
+        "AGENT-COMM-001A",
+        "AGENT-COMM-001B",
+        "TRANSPORT-ACCEPT-001",
+        "MONOLITH-SELF-001"
+      ]
+    },
+    {
+      "kind": "integrity",
+      "ids": [
+        "EVD-0381"
+      ],
+      "covers": [
+        "DOGFOOD-005",
+        "DX-UPDATE-001",
+        "CLI-UX-001",
+        "BETA-001"
+      ]
+    },
+    {
+      "kind": "integrity",
+      "ids": [
+        "EVD-0382"
+      ],
+      "covers": [
+        "DIST-002"
       ]
     }
   ]

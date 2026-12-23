@@ -34,7 +34,8 @@ matrix and the items deliberately left out are in `.monolith/reports/memory-reco
 Updated 2026-12-23 against `main` `5f37bb8`: the 48 Stories are unchanged; work done since 2026-12-20 belongs to the umbrella
 BETA-020 and has no Story id of its own. BETA-020 stays open by owner decision. The owner accepted ADR-029 (DEC-2026-0003);
 it is implemented and in `main` (`a3e04c4`, Mission MIS-0052), and the manifest now declares `{"preserve": "BETA-020"}` in all
-48 Stories. What remains is the owner's acceptance of the matrix and approval of the campaign digest.
+48 Stories. The owner accepted those results and declined a blanket approval of the 48 (DEC-2026-0005); the retrospective
+matrix narrowed the campaign to 36.
 
 ---
 
@@ -79,10 +80,11 @@ it is implemented and in `main` (`a3e04c4`, Mission MIS-0052), and the manifest 
 
 Owner decisions (none made on the owner's behalf):
 
-1. Accept or reject the Story groups of the compact matrix in the report.
+1. Read `.monolith/reports/memory-reconstruction-001-acceptance.md`. The campaign manifest now holds only the 36 Stories
+   recommended for acceptance (14 ready, 22 with recorded limitations); 1 is not ready, 11 are unknown.
 2. Run `monolith finalize campaign plan` in this worktree, then approve or reject that exact digest; only then `campaign apply`.
    The digest binds HEAD and `active.md`: any commit or edit of `active.md` here needs new Evidence and a new digest.
-3. Decide the `proposed` ADRs; BETA-020 closure/split/retitle stays for later.
+3. Decide DISCOVERY-PUBLISH-001 and the `proposed` ADRs; BETA-020 closure/split/retitle stays for later.
 
 ---
 

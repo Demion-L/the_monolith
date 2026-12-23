@@ -174,8 +174,8 @@ Git shows the project's first commit on 2026-06-21 (`validate` prototype, Webway
 | Execution Graph | Constellation graph (`820598f`), status colours and phase sequence (`1577ec9`), Semantic Zoom with Strategic view (`7317855`; the Strategic view was removed again by `c0614b0`, galaxy-spiral layout and nebulae follow), roadmap-link emphasis (`bcb70f6`) | MERGED · VERIFIED then at `ce64bcd` (EVD-0138…0143; freshness is HEAD-bound) · not finalized | 2026-11-19…12-20 | Missions MIS-0024, MIS-0032 |
 | Development History, Knowledge Lab, Handover section | Read models and panels | MERGED · not finalized | 2026-11-20 | `eb6748c`, `8596be9`, `f5ab0ca` |
 | Project Overview redesign | Mission Control overview | MERGED | 2026-12-17 | `a992c7b` |
-| Handover dashboard (v1, v2) | Progressive disclosure, attention cards, project state donuts | MERGED · OWNER-ACCEPTED (recorded in the MIS-0036 checkpoint) · not finalized | 2026-12-20…22 | `60b6126`, `b7bb5dc`, merge `1a3b911`; Mission MIS-0036 |
-| Galaxy View | Execution Graph visuals: galaxy layout, star sky, canvas details window, story nodes | MERGED · OWNER-ACCEPTED (recorded in the MIS-0044 summary) · VERIFIED then · not finalized | 2026-12-20…22 | `41f7987`, merge `876f90c`; Missions MIS-0034, MIS-0035, MIS-0044 |
+| Handover dashboard (v1, v2) | Progressive disclosure, attention cards, project state donuts | MERGED · OWNER-ACCEPTED (visual, DEC-2026-0004) · not finalized | 2026-12-20…22 | `60b6126`, `b7bb5dc`, merge `1a3b911`; Mission MIS-0036 |
+| Galaxy View | Execution Graph visuals: galaxy layout, star sky, canvas details window, story nodes | MERGED · OWNER-ACCEPTED (visual, DEC-2026-0004) · VERIFIED then · not finalized | 2026-12-20…22 | `41f7987`, merge `876f90c`; Missions MIS-0034, MIS-0035, MIS-0044 |
 
 ---
 

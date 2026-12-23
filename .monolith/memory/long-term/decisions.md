@@ -55,3 +55,27 @@ Updated by the finalize-story skill when a story records a decision that is not 
 **Decision:** The owner approved ADR-029 and ordered its implementation and integration — see the ADR index ([`docs/adr/README.md`](../../../docs/adr/README.md)). The approval covers the decision, not the campaign: `campaign apply` still needs the owner's approval of the current digest.
 **Consequences:** `expectedCurrentStory: {"preserve": "<id>"}` exists; BETA-020 stays open and is not finalized. (`DEC-2026-0002` is reserved by an unmerged commit of Mission MIS-0020.)
 
+---
+
+### DEC-2026-0004 — Owner visual acceptance of the Handover Dashboard and Galaxy View
+
+**Date:** 2026-12-22 (given); recorded 2026-12-23 on the owner's instruction
+**Story:** BETA-020 — Beta 6 release readiness (recording: Mission MIS-0033)
+**Status:** Active
+
+**Context:** Both acceptances existed only in Mission history, written by the agents that did the work.
+**Decision:** The owner accepted the visual result of (1) the Handover Dashboard — Mission MIS-0036, checkpoint MIS-0036-CKPT-0008 (2026-12-22T13:34Z) and the MIS-0036 summary; (2) the Execution Graph / Galaxy View — Mission MIS-0044 summary, integrated at checkpoint MIS-0044-CKPT-0005 (2026-12-22T22:04Z, `5f37bb8`).
+**Consequences:** Visual acceptance only. It is not a security or functional acceptance of other work, it finalizes nothing, and it does not extend to the earlier UI Stories (UI-001…UI-003).
+
+---
+
+### DEC-2026-0005 — ADR-029 results accepted; no blanket acceptance of the 48 Stories
+
+**Date:** 2026-12-23
+**Story:** BETA-020 — Beta 6 release readiness (Mission MIS-0033)
+**Status:** Active
+
+**Context:** After MIS-0052 the 48-Story campaign was ready to apply.
+**Decision:** The owner accepted ADR-029 and the implementation results of MIS-0052. The owner did **not** approve all 48 Stories: a retrospective acceptance per Story comes first, without re-developing delivered subsystems.
+**Consequences:** `campaign apply` is not authorized. The matrix is `.monolith/reports/memory-reconstruction-001-acceptance.md`; BETA-020 is not finalized.
+

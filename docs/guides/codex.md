@@ -2,7 +2,7 @@
 
 > **Availability.** Included in `@latysh-development/monolith@0.2.0-beta.7` and later (`monolith hook install --host codex`).
 > Exercised against **codex-cli 0.167.2** only. Not equivalent to the Claude Code integration: see "What is and is not guaranteed" below.
-> Evidence levels: real-Codex runs from the Multi-Agent campaign are *reported*; for beta.6 the packaged adapter was re-checked with *synthetic* Codex hook payloads only.
+> Evidence levels: real-Codex runs from the Multi-Agent campaign are *reported*; for beta.7 the packaged adapter was checked with real `codex exec` 0.167.2 sessions, with the hook trust review bypassed.
 
 MONOLITH is host-agnostic Core (Missions, Checkpoints, Evidence, ADR, Handover, project memory). Claude Code and Codex are two
 hosts that call the **same** Core. Nothing is duplicated for Codex: one Mission store, one Evidence store, one project memory
@@ -39,7 +39,7 @@ machine-specific: **do not commit it**; run `monolith hook install --host codex`
 | Capability | Status | How |
 |---|---|---|
 | Project context at session start | **Automatic (reported: real Codex, previous campaign)** | `SessionStart` hook → `monolith hook session-start --host codex` injects the same recovery packet as for Claude Code |
-| Mission enrolment on the first implementation action | **Automatic when the hook is trusted (real Codex: reported; beta.6 packaged hook: synthetic payloads)** | `PreToolUse` on `Bash`, `apply_patch` (`Edit`/`Write`) → Core `enrollMission`; agent name `codex`, session = Codex thread id |
+| Mission enrolment on the first implementation action | **Automatic when the hook is trusted (real `codex exec`: observed for beta.7, trust review bypassed)** | `PreToolUse` on `Bash`, `apply_patch` (`Edit`/`Write`) → Core `enrollMission`; agent name `codex`, session = Codex thread id |
 | Deny of a controlled write without a Mission / with a foreign live owner | **Technically enforced for hook-routed calls (reported: real Codex, previous campaign)** | the hook returns `permissionDecision: "deny"`; `apply_patch` and shell redirections were blocked and no file was created |
 | Mission release when the session ends | **Automatic (reported: real Codex, previous campaign)** | `SessionEnd` hook (Codex allows it 1 s by default, max 3 s; the installed hook asks for 3) |
 | Checkpoints, evidence, finish, handoff | **Agent protocol** (CLI) | the agent runs `monolith mission checkpoint`, `monolith evidence run -- <cmd>`, `monolith mission finish`; nothing calls them for the agent. `AGENTS.md` documents the commands and the session context reminds it; in our runs the agent did so when the task asked for it |
@@ -96,7 +96,7 @@ disabled_tools = ["create_todo", "publish_task", "submit_review_feedback", "acce
 ```
 
 **`serve --read-only` is not a read-only server.** It removes `create_todo`, `get_todo` and `list_todos` (24 → 21 tools). `publish_task`,
-`submit_review_feedback` and `accept_report` stay callable and write to the durable store (checked on the packaged beta.6). The
+`submit_review_feedback` and `accept_report` stay callable and write to the durable store (checked on beta.6). The
 `disabled_tools` line above hides them from Codex only (client-side); it is not server enforcement. Anyone holding the token can still call them.
 
 Reported from a real Codex run (previous campaign): the Project Observer tool `get_project_status` returned the active Mission; the hidden tools were

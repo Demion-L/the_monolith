@@ -43,10 +43,10 @@ monolith update              # preview only; writes nothing
 monolith update --apply      # creates missing MONOLITH-managed files, refreshes managed blocks
 ```
 
-What was verified for `0.2.0-beta.5` → `0.2.0-beta.6` (published beta.5 from npm, then the beta.6 tarball) on a scratch project (with a user-edited `AGENTS.md`, a user
+What was verified for `0.2.0-beta.5` → `0.2.0-beta.7` (published beta.5 from npm, then the beta.7 tarball) on a scratch project (with a user-edited `AGENTS.md`, a user
 file, an idea, a Mission with a Checkpoint and Evidence): after `update --apply` every user file (including the edited `AGENTS.md`, `CLAUDE.md` and a custom key in
-`monolith.config.json`), the idea, the Mission and its Checkpoint were byte-identical; beta.6 changes no managed template, so
-`update --apply` wrote nothing. `mission list`, `idea list`,
+`monolith.config.json`), the idea, the Mission and its Checkpoint were byte-identical. The one managed file that changed is the `finalize-story` skill: `update --apply` replaces it only when it is
+byte-identical to a known MONOLITH template (an edited one is reported as a conflict and kept). `mission list`, `idea list`,
 `brief`, `governance check` and `evidence list` worked unchanged.
 
 Notes:

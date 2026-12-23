@@ -1,0 +1,15 @@
+{
+  "schema": 1,
+  "id": "EVD-0432",
+  "storyId": "BETA-020",
+  "command": "sh -c for i in 1 2 3 4 5 6; do timeout 300 sh -c \"while :; do :; done\" & H=\"$H $!\"; done; rc=0; for n in 1 2 3 4 5 6 7 8; do npx vitest run src/durable/pending-prune.process.test.ts src/durable/prune-attempt-binding.test.ts >/tmp/claude-1000/s/278820457361/scratchpad/pp$n.log 2>&1 || { rc=1; echo \"run $n failed\"; tail -30 /tmp/claude-1000/s/278820457361/scratchpad/pp$n.log; }; done; kill $H 2>/dev/null; echo \"8 runs under 6 CPU hogs on 4 cores, rc=$rc\"; exit $rc",
+  "result": "pass",
+  "exitCode": 0,
+  "provenance": "OBSERVED",
+  "source": "monolith evidence run",
+  "recordedAt": "2026-12-23T17:17:22.861Z",
+  "gitHead": "fc22bfd2c36225e4c0421995f1c5650c8c6739f2",
+  "dirty": false,
+  "note": null,
+  "durationMs": 170196
+}

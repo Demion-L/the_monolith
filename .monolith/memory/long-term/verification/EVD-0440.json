@@ -1,0 +1,15 @@
+{
+  "schema": 1,
+  "id": "EVD-0440",
+  "storyId": "BETA-020",
+  "command": "bash docs/release/acceptance/beta7/quick-start.sh /tmp/claude-1000/s/278820457361/scratchpad/rc/latysh-development-monolith-0.2.0-beta.7.tgz",
+  "result": "pass",
+  "exitCode": 0,
+  "provenance": "OBSERVED",
+  "source": "monolith evidence run",
+  "recordedAt": "2026-12-23T17:28:55.489Z",
+  "gitHead": "fc22bfd2c36225e4c0421995f1c5650c8c6739f2",
+  "dirty": true,
+  "note": null,
+  "durationMs": 14844
+}

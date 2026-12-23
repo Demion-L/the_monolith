@@ -52,7 +52,7 @@ register TODO proposals and exchange approved tasks; approval always stays with 
 
 | Capability | Claude Code | OpenAI Codex |
 |---|---|---|
-| Project context at session start | Yes (real agent) | Yes; owner must trust the hook; real runs reported, evidence level for this release in the notes |
+| Project context at session start | Yes (real agent) | Yes; owner must trust the hook; real runs reported, real `codex exec` runs for beta.7, trust review bypassed |
 | Mission auto-enrolment / Managed Execution deny | Yes, opt-in, hook-routed calls only | Yes, opt-in, hook-routed calls only; enforcement unverifiable by MONOLITH until the owner trusts the hook |
 | Cross-agent Mission continuity | Yes | Yes (synthetic for the Claude side) |
 | Checkpoints, evidence, finish | Agent protocol (CLI) | Agent protocol (CLI) |

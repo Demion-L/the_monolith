@@ -49,7 +49,7 @@ Registered, finalized Stories: 41 (`story-index.md`). On 2026-12-23 the owner ac
 
 ## Current Operational Focus
 
-As of 2026-12-23 (`main` at `a3e04c4` + this update): Public Beta preparation for Beta 7 (roadmap Phase 11) and memory reconstruction (MIS-0033). In-progress Missions are listed by `monolith mission list`; Missions MIS-0020 (Beta 6 release) and MIS-0031 (closeout) belong to other worktrees and are not this file's to close.
+As of 2026-12-23: Public Beta preparation for Beta 7 (roadmap Phase 11). Memory reconstruction (MIS-0033) ends with the integration of campaign MEMORY-RECONSTRUCTION-001. In-progress Missions are listed by `monolith mission list`; Missions MIS-0020 (Beta 6 release) and MIS-0031 (closeout) belong to other worktrees and are not this file's to close.
 
 Older focus text (CONTEXT-001A, 2026-10-22, 374 tests) is history and is kept in the capsule `phases/phase-1/stories/story-context-001a-monolith-brief.md`, not here. It said SEC-001 and the Mission UI were "not started": **that is no longer true** — SEC-001A/B (ADR-009, ADR-012, ADR-014) and Mission Control (ADR-010) are merged; see `roadmap-index.md` Phases 3 and 6.
 

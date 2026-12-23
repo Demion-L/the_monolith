@@ -113,3 +113,15 @@ Updated by the finalize-story skill when a story records a decision that is not 
 **Context:** The final visual campaign before the release ended at checkpoint MIS-0051-CKPT-0010.
 **Decision:** The owner passed the final visual acceptance and approved all changes: Cosmic Glass; Elegant Glass with the Obsidian Architecture backdrop; Corporate with the Pearl Architecture backdrop; the MONOLITH wordmark for light and dark themes. IDEA-032 (the wordmark) is implemented. Feature freeze: no further design improvements.
 **Consequences:** Visual acceptance only: not a security or functional acceptance, and it finalizes nothing — BETA-020 stays open as part of the release campaign. npm is not published and no tag is moved.
+
+---
+
+## DEC-2026-0008 — Conditional owner approval of the BETA-020 finalization
+
+**Date:** 2026-12-23
+**Story:** BETA-020 — release readiness (Mission MIS-0020)
+**Status:** Active
+
+**Context:** The owner's release instruction of 2026-12-23 ("Operation: The Hyper Release") asked to prepare the finalization of the umbrella Story. No separate acceptance criteria were ever recorded for BETA-020.
+**Decision:** The owner allows the finalization if the required checks pass and the acceptance criteria are met. The approval was given in advance, not for a specific plan digest.
+**Consequences:** The executing agent read the criteria as checks 1–10 of [`0.2.0-beta.7-acceptance.md`](../../../docs/release/0.2.0-beta.7-acceptance.md) plus the recorded owner visual acceptances (DEC-2026-0004, DEC-2026-0007). Finalizing is not publication: npm and the tag stay the owner's decision. It does not mean G-LOCK passed, Durable State security is accepted, or the 12 excluded Stories are finalized.

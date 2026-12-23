@@ -263,7 +263,7 @@ Git shows the project's first commit on 2026-06-21 (`validate` prototype, Webway
 
 **Goal:** Package, document and publish MONOLITH as a usable pre-release toolkit. Period: 2026-10-29 … ongoing. Publication is the owner's step; nothing after 0.2.0-beta.5 is published.
 
-**Basis:** The public release is not published: Beta 6 is tagged and unpublished, Beta 7 is not prepared (`package.json` is still `0.2.0-beta.6`). The npm `beta` tag points to `0.2.0-beta.5` (checked 2026-12-23).
+**Basis:** The release is prepared but not published: `0.2.0-beta.7` passed its acceptance checklist on `fc22bfd`; publication and the tag wait for the owner. The npm `beta` tag points to `0.2.0-beta.5` (checked 2026-12-23).
 
 | Item | What git / documents show | State | Date | Evidence |
 | ---- | ------------------------- | ----- | ---- | -------- |
@@ -273,8 +273,8 @@ Git shows the project's first commit on 2026-06-21 (`validate` prototype, Webway
 | `0.2.0-beta.1` | Mission Control, structured read models | TAGGED 2026-11-19; release notes say PUBLISHED | 2026-11-19 | `docs/release/0.2.0-beta.1.md` |
 | `0.2.0-beta.2`, `.4`, `.5` | Governance/Handover; Managed Execution line; Multi-agent line | TAGGED; `AGENTS.md` records them as published betas (`beta.5` published, Mission MIS-0017) | 2026-11-20…12-16 | tags |
 | `0.2.0-beta.3` | | TAGGED 2026-11-21, never published | 2026-11-21 | `AGENTS.md` |
-| `0.2.0-beta.6` | Single-source version (IDEA-011), release-version gate, Codex/multi-agent docs | TAGGED `v0.2.0-beta.6` (2026-12-17); **not published**; held by the owner | 2026-12-17 | `863d395`; Mission MIS-0020 (open, another worktree) |
-| `0.2.0-beta.7` — Hyper Release | Public release named by the owner (task statement of 2026-12-23) | PLANNED · not tagged, not published; the record DEC-2026-0002 is in local commit `827a31c`, not yet in `main` | 2026-12-23 | Mission MIS-0020 |
+| `0.2.0-beta.6` | Single-source version (IDEA-011), release-version gate, Codex/multi-agent docs | TAGGED `v0.2.0-beta.6` (2026-12-17); **not published**; stays unpublished, its changes ship in beta.7 (DEC-2026-0002) | 2026-12-17 | `863d395`; Missions MIS-0020, MIS-0031 |
+| `0.2.0-beta.7` — Hyper Release | Public release approved by the owner (DEC-2026-0002) | PREPARED and accepted against its checklist · **not tagged, not published** | 2026-12-23 | `fc22bfd`, `docs/release/0.2.0-beta.7-acceptance.md`, EVD-0420…0440 |
 
 ---
 

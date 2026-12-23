@@ -376,7 +376,9 @@ the same id or none does, and the preserved story cannot be a member. The other 
 If a campaign is interrupted in a real repository, its own writes outside `memory/working/`
 (`execution-history.md`, `HANDOFF.md`) leave the tree dirty, so cited evidence is no longer
 `VERIFIED`. Recovery: commit the partial state, record the evidence again at the new HEAD,
-update the manifest, `plan`, and have the owner approve the new digest.
+update the manifest, `plan`, and have the owner approve the new digest. A killed process also
+leaves `memory/working/finalize.lock`; git must ignore it (never commit it), or the new
+records are dirty. The next `apply` reclaims the lock of a dead process.
 
 **Capsule formatting (alpha.4).** MONOLITH renders the Story Capsule in a layout that
 Prettier's Markdown formatter leaves unchanged (a blank line after every heading); the

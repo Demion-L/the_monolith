@@ -1,0 +1,15 @@
+{
+  "schema": 1,
+  "id": "EVD-0381",
+  "storyId": null,
+  "command": "npx vitest run src/brief/reconcile.test.ts src/cli/output.test.ts src/cli/style.test.ts src/cli/ui.test.ts src/ideas/agent-integration.test.ts src/init/init-safety.test.ts src/managed/managed.test.ts src/update/update.test.ts",
+  "result": "pass",
+  "exitCode": 0,
+  "provenance": "OBSERVED",
+  "source": "monolith evidence run",
+  "recordedAt": "2026-12-23T12:04:56.070Z",
+  "gitHead": "d3cba44ff437bff700e635d1d3017da1c942e35d",
+  "dirty": false,
+  "note": null,
+  "durationMs": 20306
+}

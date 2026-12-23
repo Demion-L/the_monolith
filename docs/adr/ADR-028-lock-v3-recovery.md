@@ -177,7 +177,8 @@ TOCTOU-ограничения ADR-015 §11 действуют.
    остаётся fail-closed. `release()` не бросает и возвращает исход; `mutateState`, `replaceStateUnderLock` и finalization
    выдают предупреждения `LOCK_RELEASE_FAILED` / `LOCK_ALREADY_GONE`. Успешная запись неуспешной не объявляется.
 
-   Без `onWarning` (hooks, библиотечные вызовы) предупреждение о release выдаётся как `process.emitWarning`.
+   В State Keeper без `onWarning` (hooks, библиотечные вызовы) предупреждение о release выдаётся как
+   `process.emitWarning`; в finalization без `onWarning` (в том числе `finalize campaign apply`) оно теряется.
    `replaceStateUnderLock` сверяет записанное до release.
 
 Из ADR-015 §8 не реализованы: `LockHandle` как объект, поле `secondary` у ошибок, идентичность release по `dev/ino`
@@ -193,7 +194,11 @@ TOCTOU-ограничения ADR-015 §11 действуют.
   автоматическое, ни операторское восстановление не работают, пока этот процесс жив или до перезагрузки;
 - `acquireLock` использует одно staging-имя на все попытки: если снять staging после проигранной гонки не удалось,
   следующая попытка завершается `LOCK_CREATION_FAILED` (нужен отказ `unlink`);
-- `state lock recover` может назвать удалённым файл, который исчез сам во время выполнения.
+- `state lock recover` может назвать удалённым файл, который не удалял: исчезнувший сам или изменившийся в момент
+  повторного чтения;
+- при расхождении прочитанного в `replaceStateUnderLock` `onWarning` вызывается ещё под lock, а при ошибке самого
+  чтения предупреждения публикации не доставляются;
+- `--no-warnings` / `NODE_NO_WARNINGS` подавляют `process.emitWarning`.
 
 ## Alternatives Considered
 

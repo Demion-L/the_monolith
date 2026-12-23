@@ -41,7 +41,7 @@ import { acquireLock, type LockOptions } from '../coordinatorium/lock.js';
 import { extractCurrentStory } from '../brief/story.js';
 import { declaresNoActiveStory, maskNonContent } from '../brief/markdown-context.js';
 import { assessConsistency, type ConsistencyAssessment } from './consistency.js';
-import { validDate, validateRelPath, type FinalizationProposal } from './proposal.js';
+import { preservedStoryId, validDate, validateRelPath, type FinalizationProposal } from './proposal.js';
 
 export type CheckStatus = 'PASS' | 'FAIL' | 'NOT_VERIFIED';
 export type TargetKind = 'capsule' | 'execution-history' | 'story-index' | 'doc' | 'handoff' | 'active';
@@ -456,7 +456,12 @@ const LAST_RE = /^##\s+Last Finalization\s*$/i;
 
 type Edit = { state: 'done' } | { state: 'pending'; content: string } | { state: 'conflict'; reason: string };
 
-function editActive(content: string, bodies: { current: string; last: string }): Edit {
+/**
+ * `preserveCurrent` (ADR-029): only `## Last Finalization` is written. The
+ * `## Current Story` section must still exist exactly once, is never spliced,
+ * and its lines are compared before and after as a last line of defence.
+ */
+function editActive(content: string, bodies: { current: string; last: string }, preserveCurrent: boolean): Edit {
   const lines = content.split('\n');
   const structural = maskNonContent(content).split('\n');
   const cur = findSection(lines, structural, CURRENT_RE);
@@ -467,15 +472,23 @@ function editActive(content: string, bodies: { current: string; last: string }):
   }
   const c = cur as Section;
   const l = last as Section;
-  if (sectionBody(lines, c) === bodies.current && sectionBody(lines, l) === bodies.last) return { state: 'done' };
+  if ((preserveCurrent || sectionBody(lines, c) === bodies.current) && sectionBody(lines, l) === bodies.last) return { state: 'done' };
   const eol = eolOf(content);
   const cr = eol === '\r\n' ? '\r' : '';
   const fill = (body: string): string[] => [cr, ...body.split('\n').map((x) => x + cr), cr];
   const out = lines.slice();
-  const ordered: Array<[Section, string]> = [[c, bodies.current], [l, bodies.last]];
+  const ordered: Array<[Section, string]> = preserveCurrent ? [[l, bodies.last]] : [[c, bodies.current], [l, bodies.last]];
   ordered.sort((a, b) => b[0].start - a[0].start);
   for (const [sec, body] of ordered) out.splice(sec.start + 1, sec.end - sec.start - 1, ...fill(body));
-  return { state: 'pending', content: out.join('\n') };
+  const next = out.join('\n');
+  if (preserveCurrent) {
+    const after = next.split('\n');
+    const kept = findSection(after, maskNonContent(next).split('\n'), CURRENT_RE);
+    if (typeof kept === 'string' || after.slice(kept.start, kept.end).join('\n') !== lines.slice(c.start, c.end).join('\n')) {
+      return { state: 'conflict', reason: 'writing "## Last Finalization" would change the preserved "## Current Story" section; nothing is written.' };
+    }
+  }
+  return { state: 'pending', content: next };
 }
 
 /**
@@ -597,7 +610,8 @@ export function activeStoryIdentityOfActiveMd(activeMdContent: string): ActiveId
   const cur = findSection(lines, structural, CURRENT_RE);
   if (cur === 'absent') return { ok: false, reason: 'active.md has no "## Current Story" section' };
   if (cur === 'ambiguous') return { ok: false, reason: 'active.md has more than one "## Current Story" section' };
-  return activeStoryIdentity(sectionBody(lines, cur));
+  // Untrimmed: `sectionBody` would strip the indentation of the first line, and the field must start its line.
+  return activeStoryIdentity(lines.slice(cur.start + 1, cur.end).map((l) => l.replace(/\r$/, '')).join('\n'));
 }
 
 /** Values of the structural `**Story:**` field lines (outside code fences and HTML comments). */
@@ -803,7 +817,9 @@ function buildInternals(ctx: Context, p: FinalizationProposal): Internal[] {
   }
 
   const bodies = activeBodies(r, p);
-  textTarget('active', 'active', `${r}/memory/working/active.md`, (c) => editActive(c, bodies), `## Current Story ← ${bodies.current.split('\n')[0]} …\n## Last Finalization ← ${bodies.last.split('\n')[0]} …`, 'active.md does not exist; it is never created automatically');
+  const preserved = preservedStoryId(p.expectedCurrentStory);
+  const currentPreview = preserved === null ? `## Current Story ← ${bodies.current.split('\n')[0]} …` : `## Current Story: unchanged (${preserved} stays active)`;
+  textTarget('active', 'active', `${r}/memory/working/active.md`, (c) => editActive(c, bodies, preserved !== null), `${currentPreview}\n## Last Finalization ← ${bodies.last.split('\n')[0]} …`, 'active.md does not exist; it is never created automatically');
 
   // two targets must never share a path (a doc update cannot alias a canonical file)
   const seen = new Map<string, string>();
@@ -865,13 +881,23 @@ function plan(ctx: Context, p: FinalizationProposal): { plan: FinalizationPlan; 
   );
 
   const active = targets.find((t) => t.id === 'active');
-  if (active?.state === 'done') {
+  // ADR-029: a recorded "Last Finalization" says nothing about which story is active, so for `preserve` the guard is
+  // skipped only when there is nothing left to write.
+  const preserved = preservedStoryId(p.expectedCurrentStory);
+  const settled = preserved === null ? active?.state === 'done' : targets.every((t) => t.state === 'done');
+  if (settled) {
     checks.push({ id: 'expected-state', status: 'PASS', detail: 'active.md is already in its final state.', source: 'MONOLITH' });
   } else {
     const d = readDoc(ctx.projectRoot, `${ctx.root}/memory/working/active.md`);
     const exp = p.expectedCurrentStory;
     if (d.kind !== 'present') checks.push({ id: 'expected-state', status: 'FAIL', detail: 'active.md could not be read.', source: 'MONOLITH' });
-    else {
+    else if (typeof exp === 'object' && 'preserve' in exp) {
+      // The whole section, not the brief's excerpt: the same boundaries that `editActive` leaves untouched.
+      const ident = activeStoryIdentityOfActiveMd(d.content);
+      const want = `"${exp.preserve}" stays the active story`;
+      const why = exp.preserve.toLowerCase() === p.story.id.toLowerCase() ? `${p.story.id} cannot be both finalized and preserved.` : !ident.ok ? ident.reason : ident.id !== exp.preserve ? `the active story is "${ident.id}".` : null;
+      checks.push({ id: 'expected-state', status: why === null ? 'PASS' : 'FAIL', detail: why === null ? `Current Story matches the expected state: ${want}; its section is not written.` : `Current Story does not match the expected state: ${want}. ${why}`, source: 'MONOLITH (structural **Story:** field of the whole Current Story section)' });
+    } else {
       const ex = extractCurrentStory(d.content);
       const excerpt = ex.excerpt ?? '';
       let ok: boolean;
@@ -924,6 +950,10 @@ function plan(ctx: Context, p: FinalizationProposal): { plan: FinalizationPlan; 
   const ready = checks.every((c) => c.status === 'PASS');
   const status: PlanStatus = allDone ? 'ALREADY_FINALIZED' : ready ? 'READY' : 'NOT_READY';
 
+  const activeSha = (): string => {
+    const d = readDoc(ctx.projectRoot, `${ctx.root}/memory/working/active.md`);
+    return d.kind === 'present' ? d.sha : d.kind;
+  };
   const digest = sha(
     JSON.stringify({
       v: 1,
@@ -933,6 +963,8 @@ function plan(ctx: Context, p: FinalizationProposal): { plan: FinalizationPlan; 
       required: reqShas,
       evidence: [integrity.sha, governance.sha],
       config: [ctx.config.requiredDocs, ctx.config.allowedDocs],
+      // ADR-029: the `active` target's base is "DONE" once Last Finalization matches, so bind the file itself.
+      ...(preserved === null ? {} : { active: activeSha() }),
     }),
   );
 

@@ -2,7 +2,7 @@
 type: adr
 id: ADR-029
 title: Retroactive Finalization That Preserves the Active Story
-status: proposed
+status: accepted
 date: 2026-12-23
 research: []
 related:
@@ -13,7 +13,8 @@ tech_debt:
 
 # ADR-029 — Ретроспективная финализация с сохранением активной Story
 
-**Статус:** `proposed`. Владелец не принимал решения; код не менялся. Это предлагаемая поправка к ADR-022.
+**Статус:** `accepted`. Владелец утвердил решение 2026-12-23 (DEC-2026-0003 в `.monolith/memory/long-term/decisions.md`).
+Это поправка к ADR-022. Реализация: `src/finalize/`, тесты — `src/finalize/preserve.test.ts`.
 
 ## Context
 
@@ -25,7 +26,7 @@ tech_debt:
 ни одно из двух значений не описывает действительность: `"none"` ложно, а `contains` требует чужой id. Кампания
 MEMORY-RECONSTRUCTION-001 (48 Stories) поэтому `NOT_READY`.
 
-## Decision (предлагается)
+## Decision
 
 1. Третье значение: `"expectedCurrentStory": { "preserve": "<id активной Story>" }`.
 2. Гейт `expected-state` проходит, только если структурная идентичность `## Current Story` (поле `**Story:**`, правило
@@ -34,7 +35,9 @@ MEMORY-RECONSTRUCTION-001 (48 Stories) поэтому `NOT_READY`.
 4. Цель `active` пишет **только** `## Last Finalization`. Раздел `## Current Story` остаётся побайтно прежним;
    «уже выполнено» определяется по `## Last Finalization`.
 5. Значение `preserve` входит в digest. Смена активной Story между `plan` и `apply` делает `apply` отказом.
-6. В кампании все Stories объявляют одно и то же ожидание; смесь `preserve`/`"none"`/разных id — `NOT_READY`.
+6. Если хотя бы одна Story кампании объявляет `preserve`, то все Stories объявляют `preserve` с одним id; иначе
+   `NOT_READY`. Сохраняемая Story не может входить в кампанию. Прежнее сочетание `contains` (первая Story) и `"none"`
+   (следующие) без `preserve` остаётся допустимым.
 7. Capsule, `story-index.md`, execution history, гейты Evidence и Missions, Owner Approval по digest не меняются.
 
 ## Отклонённые варианты
@@ -48,8 +51,12 @@ MEMORY-RECONSTRUCTION-001 (48 Stories) поэтому `NOT_READY`.
 
 ## Consequences
 
-- Нужны изменения `src/finalize/proposal.ts`, `core.ts`, тесты (отказы из п. 2, 3, 6; неизменность `## Current Story`;
-  повторный запуск после прерывания), описание в `docs/reference/` и пересборка `dist/`. Отдельная Mission после принятия ADR.
-- После реализации в манифесте кампании `"none"` заменяется на `{"preserve": "BETA-020"}`, Evidence записываются заново,
+- Реализовано отдельной Mission (MIS-0052): parser, гейт, цель `active`, кампания, тесты, `docs/reference/cli.md`,
+  skill `finalize-story`.
+- Прерванная кампания в реальном репозитории оставляет изменения вне `memory/working/` (`execution-history.md`,
+  `HANDOFF.md`), поэтому цитируемые Evidence перестают быть `VERIFIED`. Гейт свежести не ослаблялся: восстановление —
+  commit частичного состояния, новые Evidence, новый манифест и новый digest владельца.
+- В digest с `preserve` входит hash всего `active.md`: любая его правка после `plan` делает digest устаревшим.
+- В манифесте кампании `"none"` заменяется на `{"preserve": "BETA-020"}`, Evidence записываются заново,
   digest получается новый.
 - Существующие proposals и их digest не меняются: значения `"none"` и `contains` работают по-прежнему.

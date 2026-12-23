@@ -1,0 +1,15 @@
+{
+  "schema": 1,
+  "id": "EVD-0377",
+  "storyId": null,
+  "command": "pnpm test:ui src/__tests__/dashboard.test.ts src/__tests__/live.integration.test.ts src/__tests__/live.test.ts",
+  "result": "pass",
+  "exitCode": 0,
+  "provenance": "OBSERVED",
+  "source": "monolith evidence run",
+  "recordedAt": "2026-12-23T12:03:47.139Z",
+  "gitHead": "d3cba44ff437bff700e635d1d3017da1c942e35d",
+  "dirty": false,
+  "note": null,
+  "durationMs": 8182
+}

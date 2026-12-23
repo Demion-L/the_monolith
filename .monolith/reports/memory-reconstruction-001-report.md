@@ -6,7 +6,9 @@ authority: informative
 
 # MEMORY-RECONSTRUCTION-001 — Campaign Finalization Plan
 
-Mission MIS-0033, Story BETA-020. Редакция 2026-12-23, по `main` `5f37bb8` плюс эта актуализация (первая редакция: 2026-12-20).
+> **Обновление 2026-12-23:** владелец утвердил digest (DEC-2026-0006), 36 Stories финализированы; `story-index.md` содержит 41 Story. Текст ниже описывает состояние до применения.
+
+Mission MIS-0033, Story BETA-020. Редакция 2026-12-23, по `main` `a3e04c4` плюс эта актуализация (первая редакция: 2026-12-20).
 **Это не реестр и не источник истины:** состояния фаз живут в `roadmap-index.md`, финализированные Stories только в `story-index.md`.
 **Ничего не финализировано; `campaign apply` не запускался.**
 
@@ -14,94 +16,32 @@ Mission MIS-0033, Story BETA-020. Редакция 2026-12-23, по `main` `5f37
 
 | Что | Значение |
 |---|---|
-| Stories в кампании | 48 (состав не изменился) |
+| Рассмотрено | 48 Stories: 14 READY, 22 с ограничениями, 1 NOT READY, 11 UNKNOWN |
+| Stories в кампании | **36** (READY и с ограничениями) |
+| Не включены | DISCOVERY-001C (NOT READY); KNOWLEDGE-001, 002, DISCOVERY-001C-G, UI-002B, 002C, 002D, 002E, 002F, 003A, 003D, BRAND-001 (UNKNOWN) |
 | Финализировано сейчас | 5 (`story-index.md`, все в Phase 1) |
-| Манифест | `.monolith/reports/memory-reconstruction-001-campaign.manifest.json`: дата записи 2026-12-23, Evidence EVD-0344…0347, 0349, 0350 |
-| Готовность | `NOT_READY`: активна BETA-020 (раздел 4) |
-| Нужное решение владельца | ADR-029, затем приёмка матрицы, затем digest |
+| Ожидание | `{"preserve": "BETA-020"}` |
+| Манифест | `memory-reconstruction-001-campaign.manifest.json`: проектные Evidence EVD-0366…0372 (без 0370), групповые EVD-0373…0382 |
+| Digest | в файле не записан: он привязан к HEAD; показывает `campaign plan` |
 
 ## 2. Порядок выполнения
 
-1. Владелец принимает или отклоняет ADR-029 (`proposed`).
-2. Если принят: отдельная Mission реализует его с тестами и пересобирает `dist/`; в манифесте `"expectedCurrentStory": "none"` заменяется на `{"preserve": "BETA-020"}`.
-3. Владелец отмечает в матрице (раздел 3), какие Stories принимает. Непринятые удаляются из `stories` и `covers` манифеста.
-4. Манифест с предсказанными id Evidence коммитится; на чистом дереве выполняются `monolith evidence run` для: `npx tsc --noEmit`,
-   `node scripts/check-build-integrity.mjs`, `node dist/cli/index.js governance check`, `npx vitest run`, `node dist/cli/index.js validate`,
-   `pnpm test:ui`, `npx vue-tsc --noEmit -p ui/tsconfig.json`; записи коммитятся. Любое другое изменение вне `evidence` и `memory/working` делает их STALE.
-5. `monolith finalize campaign plan --manifest <файл>` должен дать `READY` и digest. Дата записи (`date`) должна соответствовать дню финализации.
-6. Владелец читает план и утверждает digest.
-7. Только после этого `monolith finalize campaign apply --manifest <файл> --approve <digest>`. Отката нет; прерванный запуск продолжается повторным `plan` с новым digest.
-8. `governance check`, `handover check`, проверка графа в Mission Control, commit, push. BETA-020 остаётся активной и не финализируется.
+1. Владелец читает матрицу и принимает 36 Stories или сужает список. Изменение списка требует нового digest.
+2. В этом worktree: `monolith finalize campaign plan --manifest .monolith/reports/memory-reconstruction-001-campaign.manifest.json`.
+3. Владелец утверждает именно этот digest; только после этого `campaign apply --approve <digest>`. До этого не коммитить и не менять `active.md`.
+4. Если `apply` прерван: commit частичного состояния, новые Evidence, манифест, `plan`, новое утверждение.
+5. `governance check`, `handover check`, проверка графа в Mission Control, commit, push. BETA-020 не финализируется.
 
-## 3. Матрица приёмки (48 Stories)
+## 3. Матрица приёмки
 
-Правило включения: идентификатор уже существует в git, ADR, Mission или документе; коммиты достижимы из `main` (все 74 ссылки проверены
-2026-12-23); нет открытого решения о самом элементе; не эксперимент только с REPORTED; нет коллизии с id Idea Store.
+[memory-reconstruction-001-acceptance.md](memory-reconstruction-001-acceptance.md): для каждой Story статус, основание,
+коммиты, тесты, ограничения. В capsule Stories «с ограничениями» эти ограничения записываются в Key Decisions.
 
-- **MERGED** не означает приёмку.
-- **VERIFIED** здесь относится только к самой Story и к моменту записи. Проектные проверки на HEAD (манифест) не являются приёмочным тестом Story.
-- **OWNER-ACCEPTED** только там, где это записано в документе. Принятый ADR — это решение о дизайне, а не приёмка реализации.
-- **FINALIZED** — только после `finalize apply`.
+## 4. Конфликт с активной BETA-020 — решён
 
-| № | Story | Фаза | MERGED | VERIFIED (по самой Story) | OWNER-ACCEPTED | FINALIZED | Решение владельца |
-| -- | -- | -- | -- | -- | -- | -- | -- |
-| 1 | SELF-AWARENESS-001 | 2 | 2026-10-27 (`8ea1ad2`, `fe6661a`) | — | ДА, функционально (roadmap/HANDOFF `49ac866`, дата не записана) | нет | ☐ |
-| 2 | SELF-AWARENESS-002 | 2 | 2026-10-27 (`e21905d`, `cc822cf`) | — | ДА, функционально (roadmap/HANDOFF `49ac866`, дата не записана) | нет | ☐ |
-| 3 | ACCOUNT-001 | 8 | 2026-11-20 (`63e3b42`, `cfeee2d`) | EVD-0001…0006 тогда; сейчас STALE | нет | нет | ☐ |
-| 4 | AGENT-COMM-001A | 9 | 2026-12-09 (`6331827`, `87e98c2`) | EVD-0027…0029 тогда; сейчас STALE | нет | нет | ☐ |
-| 5 | AGENT-COMM-001B | 9 | 2026-12-15 (`36cf4f0`, `920564c`, `eca8252`, `cf87831`) | EVD-0083…0087 (0087 FAILED, kept), сейчас STALE | нет | нет | ☐ |
-| 6 | TRANSPORT-ACCEPT-001 | 9 | 2026-12-14 (`a358024`, `f3a8ad1`, `cf0f087`) | EVD-0033/34/36…39 тогда; сейчас STALE; 0035 FAILED | только дизайн (Option B, tech-debt.md) | нет | ☐ |
-| 7 | KNOWLEDGE-001 | 2 | 2026-10-28 (`75f15ce`) | — | нет | нет | ☐ |
-| 8 | KNOWLEDGE-002 | 2 | 2026-10-28 (`6aa5fdf`) | — | нет | нет | ☐ |
-| 9 | ERG-001A | 2 | 2026-10-28 (`08a2f98`) | — | нет | нет | ☐ |
-| 10 | KNOWLEDGE-003 | 2 | 2026-10-29 (`98e8ca7`) | — | нет (принят только ADR) | нет | ☐ |
-| 11 | KA-001 | 2 | 2026-11-11 (`8f55f69`, `9fe2bbb`, `63decc3`, `f25f23d`) | — | нет (принят только ADR) | нет | ☐ |
-| 12 | SEC-001A | 3 | 2026-10-22 (`33bc29c`, `fcd6481`) | — | нет (принят только ADR) | нет | ☐ |
-| 13 | SEC-002 | 3 | 2026-10-22 (`a83ba60`, `aa79bbf`) | — | нет (принят только ADR) | нет | ☐ |
-| 14 | SEC-001B.1 | 3 | 2026-10-22…2026-10-23 (`f883ff3`, `d006562`) | — | нет | нет | ☐ |
-| 15 | SEC-001B.2 | 3 | 2026-10-23 (`4bc7b9d`) | — | нет (принят только ADR) | нет | ☐ |
-| 16 | SEC-001B.1-R | 3 | 2026-10-23 (`5785337`, `c3a428b`) | — | нет (принят только ADR) | нет | ☐ |
-| 17 | LOCK-FIX-002 | 3 | 2026-10-28 (`da885f3`, `77b6890`, `2529964`) | — | нет | нет | ☐ |
-| 18 | DISCOVERY-001B-1 | 5 | 2026-10-31 (`99ed44c`) | — | нет (принят только ADR) | нет | ☐ |
-| 19 | DISCOVERY-001B-2 | 5 | 2026-10-31 (`2857a25`) | — | нет (принят только ADR) | нет | ☐ |
-| 20 | DISCOVERY-001B-2D | 5 | 2026-11-01 (`c04dff3`) | — | нет (принят только ADR) | нет | ☐ |
-| 21 | DISCOVERY-001B-3 | 5 | 2026-11-01 (`a4a41b8`) | — | нет (принят только ADR) | нет | ☐ |
-| 22 | DISCOVERY-001C | 5 | 2026-11-01 (`0905d3d`) | — | нет (принят только ADR) | нет | ☐ |
-| 23 | DISCOVERY-001C-G | 5 | 2026-11-01 (`9d67855`) | — | нет (принят только ADR) | нет | ☐ |
-| 24 | SPEC-001A | 5 | 2026-12-08…2026-12-09 (`5541c12`, `ce92f02`, `394204d`) | EVD-0007…0014 (re-registered 0019…0026) тогда; сейчас STALE | нет | нет | ☐ |
-| 25 | UI-001A | 6 | 2026-10-23 (`da612a4`) | — | нет (принят только ADR) | нет | ☐ |
-| 26 | UI-001B.1 | 6 | 2026-10-23 (`c99fa70`) | — | нет (принят только ADR) | нет | ☐ |
-| 27 | UI-001B.2 | 6 | 2026-10-23 (`34eb93d`) | — | нет (принят только ADR) | нет | ☐ |
-| 28 | UI-001B.3 | 6 | 2026-10-26 (`a7c81a5`) | — | нет (принят только ADR) | нет | ☐ |
-| 29 | UI-002B | 6 | 2026-10-27 (`56082ac`) | — | нет | нет | ☐ |
-| 30 | UI-002C | 6 | 2026-10-27 (`4c3e041`) | — | нет | нет | ☐ |
-| 31 | UI-002D | 6 | 2026-10-27 (`7f3e718`) | — | нет | нет | ☐ |
-| 32 | UI-002E | 6 | 2026-10-27 (`571c66a`) | — | нет | нет | ☐ |
-| 33 | UI-002F | 6 | 2026-10-27 (`306edb6`) | — | нет | нет | ☐ |
-| 34 | UI-003A | 6 | 2026-11-04 (`174b41b`) | — | нет | нет | ☐ |
-| 35 | UI-003D | 6 | 2026-11-04 (`c468e56`) | — | нет | нет | ☐ |
-| 36 | GOV-EVOLUTION-BETA2 | 7 | 2026-11-20 (`3cddd2d`, `0d10251`, `183d9d7`, `5f37730`) | — | нет | нет | ☐ |
-| 37 | DOCSYNC-001 | 8 | 2026-11-03 (`f528c2e`) | — | нет (принят только ADR) | нет | ☐ |
-| 38 | FIN-001 | 8 | 2026-11-11 (`cfebeb3`) | — | нет (принят только ADR) | нет | ☐ |
-| 39 | FIN-002 | 8 | 2026-11-11 (`1e1c5e5`) | — | нет (принят только ADR) | нет | ☐ |
-| 40 | FIN-003 | 8 | 2026-11-21 (`d6f5024`) | — | нет (принят только ADR) | нет | ☐ |
-| 41 | DOGFOOD-005 | 8 | 2026-11-04 (`b4cba9d`) | — | нет | нет | ☐ |
-| 42 | MONOLITH-SELF-001 | 9 | 2026-12-14 (`85e3f2f`, `3df630f`) | — | нет | нет | ☐ |
-| 43 | RELEASE-001 | 11 | 2026-10-29 (`47e44f0`) | — | нет | нет | ☐ |
-| 44 | DIST-002 | 11 | 2026-10-29 (`fb0ef14`) | — | нет | нет | ☐ |
-| 45 | BRAND-001 | 11 | 2026-10-29 (`e3066af`) | — | нет | нет | ☐ |
-| 46 | DX-UPDATE-001 | 11 | 2026-11-01 (`462caf5`) | — | нет | нет | ☐ |
-| 47 | CLI-UX-001 | 11 | 2026-11-11 (`077bc36`) | — | нет | нет | ☐ |
-| 48 | BETA-001 | 11 | 2026-11-16 (`2ae5568`) | — | нет | нет | ☐ |
-
-## 4. Конфликт с активной BETA-020
-
-`monolith finalize` допускает два ожидания: активна сама финализируемая Story или активной Story нет. `apply` перезаписывает
-`## Current Story`. Для работы задним числом при открытой зонтичной Story ни одно не верно, и штатного пути без изменения кода нет.
-
-**Предлагается:** [ADR-029](../../docs/adr/ADR-029-retroactive-finalization-preserves-active-story.md) — ожидание
-`{"preserve": "BETA-020"}`: гейт требует, чтобы активной была именно BETA-020, `## Current Story` не меняется, пишется только
-`## Last Finalization`. Временное удаление BETA-020 из `active.md` (вариант A первой редакции) снят: это обход гейта.
+[ADR-029](../../docs/adr/ADR-029-retroactive-finalization-preserves-active-story.md) принят и реализован (MIS-0052, `a3e04c4`):
+гейт требует, чтобы активной была именно BETA-020, `## Current Story` остаётся побайтно прежним, пишется только
+`## Last Finalization`. Приёмка на одноразовом клоне: [adr-029-acceptance.md](adr-029-acceptance.md).
 
 ## 5. Вне кампании
 
@@ -114,10 +54,11 @@ Mission MIS-0033, Story BETA-020. Редакция 2026-12-23, по `main` `5f37
 | Handover Dashboard v1/v2 (MIS-0036) | да | тогда; сейчас STALE | да (запись в checkpoint MIS-0036) | нет |
 | Galaxy View (MIS-0034, 0035, 0044) | да | тогда; сейчас STALE | да (запись в summary MIS-0044) | нет |
 | Managed Execution reliability (MIS-0041…0043) | да | тогда; сейчас STALE | только контракт lock v3 (ADR-028, DEC-2026-0001) | нет |
+| Retroactive finalization, ADR-029 (MIS-0052) | да | EVD-0351…0358, на `a3e04c4` | только дизайн (DEC-2026-0003) | нет |
 | DURABLE-PIN-RACE-001 | да | регрессионный тест; сейчас проектный прогон | нет | нет |
 | Подготовка релиза (MIS-0020) | частично: DEC-2026-0002 только в локальном `827a31c` | — | решение о версии beta.7 | нет |
 
-Записи о приёмке Handover и Galaxy View сделаны агентом в истории Missions со слов владельца; отдельной записи в `decisions.md` нет.
+Визуальная приёмка Handover и Galaxy View записана в `decisions.md` как DEC-2026-0004 (MIS-0036-CKPT-0008, MIS-0044).
 
 ### 5.2 Прочее, намеренно не включённое
 
@@ -140,23 +81,23 @@ Mission MIS-0033, Story BETA-020. Редакция 2026-12-23, по `main` `5f37
 | Releases (Alpha, Beta 1…7) | 11 | Release engineering under BETA-020; nothing after beta.5 is published |
 | BETA-020 | 6–11 | Open umbrella Story; not to be finalized |
 
-## 6. Согласованность документов (2026-12-23)
+## 6. Согласованность документов (2026-12-23, `a3e04c4`)
 
 | Объект | Результат |
 |---|---|
-| Roadmap | 11 фаз; добавлены Handover, Galaxy View, Managed Execution, DURABLE-PIN-RACE-001, beta.7 |
-| Story Index / Capsules | 5 записей и 5 capsules, совпадают; не менялись |
+| Roadmap | 11 фаз; добавлена строка ADR-029 в Phase 8 |
+| Story Index / Capsules | 5 записей и 5 capsules, совпадают; не менялись; пересечения с 48 Stories нет |
 | Active Story | BETA-020, согласована в `active.md`, roadmap, HANDOFF |
-| Missions | 48: 3 в работе (MIS-0033; MIS-0020 и MIS-0031 чужие, не трогались; у MIS-0031 нет checkpoint), 33 completed, 12 cancelled |
+| Missions | 53: 4 в работе (MIS-0033; MIS-0020, 0031, 0051 чужие, не трогались), 35 completed, 14 cancelled |
 | Evidence | старые записи STALE, 21 FAILED сохранены как история |
-| ADR | proposed: 013, 016, 017, 025, 026, 027, 029; ADR-015 superseded; `ADR-017-followups.md` без frontmatter |
+| ADR | ADR-029 `accepted`; `proposed`: 013, 016, 017, 025, 026, 027; `ADR-017-followups.md` без frontmatter |
 | HANDOFF, active.md | обновлены |
-| Technical Debt | добавлены FINALIZE-RETRO-001, HANDOVER-DUP-001 |
-| Governance | 0 ошибок; предупреждения: ADR-017-followups, ссылки Missions на ACCOUNT-001 и PARALLEL-001 |
+| Technical Debt | FINALIZE-RETRO-001 решён; открыты FINALIZE-ROLLFORWARD-001, HANDOVER-DUP-001, DISCOVERY-PUBLISH-001 |
+| Релиз | публичная версия 0.2.0-beta.7; DEC-2026-0002 всё ещё только в `827a31c` (MIS-0020); `package.json` — 0.2.0-beta.6 |
 
 ## 7. Mission Control и Galaxy View
 
-Проверено 2026-12-23 в Chrome, на данных этого worktree (не тестовых), скин Cosmic Glass; ошибок консоли нет.
+Проверено 2026-12-23 на `5f37bb8` (после ADR-029 не повторялось, UI не менялся) в Chrome, на данных этого worktree (не тестовых), скин Cosmic Glass; ошибок консоли нет.
 
 - Overview: фаза 11, 5 записей Story Index, 3 активные Missions.
 - Execution Graph: 11 фаз спиралью, 5 Stories у P1, P11 отмечена CURRENT, P8 — complete.
@@ -164,10 +105,10 @@ Mission MIS-0033, Story BETA-020. Редакция 2026-12-23, по `main` `5f37
 - Roadmap: цели фаз видны; таблицы работ фаз не отображаются, поэтому «merged, не финализировано» в UI не видно.
 - Handover: REVIEW WITH ISSUES, данные соответствуют CLI.
 - Замечания для владельца UI (дизайн не менялся): счётчик «0 not linked» не учитывает несвязанный узел BETA-020; `handover check` дважды считает Stories 1.1 и 1.3 (HANDOVER-DUP-001).
-- После кампании в графе появятся 48 Stories у своих фаз. Это прогноз: такое состояние не отображалось и не выдаётся за существующее.
+- После кампании в графе появятся 36 Stories у своих фаз. Это прогноз: такое состояние не отображалось и не выдаётся за существующее.
 
-## 8. Репетиция
+## 8. Приёмка механизма
 
-2026-12-23, временный клон вне проекта: в копии `active.md` строка активной Story заменена на «No active story», свежие Evidence только
-tsc и governance, `campaign plan` → `READY`, 48 из 48, 0 FAIL. `apply` не запускался, клон в проект не переносился. Вывод: при таких
-входах единственное препятствие реального плана — активная BETA-020. Это не состояние проекта и не готовый к утверждению digest.
+Одноразовый клон, настоящие `plan` и `apply` по 48 Stories при открытой BETA-020: все проверки прошли, включая
+`SIGKILL` во время `apply` и восстановление. Evidence в клоне были проверочными. В реальном репозитории `apply` не
+запускался, в `story-index.md` ничего не добавлено.

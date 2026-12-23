@@ -41,7 +41,7 @@ MONOLITH has no research layer; research of Webway's program is owned by Webway.
 | [ADR-025](ADR-025-independent-ai-review-protocol.md) | Independent AI Review Protocol — review content, identity claims, evidence binding, attestations (signatures not mandatory for v1) — revised per owner decision | proposed | — | 2026-12-09 |
 | [ADR-026](ADR-026-review-gate.md) | Review Gate v1 — read-only advisory assessment of a Git change set; no enforcement authority; implementation not authorized; ADR-021 Git-subprocess conflict open | proposed | — | 2026-12-09 |
 | [ADR-027](ADR-027-research-mission-outcome.md) | Research Mission outcome — optional `finding` (confirmed / refuted / inconclusive) on a completed Mission; interim rule documented, nothing implemented | proposed | — | 2026-12-15 |
-| [ADR-029](ADR-029-retroactive-finalization-preserves-active-story.md) | Retroactive finalization that preserves the active Story — proposed amendment of ADR-022; nothing implemented | proposed | — | 2026-12-23 |
+| [ADR-029](ADR-029-retroactive-finalization-preserves-active-story.md) | Retroactive finalization that preserves the active Story — amendment of ADR-022, `expectedCurrentStory: {"preserve"}`; accepted by the owner and implemented 2026-12-23 | accepted | — | 2026-12-23 |
 | [ADR-028](ADR-028-lock-v3-recovery.md) | State Lock v3 — reboot recovery, recovery-mutex reclaim, owner-authorized recovery, mixed versions; implemented in `main`; owner accepted D1–D4 on 2026-12-22; supersedes ADR-015 | accepted | — | 2026-12-22 |
 
 **Lock foundation / bounded state:** ADR-015 is superseded by ADR-028 (accepted). ADR-016 stays `proposed`; its gate G-LOCK now refers to ADR-028 in condition 1 (owner, 2026-12-22) and is not passed (see ADR-028 §9).

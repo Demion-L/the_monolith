@@ -17,7 +17,7 @@ Update this file at the end of each work session before closing.
 ## Active Story
 
 **BETA-020** — open umbrella Story (registered 2026-11-16, not finalized). See `active.md` and the "Open umbrella Story" section of
-`roadmap-index.md`. Last finalized Story: CONTEXT-001A (2026-10-22). Registered, finalized Stories: 5.
+`roadmap-index.md`. Last finalization: campaign MEMORY-RECONSTRUCTION-001 (2026-12-23). Registered, finalized Stories: 41.
 
 ---
 
@@ -25,15 +25,13 @@ Update this file at the end of each work session before closing.
 
 The project memory was rebuilt from documented facts. `roadmap-index.md` now defines 11 phases (Phase 11, Public Beta & Product Maturity, is
 active) and lists every merged item with its own state: MERGED, VERIFIED (then, mostly `STALE` now), OWNER-ACCEPTED (only where a
-document records it) and FINALIZED are kept apart. **A merge is not an acceptance.** `story-index.md` is unchanged on purpose: only
-`monolith finalize` writes it, and nothing was finalized by hand.
+document records it) and FINALIZED are kept apart. **A merge is not an acceptance.** `story-index.md` is written only by
+`monolith finalize`; nothing was finalized by hand.
 
-A campaign package (manifest + per-Story proposals, 48 Stories) for `monolith finalize campaign` is prepared in
-`.monolith/reports/memory-reconstruction-001-campaign.manifest.json`; the **Campaign Finalization Plan**, the owner acceptance
-matrix and the items deliberately left out are in `.monolith/reports/memory-reconstruction-001-report.md`. **It has not been applied.**
-Updated 2026-12-23 against `main` `5f37bb8`: the 48 Stories are unchanged; work done since 2026-12-20 belongs to the umbrella
-BETA-020 and has no Story id of its own. BETA-020 stays open by owner decision, so the campaign is `NOT_READY` until the owner
-decides ADR-029 (`proposed`: retroactive finalization that preserves the active Story).
+The owner accepted ADR-029 (DEC-2026-0003), declined a blanket approval of 48 Stories (DEC-2026-0005), then accepted 36 of them
+after a retrospective matrix (DEC-2026-0006). Campaign MEMORY-RECONSTRUCTION-001 was applied on 2026-12-23: 14 ready and 22 with
+documented limitations are finalized; 12 are not (reasons in `roadmap-index.md`). Security acceptance does not mean G-LOCK passed,
+SEC-001B.3/TOCTOU is closed, other Security debts are resolved, or STATE-003 is allowed. BETA-020 stays open.
 
 ---
 
@@ -65,9 +63,9 @@ decides ADR-029 (`proposed`: retroactive finalization that preserves the active 
 
 - **Do not publish to npm.** `v0.2.0-beta.6` is tagged and unpublished; the public Hyper Release is `0.2.0-beta.7` (not prepared). The owner's record of that decision (DEC-2026-0002) is in local commit `827a31c` of `worktree-beta6-release`, not in `main`.
 - Missions MIS-0020 and MIS-0031 belong to other worktrees; do not checkpoint or finish them.
-- Do not remove or replace BETA-020 in `active.md` to get past a finalization gate. Do not run `campaign apply` without owner approval of the digest. Do not finalize BETA-020. Do not change UI design from this Mission.
+- Do not remove or replace BETA-020 in `active.md` to get past a finalization gate. The applied campaign digest approves nothing else. Do not finalize BETA-020. Do not change UI design from this Mission.
 - SEC-001 (root containment) was resolved by SEC-001A (ADR-009, 2026-10-22) and the SEC-001B series. SEC-001B.3/TOCTOU (ADR-013) is documented only.
-- `proposed` ADRs awaiting owner decision: ADR-013, 016, 017, 025, 026, 027, 029 (ADR-015 is superseded by ADR-028; ADR-017-followups.md lacks frontmatter — governance warning).
+- `proposed` ADRs awaiting owner decision: ADR-013, 016, 017, 025, 026, 027 (ADR-015 is superseded by ADR-028; ADR-017-followups.md lacks frontmatter — governance warning).
 - Missions link to the umbrella BETA-020, not to per-item Stories, so Mission → Story → Evidence cannot be read from `state` alone;
   the roadmap tables carry the mapping descriptively. Do not invent per-Story acceptance criteria or owner decisions retroactively.
 - `monolith evidence` freshness is tied to `HEAD`: re-run checks at the commit being approved before `campaign plan`.
@@ -78,10 +76,9 @@ decides ADR-029 (`proposed`: retroactive finalization that preserves the active 
 
 Owner decisions (none made on the owner's behalf):
 
-1. Accept or reject ADR-029. If accepted: a separate Mission implements it, the manifest switches to `{"preserve": "BETA-020"}`, Evidence is re-run, `campaign plan` gives a new digest.
-2. Review the acceptance matrix in the report (which of the 48 Stories to finalize).
-3. Then approve or reject the campaign digest; only then `campaign apply`.
-4. Decide the `proposed` ADRs; BETA-020 closure/split/retitle stays for later.
+1. Decide DISCOVERY-PUBLISH-001 and the `proposed` ADRs.
+2. Decide whether to accept any of the 11 UNKNOWN items (the 7 UI ones need a visual review).
+3. BETA-020 closure, split or retitle.
 
 ---
 

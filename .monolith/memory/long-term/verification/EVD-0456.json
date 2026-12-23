@@ -1,0 +1,15 @@
+{
+  "schema": 1,
+  "id": "EVD-0456",
+  "storyId": "G-LOCK",
+  "command": "bash docs/release/acceptance/beta7/quick-start.sh /tmp/claude-1000/s/278820457361/scratchpad/rc2/latysh-development-monolith-0.2.0-beta.7.tgz",
+  "result": "pass",
+  "exitCode": 0,
+  "provenance": "OBSERVED",
+  "source": "monolith evidence run",
+  "recordedAt": "2026-12-23T19:13:42.844Z",
+  "gitHead": "491335e447c037e3b0f21c71e30ba97e226541c2",
+  "dirty": false,
+  "note": null,
+  "durationMs": 16732
+}

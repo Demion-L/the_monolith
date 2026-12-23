@@ -1,0 +1,15 @@
+{
+  "schema": 1,
+  "id": "EVD-0461",
+  "storyId": "G-LOCK",
+  "command": "node dist/cli/index.js governance check",
+  "result": "pass",
+  "exitCode": 0,
+  "provenance": "OBSERVED",
+  "source": "monolith evidence run",
+  "recordedAt": "2026-12-23T19:19:36.398Z",
+  "gitHead": "491335e447c037e3b0f21c71e30ba97e226541c2",
+  "dirty": false,
+  "note": null,
+  "durationMs": 217
+}

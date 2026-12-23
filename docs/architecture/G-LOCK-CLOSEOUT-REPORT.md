@@ -64,3 +64,26 @@ Windows, сетевые и overlay ФС, TM-C (не заявляется). Мн�
 2. Подтвердить поправку ADR-028 и отступления от формы ADR-015 (пункты 1–2).
 
 До этого G-LOCK не пройден и STATE-003 не начинается.
+
+## Evidence
+
+Записаны через `monolith evidence run --story G-LOCK` на `491335e` (код равен `e467750`). Linux, ext4.
+
+| Evidence | Проверка |
+|---|---|
+| EVD-0444…0447 | build, typecheck, build integrity, UI typecheck |
+| EVD-0448, 0449 | тесты ядра (3929) и UI (686) |
+| EVD-0450, 0451, 0452 | package, версия релиза, `npm pack` |
+| EVD-0453 | обновление с опубликованной beta.5 |
+| EVD-0454, 0455 | форматы lock против beta.5; симулированная перезагрузка |
+| EVD-0456, 0457 | quick start из tarball; MCP и campaign finalization |
+| EVD-0458, 0459 | реальные сессии Claude Code; Claude Code ↔ Codex (`--dangerously-bypass-hook-trust`) |
+| EVD-0460, 0461 | Mission Control: 8 разделов, 3 темы, desktop и phone; governance check |
+
+Число тестов взято из отдельного прогона того же кода: запись Evidence хранит только код выхода.
+
+## Замороженный кандидат
+
+Tarball `latysh-development-monolith-0.2.0-beta.7-rc2.tgz`, 531 файл, sha256
+`f78c5f0058eb15316ee99d5b3d6c4971168ebd3f862f535801d5439bd9576b98`. Повторная сборка из чистого clone даёт те же байты.
+Прежний кандидат (`def4a3ed…`) этим заменён. npm не публиковался, теги не менялись.

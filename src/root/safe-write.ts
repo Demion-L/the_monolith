@@ -79,6 +79,10 @@ export type WriteWarningCode =
   | 'DIR_FSYNC_UNSUPPORTED'
   | 'DIR_FSYNC_FAILED'
   | 'STAGING_RESIDUE'
+  /** The operation ran, but its own lock was not removed; later writers wait for it. */
+  | 'LOCK_RELEASE_FAILED'
+  /** The lock was no longer there at release: something else removed it while it was held. */
+  | 'LOCK_ALREADY_GONE'
   /**
    * After a confirmed publication the identity descriptor of the temporary file
    * failed to close. Not data damage, not a leftover file, not a rollback.

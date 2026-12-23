@@ -69,7 +69,8 @@ function fakeProc(opts: {
       const fill = Array.from({ length: 18 }, () => '0').join(' ');
       return `${m![1]} (we ird) name)) ${p.state ?? 'S'} ${fill} ${p.start} 0`;
     },
-    readlink: () => {
+    readlink: (path) => {
+      if (path.endsWith('/ns/time')) return 'time:[4026531834]';
       throw new Error('unused');
     },
     kill: (pid) => {
@@ -116,6 +117,18 @@ describe('H1 — judgeOwner: ESRCH alone is never proof of death', () => {
     const procs = { 500: { start: '999' } };
     expect(judgeOwner(record(500, { start: '100' }), OURS, fakeProc({ procs })).reason).toBe('pid-reused');
     expect(judgeOwner(record(500, { start: '100' }), OURS, fakeProc({ procs })).verdict).toBe('dead');
+  });
+
+  it('a different start time across time namespaces proves nothing: unknown', () => {
+    const ops = fakeProc({ procs: { 500: { start: '999' } } });
+    const clocks = (mine: () => string, theirs: () => string): ProcOps => ({ ...ops, readlink: (p) => (p === '/proc/self/ns/time' ? mine() : theirs()) });
+    const fail = (code: string) => (): string => { throw Object.assign(new Error(code), { code }); };
+    const judged = (o: ProcOps) => judgeOwner(record(500), OURS, o);
+    expect(judged(clocks(() => 'time:[1]', () => 'time:[2]'))).toEqual({ verdict: 'unknown', reason: 'timens-mismatch' });
+    expect(judged(clocks(() => 'time:[1]', fail('EACCES'))).verdict).toBe('unknown');
+    expect(judged(clocks(fail('EACCES'), () => 'time:[1]')).verdict).toBe('unknown');
+    // a kernel without time namespaces has a single clock
+    expect(judged(clocks(fail('ENOENT'), fail('ENOENT'))).verdict).toBe('dead');
   });
 
   it('same pid and start time: alive; unknown start time cannot rule out reuse: alive', () => {

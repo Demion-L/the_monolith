@@ -162,6 +162,12 @@ Gate: ADR-016 (`proposed`) may not start implementation until G-LOCK passes, whi
 
 ---
 
+**G-LOCK closeout update (2026-12-23):** LOCK-RELEASE-001 is fixed (release reports its outcome, an owner releases its
+lock through its own staging name, warnings `LOCK_RELEASE_FAILED` / `LOCK_ALREADY_GONE`; ADR-028 amendment). An
+independent review found two defects, both fixed: a spurious `LockUnsafeError` when the publisher finished during the
+hardlink check (M2), and a live owner judged dead across time namespaces (H1). F-4 and M2 are fixed. F-3 (zombie owner)
+stays by design; a claim left by a second crash stays operator-only. Regression: `src/coordinatorium/lock-closeout.test.ts`.
+
 **LOCK-RESIDUAL-001 update (2026-12-22):** on `main` (IDEA-027) an orphaned publication hardlink (H2) is read and recovered,
 and a recovery mutex left by a provably dead process (F-2) is reclaimed. A claim left by a second crash, zombie owners (F-3)
 and silent release errors (F-4, LOCK-RELEASE-001) remain open. M2 (a transient publication link rejected by a reader) is

@@ -15,7 +15,7 @@
 
 import { lstatSync, mkdirSync } from 'fs';
 import { isAbsolute, join } from 'path';
-import { acquireLock, type LockOptions } from './lock.js';
+import { acquireLock, lockReleaseWarning, type LockOptions, type ReleaseOutcome } from './lock.js';
 import { StateCorruptedError, StateSchemaError, StateFileError } from './errors.js';
 import {
   SafeWriteError,
@@ -459,6 +459,19 @@ function reportWarnings(warnings: readonly WriteWarning[], onWarning?: (warning:
 }
 
 /**
+ * A release never turns a finished write into a failure: what went wrong is a warning of its own. When the
+ * operation itself is already failing, the warning is delivered here, because no result will carry it.
+ */
+function noteRelease(outcome: ReleaseOutcome, path: string, warnings: WriteWarning[], failing: boolean, onWarning?: (warning: WriteWarning) => void): void {
+  const warning = lockReleaseWarning(outcome, path, 'Run `monolith state lock` to inspect it.');
+  if (warning === null) return;
+  warnings.push(warning);
+  if (!failing) return;
+  if (onWarning) reportWarnings([warning], onWarning);
+  else process.emitWarning(warning.message, { code: warning.code });
+}
+
+/**
  * Read-modify-write under an exclusive cross-process lock. `mutator`
  * receives a deep-cloned draft of the current state and an `applyResult`
  * callback to hand back an arbitrary value (e.g. the mission it just
@@ -481,14 +494,16 @@ export async function mutateState<T>(
   const release = await acquireLock(lockFilePath(stateDir), lockOptions, {}, parent);
   let draft: CoordinatoriumState;
   let result: T;
+  let failing = true;
   try {
     const current = await readStateForWrite(target, stateDir);
     draft = structuredClone(current);
     result = mutator(draft);
     draft.revision = current.revision + 1;
     warnings.push(...atomicWriteState(parent, stateFilePath(stateDir), draft));
+    failing = false;
   } finally {
-    release();
+    noteRelease(release(), lockFilePath(stateDir), warnings, failing, onWarning);
   }
   // The write is published and the lock is released: caller code runs outside
   // the critical section, so a slow or re-entrant callback cannot hold up (or
@@ -527,6 +542,7 @@ export async function replaceStateUnderLock(
   const release = await acquireLock(lockFilePath(stateDir), lockOptions, {}, parent);
   let decision: ReplaceDecision;
   let backupPath: string | null = null;
+  let failing = true;
   try {
     const filePath = stateFilePath(stateDir);
     const read = readBoundedFileStable(filePath, `"${filePath}"`, { boundary: resolveReadTarget(target, 'replaceStateUnderLock').boundary, maxBytes: MAX_STATE_BYTES, allowEmpty: true }, true);
@@ -543,8 +559,9 @@ export async function replaceStateUnderLock(
       backupPath = join(stateDir, decision.backupName);
     }
     warnings.push(...atomicWriteState(parent, filePath, decision.state));
+    failing = false;
   } finally {
-    release();
+    noteRelease(release(), lockFilePath(stateDir), warnings, failing, onWarning);
   }
   reportWarnings(warnings, onWarning);
   const back = await readState(target);

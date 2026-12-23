@@ -52,3 +52,64 @@ Updated by the finalize-story skill when a story records a decision that is not 
 **Context:** `v0.2.0-beta.6` is tagged on an earlier commit and was never published; the code has moved on since.
 **Decision:** The owner approved `0.2.0-beta.7` as the version of the public Hyper Release. Beta 6 remains an unpublished development stage and the existing tag `v0.2.0-beta.6` is not moved.
 **Consequences:** `package.json`, documentation, release notes, the acceptance checklist and the npm artifact are prepared as beta.7 ([checklist](../../../docs/release/0.2.0-beta.7-acceptance.md)). Nothing is published until the owner decides.
+
+---
+
+### DEC-2026-0003 — Owner approval of ADR-029 (retroactive finalization)
+
+**Date:** 2026-12-23
+**Story:** BETA-020 — Beta 6 release readiness (Mission MIS-0033; implementation MIS-0052)
+**Status:** Active
+
+**Context:** The 48-Story memory-reconstruction campaign could not be finalized while BETA-020 stays active.
+**Decision:** The owner approved ADR-029 and ordered its implementation and integration — see the ADR index ([`docs/adr/README.md`](../../../docs/adr/README.md)). The approval covers the decision, not the campaign: `campaign apply` still needs the owner's approval of the current digest.
+**Consequences:** `expectedCurrentStory: {"preserve": "<id>"}` exists; BETA-020 stays open and is not finalized. (`DEC-2026-0002` is reserved by an unmerged commit of Mission MIS-0020.)
+
+---
+
+### DEC-2026-0004 — Owner visual acceptance of the Handover Dashboard and Galaxy View
+
+**Date:** 2026-12-22 (given); recorded 2026-12-23 on the owner's instruction
+**Story:** BETA-020 — Beta 6 release readiness (recording: Mission MIS-0033)
+**Status:** Active
+
+**Context:** Both acceptances existed only in Mission history, written by the agents that did the work.
+**Decision:** The owner accepted the visual result of (1) the Handover Dashboard — Mission MIS-0036, checkpoint MIS-0036-CKPT-0008 (2026-12-22T13:34Z) and the MIS-0036 summary; (2) the Execution Graph / Galaxy View — Mission MIS-0044 summary, integrated at checkpoint MIS-0044-CKPT-0005 (2026-12-22T22:04Z, `5f37bb8`).
+**Consequences:** Visual acceptance only. It is not a security or functional acceptance of other work, it finalizes nothing, and it does not extend to the earlier UI Stories (UI-001…UI-003).
+
+---
+
+### DEC-2026-0005 — ADR-029 results accepted; no blanket acceptance of the 48 Stories
+
+**Date:** 2026-12-23
+**Story:** BETA-020 — Beta 6 release readiness (Mission MIS-0033)
+**Status:** Active
+
+**Context:** After MIS-0052 the 48-Story campaign was ready to apply.
+**Decision:** The owner accepted ADR-029 and the implementation results of MIS-0052. The owner did **not** approve all 48 Stories: a retrospective acceptance per Story comes first, without re-developing delivered subsystems.
+**Consequences:** `campaign apply` is not authorized. The matrix is `.monolith/reports/memory-reconstruction-001-acceptance.md`; BETA-020 is not finalized.
+
+
+---
+
+## DEC-2026-0006 — Retrospective acceptance of 36 Stories and approval of their campaign
+
+**Date:** 2026-12-23
+**Story:** BETA-020 — memory reconstruction (Mission MIS-0033)
+**Status:** Active
+
+**Context:** The acceptance matrix proposed 14 Stories as ready, 22 as acceptable with documented limitations, 1 not ready and 11 unknown.
+**Decision:** The owner accepted the 14 and the 22 (with their documented limitations) and approved `campaign apply` for digest `82957eaf6a17f40cba33a48ae8fb3a47399716f22c3f3b0cbc036bd25c1c0398` only. BETA-020 stays active; the other 12 are not finalized.
+**Consequences:** Applied 2026-12-23 at HEAD `01c5567`. Acceptance of the Security Stories does **not** mean that G-LOCK passed, that SEC-001B.3 / TOCTOU is closed, that any other registered Security debt is resolved, or that STATE-003 is allowed.
+
+---
+
+## DEC-2026-0007 — Owner visual acceptance of the final Mission Control design
+
+**Date:** 2026-12-23
+**Story:** BETA-020 — final visual consistency pass (Mission MIS-0051)
+**Status:** Active
+
+**Context:** The final visual campaign before the release ended at checkpoint MIS-0051-CKPT-0010.
+**Decision:** The owner passed the final visual acceptance and approved all changes: Cosmic Glass; Elegant Glass with the Obsidian Architecture backdrop; Corporate with the Pearl Architecture backdrop; the MONOLITH wordmark for light and dark themes. IDEA-032 (the wordmark) is implemented. Feature freeze: no further design improvements.
+**Consequences:** Visual acceptance only: not a security or functional acceptance, and it finalizes nothing — BETA-020 stays open as part of the release campaign. npm is not published and no tag is moved.

@@ -61,7 +61,9 @@ const json = (body: unknown, status = 200) =>
   new Response(typeof body === 'string' ? body : JSON.stringify(body), { status });
 
 function stubFetch(...responses: Array<Response | Error | (() => Response)>) {
-  const spy = vi.fn(async () => {
+  const spy = vi.fn(async (url?: string) => {
+    // The overview's handover read is answered apart, so the queue describes the dashboard loads only.
+    if (url === '/api/handover') return json({}, 503);
     const next = responses.shift();
     if (next === undefined) throw new Error('unexpected extra fetch');
     if (next instanceof Error) throw next;
@@ -73,6 +75,9 @@ function stubFetch(...responses: Array<Response | Error | (() => Response)>) {
 
 beforeEach(() => window.history.replaceState({}, '', '/'));
 afterEach(() => vi.unstubAllGlobals());
+
+/** Loads of the dashboard snapshot. Project Overview additionally reads `GET /api/handover`, counted apart. */
+const dashboardCalls = (spy: { mock: { calls: unknown[][] } }): number => spy.mock.calls.filter((c) => c[0] === '/api/dashboard').length;
 
 describe('fetchDashboard', () => {
   it('requests only the fixed endpoint, with no project root or credentials', async () => {
@@ -263,7 +268,7 @@ describe('App in LIVE mode (default)', () => {
     expect(text).toContain('Live step');
     expect(text).toContain('MULTIPLE_ACTIVE_MISSIONS');
     expect(text).not.toContain('Tidewatch');
-    expect(spy).toHaveBeenCalledTimes(1);
+    expect(dashboardCalls(spy)).toBe(1);
   });
 
   it('renders untrusted DTO text as plain text', async () => {
@@ -316,7 +321,7 @@ describe('App in LIVE mode (default)', () => {
     expect(w.find('[data-testid="demo-badge"]').exists()).toBe(false);
     expect(w.find('section#overview').exists()).toBe(false);
     expect(w.text()).not.toContain('Tidewatch');
-    expect(spy).toHaveBeenCalledTimes(1);
+    expect(dashboardCalls(spy)).toBe(1);
   });
 
   it('Retry performs a new request and recovers', async () => {
@@ -326,7 +331,7 @@ describe('App in LIVE mode (default)', () => {
     expect(w.find('[data-testid="load-error"]').exists()).toBe(true);
     await w.get('[data-testid="retry"]').trigger('click');
     await flushPromises();
-    expect(spy).toHaveBeenCalledTimes(2);
+    expect(dashboardCalls(spy)).toBe(2);
     expect(w.find('[data-testid="live-badge"]').exists()).toBe(false);
     expect(w.find('[data-testid="refresh"]').exists()).toBe(true);
     expect(w.find('.nav').exists()).toBe(true);
@@ -344,7 +349,7 @@ describe('App in LIVE mode (default)', () => {
     await w.get('[data-testid="refresh"]').trigger('click');
     await flushPromises();
     // The selected section survives the refresh.
-    expect(spy).toHaveBeenCalledTimes(2);
+    expect(dashboardCalls(spy)).toBe(2);
     expect(w.text()).toContain('Updated title');
     expect(w.text()).not.toContain('Live mission');
   });
@@ -367,7 +372,7 @@ describe('App in LIVE mode (default)', () => {
     const spy = stubFetch(new TypeError('down'));
     const w = mount(App);
     await flushPromises();
-    expect(spy).toHaveBeenCalledTimes(1);
+    expect(dashboardCalls(spy)).toBe(1);
     expect(w.find('[data-testid="demo-badge"]').exists()).toBe(false);
   });
 });

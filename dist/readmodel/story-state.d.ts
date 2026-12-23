@@ -167,6 +167,8 @@ export interface StoryStateResolution {
     };
 }
 export declare function buildStoryAuthorityContext(src: StorySources): StoryAuthorityContext;
+/** Identity of a story across documents (`1.1` and `STORY 1.1` are one story). For counting and grouping. */
+export declare const storyIdentity: (s: string) => string;
 /** Resolves one story from already-built context. Pure. */
 export declare function resolveStoryStateIn(ctx: StoryAuthorityContext, rawStoryId: string): StoryStateResolution;
 /** Convenience: parse the sources and resolve one story. */

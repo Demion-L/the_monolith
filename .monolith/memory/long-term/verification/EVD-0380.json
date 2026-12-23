@@ -1,0 +1,15 @@
+{
+  "schema": 1,
+  "id": "EVD-0380",
+  "storyId": null,
+  "command": "npx vitest run src/transport/inspect.test.ts src/transport/integration.test.ts src/transport/mcp.test.ts src/transport/review.test.ts src/transport/service.test.ts src/transport/wake.test.ts",
+  "result": "pass",
+  "exitCode": 0,
+  "provenance": "OBSERVED",
+  "source": "monolith evidence run",
+  "recordedAt": "2026-12-23T12:04:35.421Z",
+  "gitHead": "d3cba44ff437bff700e635d1d3017da1c942e35d",
+  "dirty": false,
+  "note": null,
+  "durationMs": 8125
+}

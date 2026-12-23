@@ -4,12 +4,14 @@ import { join } from 'node:path';
 import { mount } from '@vue/test-utils';
 import { describe, expect, it } from 'vitest';
 import HandoverPanel from '../components/HandoverPanel.vue';
+import ProjectStateCards from '../components/ProjectStateCards.vue';
 import { demoHandover } from '../fixtures/handover';
 import { evidenceDayChart, LEVEL_ORDER, reasonItems } from '../handoverView';
 import type { HandoverEvidenceItem, HandoverReport } from '../../../src/handover/types';
 
 const base = (): HandoverReport => structuredClone(demoHandover);
 const mountR = (r: HandoverReport) => mount(HandoverPanel, { props: { demoReport: r } });
+const mountS = (r: HandoverReport) => mount(ProjectStateCards, { props: { report: r } });
 const rec = (id: number, level: HandoverEvidenceItem['level'], recordedAt: string): HandoverEvidenceItem => ({
   ...demoHandover.verification.items[0], id: `EVD-${id}`, level, recordedAt,
 });
@@ -175,8 +177,13 @@ describe('Project state insights (same counts as the rings)', () => {
 });
 
 describe('Project state cards and Details rows render', () => {
-  it('evidence card: insight, ring centre, note; missions card: insight, checkpoints and execution pill', () => {
+  it('Handover no longer repeats the Project state cards', () => {
     const w = mountR(base());
+    expect(w.find('[data-testid^="handover-state-"]').exists()).toBe(false);
+    expect(w.text()).not.toContain('Project state');
+  });
+  it('evidence card: insight, ring centre, note; missions card: insight, checkpoints and execution pill', () => {
+    const w = mountS(base());
     expect(w.get('[data-testid="handover-insight-evidence"]').text()).toBe('1 of 5 records are verified');
     expect(w.get('[data-testid="handover-state-evidence"] .hv-rb-n').text()).toBe('5');
     expect(w.get('[data-testid="handover-state-evidence"] .hv-rb-k').text()).toBe('RECORDS');
@@ -187,7 +194,7 @@ describe('Project state cards and Details rows render', () => {
   it('stories card: both rings show a share, the "not in the ring" note stays', () => {
     const r = base();
     r.architecture = { ...r.architecture, unrecognized: 2, missingMetadata: 1 };
-    const w = mountR(r);
+    const w = mountS(r);
     const centres = w.findAll('[data-testid="handover-state-stories"] .hv-rb-n').map((n) => n.text());
     expect(centres).toEqual([`${r.progress.finalized}/${r.progress.stories.length}`, `${r.architecture.accepted}/${r.architecture.total}`]);
     expect(w.get('[data-testid="handover-state-stories"]').text()).toContain('Not in the ring');
@@ -195,7 +202,7 @@ describe('Project state cards and Details rows render', () => {
   it('legend keeps every status; zero rows are marked dimmed', () => {
     const r = base();
     r.verification.counts = { verified: 0, reported: 0, stale: 3, unknown: 0, failed: 1 };
-    const w = mountR(r);
+    const w = mountS(r);
     const rows = w.findAll('[data-testid="handover-state-evidence"] [data-testid^="legend-"]');
     expect(rows).toHaveLength(5);
     expect(rows.filter((x) => x.classes().includes('hv-zero'))).toHaveLength(3);
@@ -212,7 +219,7 @@ describe('Project state cards and Details rows render', () => {
     const r = calm();
     r.verification.counts = { verified: 0, reported: 0, stale: 0, unknown: 0, failed: 0 };
     r.missions = { ...r.missions, total: 0, completed: 0, inProgress: 0, cancelled: 0, failed: 0 };
-    const w = mountR(r);
+    const w = mountS(r);
     expect(w.get('[data-testid="handover-insight-evidence"]').text()).toBe('No evidence records.');
     expect(w.get('[data-testid="handover-insight-missions"]').text()).toBe('No missions recorded.');
   });

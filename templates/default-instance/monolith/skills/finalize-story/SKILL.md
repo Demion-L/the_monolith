@@ -82,7 +82,9 @@ story index, execution history, optional `HANDOFF.md` and `docUpdates`); they ar
    rewrite it silently: tell the owner the one line that is missing, add it only with their
    consent, then run `plan` again. `expectedCurrentStory` is `{"contains": "<text naming the
    story id>"}` for an active story and `"none"` only when `## Current Story` says "No active
-   story."; neither replaces the `**Story:**` field. Do not bypass this by hand-editing the memory
+   story."; neither replaces the `**Story:**` field. `{"preserve": "<active story id>"}` is for
+   work finalized after the fact while ANOTHER story is active: the `**Story:**` field must equal
+   that id, `## Current Story` is not written, and only `## Last Finalization` changes. Do not bypass this by hand-editing the memory
    files or the integrity/governance results to make a check pass.
 1. Complete Step 1 and write `memory/working/integrity-result.md` and
    `memory/working/governance-result.md` for THIS story. Each file needs exactly one
@@ -92,8 +94,9 @@ story index, execution history, optional `HANDOFF.md` and `docUpdates`); they ar
    or a stale date are never PASS. It is your own report, not an independent check.
 2. Write a finalization proposal (JSON, schema version 1: story, expectedCurrentStory,
    work, summary, keyOutputs, history, optional handoff / docUpdates). Content is
-   yours; targets and paths are MONOLITH's. `expectedCurrentStory` is `"none"` or
-   `{"contains": "<text naming the story id>"}`; `"any"` does not exist. A story id is
+   yours; targets and paths are MONOLITH's. `expectedCurrentStory` is `"none"`,
+   `{"contains": "<text naming the story id>"}` or `{"preserve": "<active story id>"}`;
+   `"any"` does not exist. A story id is
    finalized once: a second proposal for the same id with other wording is a conflict.
 3. `monolith finalize plan --proposal <file>` — read-only. Shows every precondition as
    PASS / FAIL / NOT_VERIFIED, every target, and a digest. Show it to the owner.
@@ -137,6 +140,8 @@ are written per Story from the cited records (not hand-attested). It stops at th
 The digest proves the plan is unchanged, not who approved it: apply only after the owner approved the printed plan.
 
 Later Stories in the order must use `expectedCurrentStory: "none"` (the earlier finalization leaves "No active story").
+A retroactive campaign that runs while another story stays active uses the same `{"preserve": "<that id>"}` in EVERY
+Story; mixing it with another expectation, or including the preserved story, is `NOT_READY`.
 
 ---
 

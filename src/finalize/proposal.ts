@@ -14,9 +14,14 @@ export const PROPOSAL_SCHEMA_VERSION = 1;
  * What the Current Story section of active.md must hold before the transition.
  * There is deliberately no "any": a proposal cannot switch the guard off and
  * silently replace somebody else's active story. `contains` must name the
- * story being finalized (checked in `parseProposal`).
+ * story being finalized (checked in `parseProposal`). `preserve` (ADR-029) is
+ * retroactive finalization: ANOTHER story, named exactly, is active and its
+ * Current Story section is not written at all.
  */
-export type ExpectedCurrentStory = 'none' | { contains: string };
+export type ExpectedCurrentStory = 'none' | { contains: string } | { preserve: string };
+
+/** The story id a proposal declares it must leave active (ADR-029), or null. */
+export const preservedStoryId = (e: ExpectedCurrentStory): string | null => (typeof e === 'object' && 'preserve' in e ? e.preserve : null);
 
 export interface FinalizationProposal {
   schemaVersion: 1;
@@ -166,9 +171,13 @@ export function parseProposal(raw: unknown): ProposalParse {
     if (id && !hasStoryIdToken(e.contains, id)) {
       errors.push(`expectedCurrentStory.contains: must contain the story id "${id}" as a whole token (not as part of a longer id), so the guard cannot match another story.`);
     }
+  } else if (isObject(e) && typeof e.preserve === 'string' && Object.keys(e).length === 1) {
+    expected = { preserve: e.preserve };
+    if (!ID_RE.test(e.preserve)) errors.push('expectedCurrentStory.preserve: must be the exact id of the active story ([A-Za-z0-9][A-Za-z0-9._-]{0,63}).');
+    else if (id && e.preserve.toLowerCase() === id.toLowerCase()) errors.push(`expectedCurrentStory.preserve: "${e.preserve}" is the story being finalized; a preserved story stays active and cannot be finalized by the same proposal.`);
   } else if (e === 'any') {
-    errors.push('expectedCurrentStory: "any" is not accepted (it would allow replacing an unrelated active story). Use "none" or {"contains": "<text containing the story id>"}.');
-  } else errors.push('expectedCurrentStory: must be "none" or {"contains": "<text containing the story id>"}.');
+    errors.push('expectedCurrentStory: "any" is not accepted (it would allow replacing an unrelated active story). Use "none", {"contains": "<text containing the story id>"} or {"preserve": "<active story id>"}.');
+  } else errors.push('expectedCurrentStory: must be "none", {"contains": "<text containing the story id>"} or {"preserve": "<active story id>"}.');
 
   const w = isObject(raw.work) ? raw.work : (errors.push('work: must be an object.'), {});
   noUnknown(w, ['objective', 'implementationSummary', 'filesChanged', 'tests', 'keyDecisions', 'adrs', 'lessons'], 'work', errors);

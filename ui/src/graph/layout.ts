@@ -1,5 +1,6 @@
 import type { GraphProjection, UnlinkedReason } from './projection';
 import { UNLINKED_ORDER } from './projection';
+import { ORB_REACH } from './orb';
 
 /**
  * Constellation layout (UI-008B redesign): Phase = star, Story = satellite.
@@ -24,8 +25,9 @@ export const HUB_R = 85;
 const DIAG = STORY_W; // two discs at least this far apart cannot overlap
 const SPACING = DIAG + 96; // gaps wide enough for an edge to pass between neighbours
 const RING_GAP = DIAG + 96; // free band between rings, so edges can travel around a ring
-const PHASE_CLEAR = PHASE_R + DIAG / 2 + 64; // a visible stretch of line between the Sun and its planets
-const HUB_CLEAR = HUB_R + DIAG / 2 + 30;
+const PHASE_CLEAR = PHASE_R + ORB_REACH + 32; // a planet swollen on hover (scale ring and brackets too) stays clear of the Sun
+const HUB_CLEAR = HUB_R + ORB_REACH + 24;
+const EDGE_CLEAR = ORB_REACH + 24; // and clear of the nebula's rim, from the planet's centre
 const CLUSTER_PAD = 46;
 const CLUSTER_GAP = 170; // free space between two nebulae: room for the Roadmap line and its arrow
 
@@ -85,7 +87,7 @@ function makeCluster(centerKey: string | null, hub: Cluster['hub'], sats: string
   const clear = centerKey !== null ? PHASE_CLEAR : HUB_CLEAR;
   const { pts, outer } = rings(sats.length, clear);
   const core = centerKey !== null ? PHASE_R : HUB_R;
-  const R = (sats.length === 0 ? core : outer + DIAG / 2) + CLUSTER_PAD;
+  const R = sats.length === 0 ? core + CLUSTER_PAD : outer + EDGE_CLEAR;
   return { centerKey, hub, sats, R, local: pts, at: { x: 0, y: 0 } };
 }
 

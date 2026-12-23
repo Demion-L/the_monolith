@@ -102,9 +102,9 @@ describe('Unified Mission Control (LIVE, real HTTP)', () => {
     await vi.waitFor(() => expect(w.get('[data-testid="validation-card"] [data-testid="pill"]').text()).toBe('PASS'));
   });
 
-  it('makes only the dashboard GET on load (no hidden POST)', async () => {
+  it('makes only the dashboard and handover GETs on load (no hidden POST)', async () => {
     await mountLive();
-    expect(calls).toEqual([{ url: '/api/dashboard', method: 'GET' }]);
+    expect(calls).toEqual([{ url: '/api/dashboard', method: 'GET' }, { url: '/api/handover', method: 'GET' }]);
   });
 
   it('the dashboard JSON carries all merged fields', async () => {

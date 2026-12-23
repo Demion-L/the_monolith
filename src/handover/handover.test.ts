@@ -526,3 +526,52 @@ describe('security of the changed surfaces', () => {
     expect(listEvidence(d).unreadable).toEqual([]);
   });
 });
+
+describe('story identity and failure relevance', () => {
+  const observed = (command: string, result: 'pass' | 'fail', head: string | null, storyId: string | null = null) => ({
+    storyId, command, result, exitCode: result === 'pass' ? 0 : 1, provenance: 'OBSERVED' as const, gitHead: head, dirty: false, note: null, durationMs: 1,
+  });
+
+  it('counts `1.1` and `STORY 1.1` as one story and keeps the evidence of both spellings', async () => {
+    const d = await proj(true);
+    write(d, '.monolith/context/maps/roadmap-index.md', '# Roadmap\n\n## Phases\n\n### Phase 1 — One\n\n**Status:** COMPLETE\n\n| Story | Title | Status |\n| --- | --- | --- |\n| 1.1 | A | COMPLETED |\n');
+    write(d, '.monolith/memory/working/story-index.md', '# Story Index\n\n# Stories\n\n## Phase 1 — One\n\n### STORY 1.1 — A\n\n**Date:** 2026-01-01\n**Status:** COMPLETED\n');
+    addEvidence(evidenceStore(d), observed('t-a', 'fail', null, '1.1'));
+    addEvidence(evidenceStore(d), observed('t-b', 'fail', null, 'STORY-9'));
+    const r = buildHandoverReport(d);
+    const ones = r.progress.stories.filter((s) => s.id.endsWith('1.1'));
+    expect(ones).toHaveLength(1);
+    expect(r.progress.finalized).toBe(1);
+    expect(ones[0].evidence.failed).toBe(1);
+  });
+
+  it('separates current, verified-since and unknown failures without changing levels or status', async () => {
+    const d = await proj(true);
+    commitAll(d);
+    const head = readGitView(d, []).head!;
+    const old = 'b'.repeat(40);
+    const store = evidenceStore(d);
+    addEvidence(store, observed('fixed', 'fail', old));
+    addEvidence(store, observed('fixed', 'pass', head));
+    addEvidence(store, observed('broken', 'fail', head));
+    addEvidence(store, observed('old-only', 'fail', old));
+    addEvidence(store, observed('stated', 'fail', old));
+    addEvidence(store, { ...observed('stated', 'pass', head), provenance: 'REPORTED', exitCode: null });
+    const r = buildHandoverReport(d);
+    const state = Object.fromEntries(r.verification.failures!.checks.map((c) => [c.command, c.state]));
+    expect(state).toEqual({ fixed: 'RESOLVED', broken: 'CURRENT', 'old-only': 'UNKNOWN', stated: 'UNKNOWN' });
+    expect(r.verification.failures).toMatchObject({ current: 1, resolved: 1, unknown: 2 });
+    expect(r.verification.counts.failed).toBe(4);
+    expect(r.outstanding.issues.find((i) => i.code === 'EVIDENCE_FAILED')?.message).toContain('4 recorded check(s) failed');
+    expect(r.verification.items.filter((i) => i.level === 'FAILED').map((i) => i.failureState)).toEqual(['RESOLVED', 'CURRENT', 'UNKNOWN', 'UNKNOWN']);
+  });
+
+  it('does not call a failure from a dirty tree current: what it tested may not exist any more', async () => {
+    const d = await proj(true);
+    commitAll(d);
+    addEvidence(evidenceStore(d), { ...observed('t', 'fail', readGitView(d, []).head!), dirty: true });
+    const r = buildHandoverReport(d);
+    expect(r.verification.failures).toMatchObject({ current: 0, unknown: 1 });
+    expect(r.verification.counts.failed).toBe(1);
+  });
+});

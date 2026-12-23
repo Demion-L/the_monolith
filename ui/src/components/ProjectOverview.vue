@@ -15,8 +15,12 @@ import type {
 } from '../types/dashboard';
 import type { SectionId } from '../sections';
 import { stripDecorativeMarkers } from '../knowledge';
-import { extractStoryFields } from '../storyFields';
+import { extractStoryFields, splitLead, splitMilestone, splitStatus, splitTitle, statusKind, statusTags } from '../storyFields';
 import ValueOrUnknown from './ValueOrUnknown.vue';
+import ProjectStateCards from './ProjectStateCards.vue';
+import StatusPill from './StatusPill.vue';
+import { attentionCards } from '../handoverView';
+import type { HandoverLoadState } from '../live/handover';
 import { lastCompleted, nextStep } from '../continuity';
 import type { DoneSlot, NextStep } from '../continuity';
 import { activeMissionViews, groupByMission, phaseStrip, relativeTime } from '../overviewModel';
@@ -38,6 +42,8 @@ const props = defineProps<{
   history?: Section<DevelopmentHistory>;
   /** Operational missions (Core's Coordinatorium model). Listed here only when there are active ones. */
   missions?: Mission[] | null;
+  /** The handover report (Project State and attention). `undefined` = not provided: both blocks are hidden. */
+  handover?: HandoverLoadState;
 }>();
 const emit = defineEmits<{ (e: 'navigate', id: SectionId): void }>();
 const go = (id: SectionId): void => emit('navigate', id);
@@ -70,6 +76,23 @@ const storyText = computed<string | null>(() => {
 const storyPreview = computed(() => (storyText.value ? preview(storyText.value) : null));
 /** Known labelled lines of the excerpt, or null (unknown format → plain source preview). Extracted text, not a Core fact. */
 const fields = computed(() => extractStoryFields(storyText.value));
+const title = computed(() => (fields.value?.title ? splitTitle(fields.value.title) : null));
+const status = computed(() => (fields.value?.status ? splitStatus(fields.value.status) : null));
+const milestone = computed(() => (fields.value?.milestone ? splitMilestone(fields.value.milestone) : null));
+const branch = computed(() => (fields.value?.branch ? splitLead(fields.value.branch) : null));
+const kind = computed(() => (status.value ? statusKind(status.value.badge) : 'unknown'));
+const tags = computed(() => (status.value?.detail ? statusTags(status.value.detail) : null));
+// "Live" only when Core also records the story as active; the words in the document alone do not make it so.
+const live = computed(() => kind.value === 'progress' && story.value?.kind === 'active');
+const sameObjective = computed(() => {
+  const goal = fields.value?.objective;
+  return !!goal && (goal === fields.value?.title || goal === title.value?.name);
+});
+const milestoneOpen = ref(false);
+// About two lines of text; anything shorter needs no control.
+const milestoneLong = computed(() => (milestone.value?.rest.length ?? 0) > 160);
+/** The story id sits next to the heading as a chip; without a heading it keeps its own line. */
+const chipStory = computed(() => title.value !== null && story.value?.kind === 'active');
 const activeMissions = computed(() => (props.missions ?? []).filter((m) => m.status === 'in_progress'));
 
 const hasMissions = computed(
@@ -176,6 +199,31 @@ const KIND_TAG: Record<NextStep['kind'], string> = {
   start: 'GETTING STARTED',
   unknown: 'UNKNOWN',
 };
+// ---- Project State and Requires Your Attention: the handover report as served; nothing is re-derived ----
+const report = computed(() => (props.handover?.status === 'ready' ? props.handover.data : null));
+// Branches of the missions in progress: the report's owner record and git state, dated by the mission history.
+const branchRows = computed(() => (report.value?.execution.activeContexts ?? []).map((c) => {
+  const view = activeViews.value.find((v) => v.id === c.missionId);
+  const g = c.git;
+  const marks: { tone: 'ok' | 'attention' | 'unknown'; text: string }[] = [];
+  if (g === null) marks.push({ tone: 'unknown', text: 'no branch recorded' });
+  else if (g.exists === false) marks.push({ tone: 'unknown', text: 'branch not found' });
+  else if (g.unmerged === null) marks.push({ tone: 'unknown', text: 'git state unknown' });
+  else if (g.unmerged > 0) marks.push({ tone: 'attention', text: `${g.unmerged} commit${g.unmerged === 1 ? '' : 's'} not in ${g.base}` });
+  else marks.push({ tone: 'ok', text: `all commits in ${g.base}` });
+  if (g?.uncommitted === true) marks.push({ tone: 'attention', text: 'uncommitted changes' });
+  return { id: c.missionId, branch: c.branch ?? null, worktree: c.worktree?.split('/').pop() ?? null, marks, story: view?.storyId ?? null, updatedAt: view?.updatedAt ?? null };
+}));
+const ATTENTION_SHOWN = 4;
+const attention = computed(() => (report.value === null ? [] : attentionCards(report.value)));
+const attentionShown = computed(() => attention.value.slice(0, ATTENTION_SHOWN));
+const gitLabel = computed(() => {
+  const g = report.value?.verification.git;
+  if (g === undefined) return null;
+  if (!g.available) return 'unavailable';
+  return `${g.head?.slice(0, 12) ?? '(none)'} · ${g.dirty === null ? 'tree unknown' : g.dirty ? 'tree dirty' : 'tree clean'}`;
+});
+
 /** Previous finalized story, from the structured story index (not parsed out of the excerpt). */
 const previousStory = computed(() => (last.value.story.kind === 'found' ? last.value.story.item : null));
 </script>
@@ -187,7 +235,7 @@ const previousStory = computed(() => (last.value.story.kind === 'found' ? last.v
     <!-- 1. Header: identity on the left, the live state on the right -->
     <div class="ov-block mc-head" data-testid="ov-identity">
       <div class="mc-head-main">
-        <h3 class="mc-eyebrow">Project</h3>
+        <h3 class="mc-eyebrow">Project passport</h3>
         <p class="mc-name" data-testid="ov-name"><ValueOrUnknown :value="overview.name" /></p>
         <p v-if="overview.description" class="muted mc-desc">{{ overview.description }}</p>
         <ul class="mc-chips" aria-label="Project state">
@@ -200,6 +248,14 @@ const previousStory = computed(() => (last.value.story.kind === 'found' ? last.v
             <span class="mc-chip-k">Revision</span>
             <span v-if="overview.stateRevision !== null" class="mc-mono">{{ overview.stateRevision }}</span>
             <span v-else class="muted" data-testid="revision-unavailable">Revision unavailable</span>
+          </li>
+          <li v-if="report" data-testid="chip-git">
+            <span class="mc-chip-k">Git</span>
+            <span class="mc-mono"><template v-if="gitLabel?.endsWith('tree dirty')">{{ gitLabel.slice(0, -'tree dirty'.length) }}<span class="mc-dirty">tree dirty</span></template><template v-else>{{ gitLabel }}</template></span>
+          </li>
+          <li v-if="report && report.project.governance.result !== 'NOT_CHECKED'" data-testid="chip-governance">
+            <span class="mc-chip-k">Governance</span>
+            <span><span class="mc-mono">{{ report.project.governance.errors }}</span> errors · <span class="mc-mono">{{ report.project.governance.warnings }}</span> warnings</span>
           </li>
           <li v-if="sources" data-testid="chip-sources">
             <span class="mc-chip-k">Sources</span>
@@ -222,17 +278,20 @@ const previousStory = computed(() => (last.value.story.kind === 'found' ? last.v
     <!-- 2. Indicator tiles -->
     <ul class="mc-tiles" data-testid="ov-pulse" aria-label="Project indicators">
       <li class="mc-tile" data-testid="ov-missions">
+        <span class="mc-ticon" aria-hidden="true">▶</span>
         <span class="mc-tile-k">Active missions</span>
         <span class="mc-tile-n mc-mono" data-testid="mission-active"><ValueOrUnknown :value="overview.activeMissionCount ?? (missions == null ? null : activeViews.length)" /></span>
         <span class="mc-tile-s mc-mono muted" data-testid="mission-active-ids">{{ activeIds !== '' ? activeIds : 'none recorded' }}</span>
       </li>
       <li class="mc-tile">
+        <span class="mc-ticon" aria-hidden="true">✓</span>
         <span class="mc-tile-k">Finished missions</span>
         <span v-if="overview.finishedMissionCount === undefined" class="mc-tile-n mc-tile-na muted" data-testid="mission-finished">n/a</span>
         <span v-else class="mc-tile-n mc-mono" data-testid="mission-finished"><ValueOrUnknown :value="overview.finishedMissionCount" /></span>
         <span class="mc-tile-s muted" data-testid="mission-latest"><template v-if="overview.finishedMissionCount === undefined">not provided by this data source</template><template v-else-if="latestFinished !== null">latest <span class="mc-mono">{{ latestFinished }}</span></template><template v-else>latest not reported</template></span>
       </li>
       <li class="mc-tile" data-testid="pulse-stories">
+        <span class="mc-ticon" aria-hidden="true">◇</span>
         <span class="mc-tile-k">Story index entries</span>
         <template v-if="stories !== null">
           <span class="mc-tile-n mc-mono">{{ stories.stories.length }}</span>
@@ -244,6 +303,7 @@ const previousStory = computed(() => (last.value.story.kind === 'found' ? last.v
         </template>
       </li>
       <li class="mc-tile">
+        <span class="mc-ticon" aria-hidden="true">◷</span>
         <span class="mc-tile-k">Revision</span>
         <span v-if="overview.stateRevision !== null" class="mc-tile-n mc-mono">{{ overview.stateRevision }}</span>
         <span v-else class="mc-tile-n mc-tile-na muted">n/a</span>
@@ -251,6 +311,7 @@ const previousStory = computed(() => (last.value.story.kind === 'found' ? last.v
         <span v-else class="mc-tile-s muted">sources not reported</span>
       </li>
       <li class="mc-tile">
+        <span class="mc-ticon" aria-hidden="true">✚</span>
         <span class="mc-tile-k">Diagnostics</span>
         <span class="mc-tile-d" data-testid="pulse-diagnostics">
           <span v-if="diagnostics === undefined" class="muted">Unavailable</span>
@@ -266,30 +327,107 @@ const previousStory = computed(() => (last.value.story.kind === 'found' ? last.v
       </li>
     </ul>
 
-    <!-- 3. Phase strip: only phases the roadmap lists -->
-    <div class="ov-block mc-strip" data-testid="ov-phases" aria-label="Phases">
-      <div v-if="strip !== null" class="mc-strip-main">
-        <p v-if="phase.state !== 'current'" class="mc-strip-more muted" data-testid="pulse-phase">{{ phase.label }}</p>
-        <p v-if="strip.before > 0" class="mc-strip-more muted" data-testid="phases-before">+{{ strip.before }} earlier</p>
-        <ol class="mc-phases">
-          <li v-for="n in strip.nodes" :key="n.key" class="mc-phase" :class="`mc-phase-${n.tone}`" :aria-current="n.tone === 'current' ? 'step' : undefined" :data-testid="n.tone === 'current' ? 'pulse-phase' : 'phase-node'">
-            <span class="mc-ring" aria-hidden="true"><template v-if="n.tone === 'done'">✓</template></span>
-            <span class="mc-phase-text">
-              <span class="mc-phase-t"><span class="mc-mono">{{ n.id }}</span><template v-if="n.title"> · {{ n.title }}</template></span>
-              <span class="mc-phase-s muted">
-                <span class="mc-phase-st">{{ n.tone === 'current' ? 'current phase' : n.statusWord }}</span> · {{ n.date ?? 'date not reported' }}
-              </span>
+    <!-- 2. Current objective. Untrusted project text: interpolation only, never HTML. -->
+    <div class="ov-block mc-card mc-objective" data-testid="ov-objective">
+      <h3 class="mc-h">Current objective</h3>
+      <div class="mc-story" data-testid="ov-story">
+        <div v-if="title !== null" class="mc-head-story" data-testid="story-title">
+          <div class="mc-head-line">
+            <h4 class="mc-stitle mc-fv">{{ title.name }}</h4>
+            <span v-if="chipStory && story !== null && story.kind === 'active'" class="mc-chip-id" data-story-kind="active" data-testid="story-state" title="Active, as recorded in the working memory"><span class="sr-only">Story, active: </span><span class="mc-mono" data-testid="story-ids">{{ story.ids.join(', ') }}</span></span>
+          </div>
+          <p v-if="title.note !== null" class="mc-sub" data-testid="story-title-note">{{ title.note }}</p>
+        </div>
+
+        <p v-if="!chipStory" class="mc-storyline" :class="{ 'mc-statusbar mc-sk-unknown mc-idle-bar': story !== null && story.kind !== 'active' }">
+          <span class="mc-story-k">Story</span>
+          <template v-if="story !== null">
+            <span :data-story-kind="story.kind" data-testid="story-state" :class="{ 'mc-pill': story.kind !== 'active' }">
+              <template v-if="story.kind === 'active'"><span class="mc-mono" data-testid="story-ids">{{ story.ids.join(', ') }}</span> <span class="muted">active, as recorded in the working memory</span></template>
+              <template v-else-if="story.kind === 'none'">No active story recorded</template>
+              <template v-else-if="story.kind === 'unknown'"><span class="unknown">UNKNOWN — the section could not be classified</span></template>
+              <template v-else-if="story.kind === 'no_section'"><span class="unknown">UNKNOWN — no usable “Current Story” section</span></template>
+              <template v-else><span class="unknown">NOT AVAILABLE — {{ SOURCE_LABEL[story.status] }}<template v-if="story.code !== null"> [{{ story.code }}]</template></span></template>
             </span>
-          </li>
-        </ol>
-        <p v-if="strip.after > 0" class="mc-strip-more muted" data-testid="phases-after">+{{ strip.after }} later</p>
+          </template>
+          <span v-else data-story-kind="legacy"><span v-if="overview.currentStory === undefined" class="muted">not provided by this data source</span><span v-else-if="storyText === null" class="unknown">UNKNOWN</span><span v-else class="muted">Source excerpt only; not classified</span></span>
+          <span v-if="story !== null && story.kind === 'none' && previousStory !== null" class="mc-stag" data-icon="↩" data-testid="story-previous">
+            Previous: <span class="mc-mono">{{ previousStory.id }}</span> {{ [previousStory.status.toLowerCase(), previousStory.at].filter(Boolean).join(' ') }}
+          </span>
+          <span v-if="story !== null && story.kind === 'none' && previousStory !== null" class="mc-src">story-index.md, reported</span>
+        </p>
+
+        <template v-if="fields !== null">
+          <div v-if="status !== null" class="mc-statusbar" :class="`mc-sk-${kind}`" data-testid="story-status-bar">
+            <span class="mc-pill"><span v-if="live" class="mc-live-dot" aria-hidden="true" data-testid="status-live" /><span v-else class="mc-pill-ico" aria-hidden="true" /><span class="mc-status-t" data-testid="story-status-text">{{ status.badge }}</span></span>
+            <template v-if="status.detail !== null">
+              <span class="mc-sep" aria-hidden="true" />
+              <ul v-if="tags !== null" class="mc-tags" data-testid="story-status-detail">
+                <li v-for="t in tags" :key="t.text" class="mc-stag" :data-icon="t.icon">{{ t.text }}</li>
+              </ul>
+              <span v-else class="mc-sdetail" data-testid="story-status-detail">{{ status.detail }}</span>
+            </template>
+            <span class="mc-src">as written in the source text</span>
+          </div>
+          <p v-if="sameObjective" class="mc-match" data-testid="story-objective">Mission objective matches the story title</p>
+          <div v-else-if="fields.objective !== null" class="mc-field" data-testid="story-objective"><h4 class="mc-fk">Mission objective</h4><p class="mc-fv">{{ fields.objective }}</p></div>
+          <div v-if="milestone !== null" class="mc-field mc-milestone" data-testid="story-milestone">
+            <h4 class="mc-fk">Current milestone</h4>
+            <p v-if="milestone.name !== null" class="mc-mname"><strong>{{ milestone.name }}</strong><span v-if="milestone.meta.length > 0" class="mc-mono mc-mmeta">{{ milestone.meta.join(' · ') }}</span></p>
+            <p v-if="milestone.rest !== ''" class="mc-mrest" :class="{ 'mc-clamp': milestoneLong && !milestoneOpen }">{{ milestone.rest }}</p>
+            <button v-if="milestoneLong" type="button" class="mc-mmore" :aria-expanded="milestoneOpen" data-testid="milestone-toggle" @click="milestoneOpen = !milestoneOpen">{{ milestoneOpen ? 'Hide full milestone ▴' : 'Show full milestone ▾' }}</button>
+          </div>
+          <p class="muted mc-note" data-testid="story-fields-note">Title, objective, status, milestone and branch are read from the Current Story text. Core confirms only the story identity.</p>
+          <details v-if="storyText !== null" class="more" data-testid="story-full">
+            <summary>Show full source text</summary>
+            <pre class="story mc-excerpt-full" data-testid="current-story-full">{{ storyText }}</pre>
+          </details>
+        </template>
+        <details v-else-if="storyPreview !== null" class="more mc-source" data-testid="story-source">
+          <summary>Source excerpt (preview) — format not recognised</summary>
+          <pre class="story mc-excerpt" data-testid="current-story">{{ storyPreview.short }}</pre>
+          <details v-if="storyPreview.truncated" class="more" data-testid="story-full">
+            <summary>Show full source text</summary>
+            <pre class="story mc-excerpt-full" data-testid="current-story-full">{{ storyText }}</pre>
+          </details>
+        </details>
+
+        <div v-if="handover !== undefined" class="mc-field mc-branches" data-testid="active-branches">
+          <h4 class="mc-fk">Active mission branches</h4>
+          <p v-if="report === null" class="muted">{{ handover.status === 'error' ? 'NOT AVAILABLE — the handover report could not be loaded' : 'Loading branches…' }}</p>
+          <p v-else-if="branchRows.length === 0" class="muted">No mission is in progress.</p>
+          <ul v-else class="mc-blist">
+            <li v-for="r in branchRows" :key="r.id" class="mc-brow" data-testid="branch-row">
+              <div class="mc-bmain">
+                <code class="mc-bname">{{ r.branch ?? 'not recorded' }}</code>
+                <span class="muted mc-bmeta">{{ [r.id, r.story, r.worktree === null ? null : `worktree ${r.worktree}`, r.updatedAt === null ? null : `updated ${rel(r.updatedAt) ?? r.updatedAt}`].filter(Boolean).join(' · ') }}</span>
+              </div>
+              <ul class="mc-bmarks">
+                <li v-for="m in r.marks" :key="m.text" class="mc-bmark" :class="`mc-bm-${m.tone}`">{{ m.text }}</li>
+              </ul>
+            </li>
+          </ul>
+          <p v-if="report !== null && branchRows.length > 0" class="muted mc-prov">From mission records and git as of the last fetch. A mission in progress does not mean someone is working on it now.</p>
+        </div>
+        <details v-if="branch !== null" class="more" data-testid="story-branch-source">
+          <summary>Development branch, as written in the source</summary>
+          <div class="mc-field mc-branch" data-testid="story-branch"><p class="mc-fv"><code><span v-if="branch.lead !== null" class="mc-lead">{{ branch.lead + ' ' }}</span><span :class="{ 'mc-brest': branch.lead !== null }">{{ branch.rest }}</span></code></p></div>
+        </details>
       </div>
-      <p v-else class="mc-strip-main muted" data-testid="pulse-phase">
-        {{ roadmap === undefined ? 'Phases unavailable: this data source provides no structured roadmap.' : phase.label }}
-      </p>
-      <span class="mc-strip-src muted mc-mono">roadmap-index.md (reported)</span>
     </div>
 
+    <!-- 3. Project state: the rings of the handover report, shared with Handover -->
+    <div v-if="handover !== undefined" class="ov-block hv hv-embed" data-testid="ov-state">
+      <div class="mc-card-head">
+        <h3 class="mc-h">Project state</h3>
+        <span class="muted mc-count">as reported by documents and records</span>
+      </div>
+      <ProjectStateCards v-if="report" :report="report" />
+      <p v-else-if="handover.status === 'error'" class="empty" role="alert" data-testid="ov-state-error"><span class="unknown">NOT AVAILABLE</span> {{ handover.message }}</p>
+      <p v-else class="muted" role="status" data-testid="ov-state-loading">Loading project state…</p>
+    </div>
+
+    <!-- 4. Active missions -->
     <div class="mc-grid mc-grid-main">
       <!-- 4. In progress now. Untrusted project text: interpolation only, never HTML. -->
       <div class="ov-block mc-card mc-now" :class="{ 'mc-now-idle': !hasActive }" data-testid="ov-focus">
@@ -332,47 +470,6 @@ const previousStory = computed(() => (last.value.story.kind === 'found' ? last.v
           </p>
         </div>
 
-        <!-- Story: one muted line; the story text and its technical caveat live in details -->
-        <div class="mc-story" data-testid="ov-story">
-          <p class="mc-storyline">
-            <span class="mc-story-k">Story</span>
-            <template v-if="story !== null">
-              <span :data-story-kind="story.kind" data-testid="story-state">
-                <template v-if="story.kind === 'active'"><span class="mc-mono" data-testid="story-ids">{{ story.ids.join(', ') }}</span> <span class="muted">active, as recorded in the working memory</span></template>
-                <template v-else-if="story.kind === 'none'">No active story recorded</template>
-                <template v-else-if="story.kind === 'unknown'"><span class="unknown">UNKNOWN — the section could not be classified</span></template>
-                <template v-else-if="story.kind === 'no_section'"><span class="unknown">UNKNOWN — no usable “Current Story” section</span></template>
-                <template v-else><span class="unknown">NOT AVAILABLE — {{ SOURCE_LABEL[story.status] }}<template v-if="story.code !== null"> [{{ story.code }}]</template></span></template>
-              </span>
-            </template>
-            <span v-else data-story-kind="legacy"><span v-if="overview.currentStory === undefined" class="muted">not provided by this data source</span><span v-else-if="storyText === null" class="unknown">UNKNOWN</span><span v-else class="muted">Source excerpt only; not classified</span></span>
-            <span v-if="story !== null && story.kind === 'none' && previousStory !== null" class="muted" data-testid="story-previous">
-              · Previous: <span class="mc-mono">{{ previousStory.id }}</span> {{ [previousStory.status.toLowerCase(), previousStory.at].filter(Boolean).join(' ') }}
-              <span class="mc-prov">(story-index.md, reported)</span>
-            </span>
-          </p>
-
-          <template v-if="fields !== null">
-            <div v-if="fields.title !== null" class="mc-field" data-testid="story-title"><h4 class="mc-fk">Story title</h4><p class="mc-fv">{{ fields.title }}</p></div>
-            <p v-if="fields.status !== null" class="mc-statusrow"><span class="mc-status" data-testid="story-status-text">{{ fields.status }}</span><span class="muted mc-prov">as written in the source text</span></p>
-            <div v-if="fields.objective !== null" class="mc-field" data-testid="story-objective"><h4 class="mc-fk">Mission objective</h4><p class="mc-fv">{{ fields.objective }}</p></div>
-            <div v-if="fields.milestone !== null" class="mc-field mc-milestone" data-testid="story-milestone"><h4 class="mc-fk">Current milestone</h4><p class="mc-fv">{{ fields.milestone }}</p></div>
-            <div v-if="fields.branch !== null" class="mc-field mc-branch" data-testid="story-branch"><h4 class="mc-fk">Development branch</h4><p class="mc-fv"><code>{{ fields.branch }}</code></p></div>
-            <p class="muted mc-note" data-testid="story-fields-note">Title, objective, status, milestone and branch are read from the Current Story text. Core confirms only the story identity.</p>
-            <details v-if="storyText !== null" class="more" data-testid="story-full">
-              <summary>Show full source text</summary>
-              <pre class="story mc-excerpt-full" data-testid="current-story-full">{{ storyText }}</pre>
-            </details>
-          </template>
-          <details v-else-if="storyPreview !== null" class="more mc-source" data-testid="story-source">
-            <summary>Source excerpt (preview) — format not recognised</summary>
-            <pre class="story mc-excerpt" data-testid="current-story">{{ storyPreview.short }}</pre>
-            <details v-if="storyPreview.truncated" class="more" data-testid="story-full">
-              <summary>Show full source text</summary>
-              <pre class="story mc-excerpt-full" data-testid="current-story-full">{{ storyText }}</pre>
-            </details>
-          </details>
-        </div>
       </div>
 
       <!-- 5. Last completed: Mission → Story → Phase -->
@@ -399,6 +496,31 @@ const previousStory = computed(() => (last.value.story.kind === 'found' ? last.v
         </ul>
         <p class="mc-foot muted"><span class="mc-info" aria-hidden="true">ⓘ</span> Three independent facts: a completed mission does not finalize a story, and a finalized story does not complete a phase.</p>
       </div>
+    </div>
+
+    <!-- 5. Roadmap progress: only phases the roadmap lists; no completion percentage -->
+    <div class="ov-block mc-strip" data-testid="ov-phases" aria-label="Phases">
+      <h3 class="mc-h mc-strip-h">Roadmap progress</h3>
+      <div v-if="strip !== null" class="mc-strip-main">
+        <p v-if="phase.state !== 'current'" class="mc-strip-more muted" data-testid="pulse-phase">{{ phase.label }}</p>
+        <p v-if="strip.before > 0" class="mc-strip-more muted" data-testid="phases-before">+{{ strip.before }} earlier</p>
+        <ol class="mc-phases">
+          <li v-for="n in strip.nodes" :key="n.key" class="mc-phase" :class="`mc-phase-${n.tone}`" :aria-current="n.tone === 'current' ? 'step' : undefined" :data-testid="n.tone === 'current' ? 'pulse-phase' : 'phase-node'">
+            <span class="mc-ring" aria-hidden="true"><template v-if="n.tone === 'done'">✓</template></span>
+            <span class="mc-phase-text">
+              <span class="mc-phase-t"><span class="mc-mono">{{ n.id }}</span><template v-if="n.title"> · {{ n.title }}</template></span>
+              <span class="mc-phase-s muted">
+                <span class="mc-phase-st">{{ n.tone === 'current' ? 'current phase' : n.statusWord }}</span> · {{ n.date ?? 'date not reported' }}
+              </span>
+            </span>
+          </li>
+        </ol>
+        <p v-if="strip.after > 0" class="mc-strip-more muted" data-testid="phases-after">+{{ strip.after }} later</p>
+      </div>
+      <p v-else class="mc-strip-main muted" data-testid="pulse-phase">
+        {{ roadmap === undefined ? 'Phases unavailable: this data source provides no structured roadmap.' : phase.label }}
+      </p>
+      <span class="mc-strip-src muted mc-mono">roadmap-index.md (reported)</span>
     </div>
 
     <!-- 6. Recent activity, grouped by mission -->
@@ -431,6 +553,28 @@ const previousStory = computed(() => (last.value.story.kind === 'found' ? last.v
         <p class="muted mc-note">The full record is in Development History.</p>
         <button type="button" class="mc-btn" data-testid="go-history" @click="go('history')">Open Development History <span aria-hidden="true">→</span></button>
       </div>
+    </div>
+    <!-- 7. Requires your attention: a short pointer; acceptance happens in Handover -->
+    <div v-if="handover !== undefined" class="ov-block mc-card mc-attention" data-testid="ov-attention">
+      <div class="mc-card-head">
+        <h3 class="mc-h">Requires your attention</h3>
+        <button type="button" class="mc-btn" data-testid="go-handover" @click="go('handover')">Open Handover <span aria-hidden="true">→</span></button>
+      </div>
+      <template v-if="report">
+        <p class="muted mc-note" data-testid="ov-attention-status">Handover status: <code>{{ report.status }}</code></p>
+        <p v-if="report.status === 'INCOMPLETE'" class="mc-note" data-testid="ov-attention-incomplete"><span class="unknown">INCOMPLETE</span> Some sources could not be read, so this list may not show everything. Open Handover for the reasons.</p>
+        <ul v-if="attention.length > 0" class="mc-attn">
+          <li v-for="c in attentionShown" :key="c.id" data-testid="ov-attention-item">
+            <StatusPill :tone="c.tone" :label="String(c.count)" />
+            <span class="mc-attn-t">{{ c.title }}</span>
+            <span class="muted mc-attn-d">{{ c.text }}</span>
+          </li>
+        </ul>
+        <p v-else-if="report.status !== 'INCOMPLETE'" class="muted mc-note" data-testid="ov-attention-none">Handover lists nothing that waits for you. This does not mean the project is correct.</p>
+        <p v-if="attention.length > attentionShown.length" class="muted mc-note" data-testid="ov-attention-more">{{ attention.length - attentionShown.length }} more in Handover.</p>
+      </template>
+      <p v-else-if="handover.status === 'error'" class="muted mc-note"><span class="unknown">UNKNOWN</span> The handover report could not be loaded.</p>
+      <p v-else class="muted mc-note" role="status">Loading…</p>
     </div>
   </section>
 </template>

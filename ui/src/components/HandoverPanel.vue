@@ -4,8 +4,8 @@ import type { HandoverReport } from '../../../src/handover/types';
 import { fetchHandover } from '../live/handover';
 import type { HandoverLoadState } from '../live/handover';
 import {
-  adrSegments, attentionCards, cardEntries, cardReasonCodes, classifyReason, CHART_DAYS, evidenceAccent, evidenceDayChart, evidenceInsight, evidenceSegments, executionPillLabel, missionAccent, missionInsight, evidenceStoryIds, evidenceTotal, groupEvidence, groupIssues, idRange, missionSegments,
-  storyHasNoWork, storySegments, LEVEL_LABEL, LEVEL_ORDER, reasonItems,
+  attentionCards, cardEntries, cardReasonCodes, classifyReason, CHART_DAYS, evidenceDayChart, evidenceSegments, evidenceStoryIds, evidenceTotal, groupEvidence, groupIssues, idRange,
+  storyHasNoWork, LEVEL_LABEL, LEVEL_ORDER, reasonItems,
 } from '../handoverView';
 import type { AttentionCard, AttentionTarget, DetailId, EvidenceFilter, IssueFilter, ReasonItem } from '../handoverView';
 import { readViewState, viewStateToParams } from '../handoverUrl';
@@ -14,7 +14,6 @@ import HandoverBar from './HandoverBar.vue';
 import HandoverBlock from './HandoverBlock.vue';
 import HandoverCard from './HandoverCard.vue';
 import HandoverDetailPanel from './HandoverDetailPanel.vue';
-import HandoverRing from './HandoverRing.vue';
 import StatusPill from './StatusPill.vue';
 import type { Tone } from './StatusPill.vue';
 
@@ -113,7 +112,7 @@ async function reveal(t: AttentionTarget): Promise<void> {
 }
 
 const cards = computed(() => (r.value === null ? [] : attentionCards(r.value)));
-const reasonItemsList = computed<ReasonItem[]>(() => (r.value === null ? [] : reasonItems(r.value.statusReasons, r.value.outstanding.issues)));
+const reasonItemsList = computed<ReasonItem[]>(() => (r.value === null ? [] : reasonItems(r.value.statusReasons, r.value.outstanding.issues, r.value.verification.failures)));
 const reasonGroups = computed(() => LEVEL_ORDER.map((level) => ({ level, items: reasonItemsList.value.filter((i) => i.level === level) })).filter((g) => g.items.length > 0));
 // One equal segment per reason code (already ordered by level), with a small gap between segments.
 const ringArcs = computed(() => {
@@ -128,25 +127,25 @@ const ringLabel = computed(() => {
   return `${n} status reasons: ${reasonGroups.value.map((g) => `${g.items.length} ${LEVEL_LABEL[g.level].toLowerCase()}`).join(', ')}.`;
 });
 const CARD_COLOR: Record<string, string> = {
-  'failed-evidence': 'coral', conflicts: 'coral', 'failed-missions': 'coral', unverified: 'pink', untracked: 'pink', decisions: 'violet',
+  'failed-evidence': 'coral', 'unknown-failures': 'pink', conflicts: 'coral', 'failed-missions': 'coral', unverified: 'pink', untracked: 'pink', decisions: 'violet',
   'stale-evidence': 'sky', governance: 'indigo', 'no-story': 'mint', 'no-checkpoint': 'cyan',
 };
 const CARD_ICON: Record<string, string> = {
-  'failed-evidence': '✕', conflicts: '≠', 'failed-missions': '✕', unverified: '?', untracked: '!', decisions: '⚑',
+  'failed-evidence': '✕', 'unknown-failures': '?', conflicts: '≠', 'failed-missions': '✕', unverified: '?', untracked: '!', decisions: '⚑',
   'stale-evidence': '◷', governance: '§', 'no-story': '⌁', 'no-checkpoint': '▶',
 };
 // The per-day chart exists only for the first card, only for evidence categories, and only when the dates support it.
 const mainChart = computed(() => {
   const c = cards.value[0];
   if (r.value === null || c === undefined || c.levels === undefined) return null;
-  return evidenceDayChart(r.value.verification.items, c.levels);
+  return evidenceDayChart(c.failureState === undefined ? r.value.verification.items : r.value.verification.items.filter((i) => i.failureState === c.failureState), c.levels);
 });
 const mainChartMax = computed(() => Math.max(1, ...(mainChart.value?.bars.map((b) => b.count) ?? [1])));
 const mainChartCaption = computed(() => {
   const c = cards.value[0];
   const ch = mainChart.value;
   if (c === undefined || ch === null) return '';
-  const what = c.id === 'failed-evidence' ? 'failed checks' : 'stale or unknown checks';
+  const what = c.levels?.[0] === 'FAILED' ? 'failed checks' : 'stale or unknown checks';
   const part = ch.counted < c.count ? ` · ${ch.counted} of ${c.count} (newest ${r.value?.verification.items.length ?? 0} records)` : '';
   return `${what} by day · ${CHART_DAYS} days to ${ch.to}${part}`;
 });
@@ -200,15 +199,7 @@ function goReason(code: string): void {
   });
 }
 
-const evidenceSegs = computed(() => (r.value === null ? [] : evidenceSegments(r.value.verification.counts)));
-const missionSegs = computed(() => (r.value === null ? [] : missionSegments(r.value.missions)));
-const storySegs = computed(() => (r.value === null ? [] : storySegments(r.value.progress)));
-const adrSegs = computed(() => (r.value === null ? [] : adrSegments(r.value.architecture)));
 const storyOptions = computed(() => (r.value === null ? [] : evidenceStoryIds(r.value.verification)));
-const evInsight = computed(() => (r.value === null ? null : evidenceInsight(r.value.verification.counts)));
-const msInsight = computed(() => (r.value === null ? null : missionInsight(r.value.missions)));
-const evAccent = computed(() => (r.value === null ? 'pink' : evidenceAccent(r.value.verification.counts)));
-const msAccent = computed(() => (r.value === null ? 'cyan' : missionAccent(r.value.missions)));
 const evTotal = computed(() => (r.value === null ? 0 : evidenceTotal(r.value.verification.counts)));
 const evGroups = computed(() => (r.value === null ? [] : groupEvidence(r.value.verification, evidenceFilter.value, evidenceStory.value)));
 const issueGroups = computed(() => (r.value === null ? [] : groupIssues(r.value.outstanding.issues, issueFilter.value)));
@@ -341,33 +332,6 @@ const ids = (xs: { id: string }[], n = 3): string => xs.slice(0, n).map((x) => x
       <p v-else-if="r.status === 'READY_FOR_REVIEW'" class="hv-calm" data-testid="handover-nothing">Nothing needs your attention. This does not mean the project is correct.</p>
       <p v-else class="hv-calm" data-testid="handover-nothing">No itemised attention category has a non-zero count; the status above still applies.</p>
 
-      <!-- 4. Project state -->
-      <h3 class="hv-h">Project state <span class="hv-hint">as reported by documents and records</span></h3>
-      <div class="hv-state">
-        <article class="hv-glass hv-sc" :class="`hv-k-${evAccent}`" data-testid="handover-state-evidence">
-          <header><h4>Verification evidence</h4></header>
-          <p v-if="evInsight" class="hv-insight" data-testid="handover-insight-evidence"><strong v-if="evInsight.hl !== null" :class="`hv-hl hv-hl-${evInsight.tone}`">{{ evInsight.hl }}</strong>{{ evInsight.text }}</p>
-          <HandoverRing title="Verification evidence" :segments="evidenceSegs" center-sub="RECORDS" :center-main="String(evTotal)" />
-          <p class="hv-note hv-notei"><span aria-hidden="true">ⓘ </span>VERIFIED: MONOLITH ran it, it passed, and HEAD is unchanged on a clean tree. REPORTED is a statement, not verification.</p>
-        </article>
-        <article class="hv-glass hv-sc" :class="`hv-k-${msAccent}`" data-testid="handover-state-missions">
-          <header><h4>Missions</h4></header>
-          <p v-if="msInsight" class="hv-insight" data-testid="handover-insight-missions"><strong v-if="msInsight.hl !== null" :class="`hv-hl hv-hl-${msInsight.tone}`">{{ msInsight.hl }}</strong>{{ msInsight.text }}</p>
-          <HandoverRing title="Missions" :segments="missionSegs" center-sub="MISSIONS" :center-main="String(r.missions.total)" />
-          <p class="hv-note hv-notei hv-foot"><code>{{ r.missions.checkpoints }}</code> checkpoints
-            <span v-if="r.execution" class="hv-xpill" :class="r.execution.enforcement === 'configured-hook-found' ? 'hv-xp-ok' : r.execution.enforcement === 'inactive-off' ? 'hv-xp-grey' : 'hv-xp-attn'" data-testid="handover-state-execution"><span class="sr-only">Managed Execution </span>{{ executionPillLabel(r.execution) }}</span>
-            <span v-else class="hv-xpill hv-xp-grey">Managed Execution not reported</span>
-          </p>
-        </article>
-        <article class="hv-glass hv-sc hv-k-violet" data-testid="handover-state-stories">
-          <header><h4>Stories &amp; decisions</h4><span class="hv-tag">reported</span></header>
-          <p class="hv-sub hv-seclabel">Stories · <code>{{ r.progress.stories.length }}</code></p>
-          <HandoverRing size="sm" title="Stories" :segments="storySegs" center-sub="FINALIZED" :center-main="`${r.progress.finalized}/${r.progress.stories.length}`" />
-          <p class="hv-sub hv-seclabel">Architecture decisions · <code>{{ r.architecture.total }}</code><template v-if="!r.architecture.available"> (docs/adr not available)</template></p>
-          <HandoverRing size="sm" title="Architecture decisions" :segments="adrSegs" center-sub="ACCEPTED" :center-main="`${r.architecture.accepted}/${r.architecture.total}`" />
-          <p v-if="r.architecture.unrecognized + r.architecture.missingMetadata > 0" class="hv-note hv-notei"><span aria-hidden="true">ⓘ </span>Not in the ring: <code>{{ r.architecture.unrecognized }}</code> unrecognised, <code>{{ r.architecture.missingMetadata }}</code> with missing metadata.</p>
-        </article>
-      </div>
 
       <!-- 5. Details -->
       <h3 class="hv-h">Details <span class="hv-hint">everything stays available — collapsed by default</span></h3>
@@ -399,7 +363,8 @@ const ids = (xs: { id: string }[], n = 3): string => xs.slice(0, n).map((x) => x
 
       <HandoverBlock id="evidence" color="coral" icon="✓" title="Verification evidence" :summary="`${evTotal} records, grouped by command`" :open="open.has('evidence')" @toggle="toggle('evidence')">
         <template #badges>
-          <span v-if="r.verification.counts.failed > 0" class="hv-badge hv-b-err">{{ r.verification.counts.failed }} failed</span>
+          <span v-if="r.verification.failures && r.verification.failures.current > 0" class="hv-badge hv-b-err">{{ r.verification.failures.current }} still failing</span>
+          <span v-if="r.verification.counts.failed > 0" class="hv-badge" :class="r.verification.failures ? '' : 'hv-b-err'">{{ r.verification.counts.failed }} failed</span>
           <span v-if="r.verification.counts.stale > 0" class="hv-badge hv-b-stale">{{ r.verification.counts.stale }} stale</span>
         </template>
         <p v-if="r.verification.storiesWithoutVerifiedEvidence.length > 0" data-testid="handover-unverified">
@@ -418,6 +383,13 @@ const ids = (xs: { id: string }[], n = 3): string => xs.slice(0, n).map((x) => x
           <StatusPill tone="err" :label="`FAILED ${r.verification.counts.failed}`" />
         </p>
         <p class="muted">VERIFIED: MONOLITH ran the command, it passed, and the revision still equals HEAD on a clean tree. REPORTED is somebody's statement, not verification.</p>
+        <p v-if="r.verification.failures && r.verification.counts.failed > 0" data-testid="handover-failures">
+          Failed records by the current state of their check:
+          <StatusPill tone="err" :label="`CURRENT ${r.verification.failures.current}`" />
+          <StatusPill tone="neutral" :label="`UNKNOWN ${r.verification.failures.unknown}`" />
+          <StatusPill tone="info" :label="`VERIFIED SINCE ${r.verification.failures.resolved}`" />
+          <span class="muted"> History is kept in full. UNKNOWN: the check has not been run on this revision, or its latest pass is not verified.</span>
+        </p>
         <p v-if="r.verification.items.length < evTotal" class="muted" role="status" data-testid="handover-evidence-cut">Showing the newest {{ r.verification.items.length }} of {{ evTotal }} records; the counts above cover all of them.</p>
         <p v-if="r.verification.unreadableRecords > 0" class="muted"><span class="unknown">{{ r.verification.unreadableRecords }}</span> evidence file(s) could not be read.</p>
         <p v-if="r.verification.items.length === 0" class="empty" data-testid="handover-no-evidence"><span class="unknown">NONE</span> No verification evidence is recorded.</p>
@@ -448,7 +420,8 @@ const ids = (xs: { id: string }[], n = 3): string => xs.slice(0, n).map((x) => x
                     <StatusPill :tone="LEVEL_TONE[e.level] ?? 'neutral'" :label="e.level" />
                   </div>
                   <p><code>{{ e.command }}</code></p>
-                  <p class="muted">{{ e.provenance }} · {{ e.result }} · {{ e.freshness }} ({{ e.freshnessReason }}) · story {{ e.storyId ?? 'none' }} · {{ e.recordedAt }}</p>
+                  <p class="muted">{{ e.provenance }} · {{ e.result }} · {{ e.freshness }} ({{ e.freshnessReason }}) · story {{ e.storyId ?? 'none' }} · {{ e.recordedAt }} · revision {{ e.gitHead?.slice(0, 12) ?? 'not recorded' }}</p>
+                  <p v-if="e.failureState" class="muted" data-testid="handover-failure-state">Current relevance: {{ e.failureState === 'RESOLVED' ? 'verified since — history only' : e.failureState === 'CURRENT' ? 'CURRENT — the check still fails at this revision' : 'UNKNOWN — not established for this revision' }}</p>
                 </li>
               </ul>
             </li>

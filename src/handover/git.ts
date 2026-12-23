@@ -65,3 +65,53 @@ export function changedBetween(projectRoot: string, from: string, to: string, ex
   if (out === null) return null;
   return out.split('\0').filter((e) => e !== '');
 }
+
+export interface BranchState {
+  /** The ref the branch is compared with, as of the last fetch; null when the repository has none of the candidates. */
+  base: string | null;
+  /** False when no local branch of that name exists; null when git could not tell. */
+  exists: boolean | null;
+  /** Commits on the branch that are not in `base` (a squash or rebase merge still counts them). */
+  unmerged: number | null;
+  /** Uncommitted changes in the worktree that has this branch checked out; null when no listed worktree has it. */
+  uncommitted: boolean | null;
+}
+
+const BASE_REFS = ['refs/remotes/origin/main', 'refs/remotes/origin/HEAD', 'refs/heads/main'];
+
+/**
+ * Merge state of recorded branches. Read-only. A branch name only ever reaches git behind `refs/heads/`, and git
+ * runs only in directories that `git worktree list` of this repository reports, never in a path taken from a record.
+ */
+export function readBranchStates(projectRoot: string, branches: string[]): Map<string, BranchState> {
+  const out = new Map<string, BranchState>();
+  if (branches.length === 0) return out;
+  const unknown: BranchState = { base: null, exists: null, unmerged: null, uncommitted: null };
+  const inside = run(projectRoot, ['rev-parse', '--is-inside-work-tree']);
+  if (inside === null || inside.trim() !== 'true') {
+    for (const b of branches) out.set(b, unknown);
+    return out;
+  }
+  const verify = (ref: string): boolean => run(projectRoot, ['rev-parse', '--verify', '-q', `${ref}^{commit}`]) !== null;
+  const baseRef = BASE_REFS.find(verify) ?? null;
+  const base = baseRef === null ? null : baseRef.replace(/^refs\/(remotes|heads)\//, '');
+  const worktrees = new Map<string, string>();
+  let path: string | null = null;
+  for (const line of (run(projectRoot, ['worktree', 'list', '--porcelain']) ?? '').split('\n')) {
+    if (line.startsWith('worktree ')) path = line.slice('worktree '.length);
+    else if (line.startsWith('branch refs/heads/') && path !== null) worktrees.set(line.slice('branch refs/heads/'.length), path);
+  }
+  for (const branch of new Set(branches)) {
+    const ref = `refs/heads/${branch}`;
+    if (!verify(ref)) {
+      out.set(branch, { ...unknown, base, exists: false });
+      continue;
+    }
+    const count = baseRef === null ? null : run(projectRoot, ['rev-list', '--count', `${baseRef}..${ref}`]);
+    const unmerged = count !== null && /^\d+$/.test(count.trim()) ? Number(count.trim()) : null;
+    const dir = worktrees.get(branch);
+    const status = dir === undefined ? null : run(dir, ['status', '--porcelain=v1', '-z', '--untracked-files=all']);
+    out.set(branch, { base, exists: true, unmerged, uncommitted: status === null ? null : status !== '' });
+  }
+  return out;
+}

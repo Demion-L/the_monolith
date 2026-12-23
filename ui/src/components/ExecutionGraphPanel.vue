@@ -1,6 +1,10 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue';
+import { HALO_CORE, HALO_CURRENT, HALO_PHASE, galaxyLevel } from '../graph/galaxy';
 import { PHASE_R, boundsOf, layoutGraph, routeEdges } from '../graph/layout';
+import { skyOffset } from '../graph/sky';
+import { orbEdgeDiameter } from '../graph/orb';
+import StoryOrb from './StoryOrb.vue';
 import type { Box, Pt } from '../graph/layout';
 import {
   ROADMAP_DIAGNOSTIC_LABELS,
@@ -36,7 +40,6 @@ const rects = computed(() => {
   }
   return m;
 });
-const edges = computed(() => routeEdges(graph.value.edges, rects.value));
 
 /**
  * Roadmap sequence: consecutive phases in the roadmap's own document order. Drawn only between two phases that have
@@ -72,11 +75,23 @@ const nebulaBoxes = computed(() => {
   return m;
 });
 const seqEdges = computed(() => routeEdges(sequenceEdges.value, nebulaBoxes.value));
+/** One halo per phase, visible only when zoomed out. The first phase in Roadmap order is the galactic core. */
+const halos = computed(() => {
+  const first = [...graph.value.phases].sort((a, b) => a.index - b.index)[0]?.key;
+  return nebulae.value.map((n) => {
+    const p = phaseByKey.value.get(n.key)!;
+    const core = n.key === first;
+    const d = core ? HALO_CORE : n.current ? HALO_CURRENT : HALO_PHASE;
+    return { ...n, d, core, label: p.id === null ? 'P?' : `P${p.id}`, tone: n.current ? 'current' : core ? 'core' : n.tone };
+  });
+});
 /** Arrowhead size in canvas units: counter-scaled by the zoom so it stays visible when the whole graph is fitted. */
 const arrowPx = computed(() => Math.min(44, Math.max(14, 14 / k.value)));
 
 const linkedCount = computed(() => graph.value.edges.length);
 const unlinkedCount = computed(() => graph.value.stories.length - linkedCount.value);
+/** Current stories that `story-index.md` does not list: drawn without a link, and counted apart from index entries. */
+const outsideIds = computed(() => graph.value.currentOutside.map((c) => c.id).join(', '));
 
 // ---- Selection (view-only; nothing is written anywhere) ----
 const selectedKey = ref<string | null>(null);
@@ -95,8 +110,11 @@ watch(graph, (g) => {
   }
 });
 
+const details = ref<HTMLElement | null>(null);
 function toggle(key: string): void {
   selectedKey.value = selectedKey.value === key ? null : key;
+  // On a phone the details sit under the canvas: show them without moving the page further than needed.
+  if (selectedKey.value !== null && window.matchMedia?.('(max-width: 640px)').matches) void nextTick(() => details.value?.scrollIntoView?.({ block: 'nearest' }));
 }
 function clear(): void {
   selectedKey.value = null;
@@ -105,6 +123,23 @@ function clear(): void {
 /** Nodes and edges that belong to the selection (for highlighting). */
 /** The node under the pointer: its links light up too (view state only). */
 const hoverKey = ref<string | null>(null);
+const focusKey = ref<string | null>(null);
+/** Zoomed far out the story lines are all but invisible: rerouting them on every hover would only cost paint time. */
+function onStoryEnter(key: string): void {
+  if (galaxy.value <= 0.6) hoverKey.value = key;
+}
+/** Story boxes as the lines see them: the outer ring of the node, larger while it is swollen. */
+const edgeRects = computed(() => {
+  const m = new Map(rects.value);
+  for (const s of graph.value.stories) {
+    const r = m.get(s.key);
+    if (r === undefined) continue;
+    const d = orbEdgeDiameter(dragging.value !== s.key && (hoverKey.value === s.key || focusKey.value === s.key));
+    m.set(s.key, { ...r, w: d, h: d });
+  }
+  return m;
+});
+const edges = computed(() => routeEdges(graph.value.edges, edgeRects.value));
 const hoverEdges = computed(() => {
   const set = new Set<string>();
   const h = hoverKey.value;
@@ -132,12 +167,22 @@ const related = computed(() => {
 // ---- Camera: pan (tx, ty) and zoom (k) of the canvas only; the page and the details panel never scale ----
 const MIN_K = 0.1;
 const MAX_K = 2.5;
-const DRAG_THRESHOLD = 4; // screen px: below it a press is a click, not a drag
+const DRAG_THRESHOLD = 4; // screen px: below it a press on the canvas is a click, not a pan
+// A node is a target first and a draggable thing second: a click with a little pointer jitter must still select it.
+const NODE_DRAG_THRESHOLD: Record<string, number> = { mouse: 8, pen: 10, touch: 12 };
 const tx = ref(0);
 const ty = ref(0);
 const k = ref(1);
 const viewport = ref<HTMLElement | null>(null);
 const panning = ref(false);
+/** Screen pixels the user has panned since the last "home" view; only the sky's parallax reads it (zooming never adds to it). */
+const panned = ref<Pt>({ x: 0, y: 0 });
+const skyStyle = computed(() => ({ '--sky-x': `${skyOffset(panned.value.x)}px`, '--sky-y': `${skyOffset(panned.value.y)}px` }));
+function panBy(dx: number, dy: number): void {
+  tx.value += dx;
+  ty.value += dy;
+  panned.value = { x: panned.value.x + dx, y: panned.value.y + dy };
+}
 const dragging = ref<string | null>(null);
 function clampK(v: number): number {
   return Math.min(MAX_K, Math.max(MIN_K, v));
@@ -177,6 +222,7 @@ function fit(): void {
   const w = b.maxX - b.minX + 2 * pad;
   const h = b.maxY - b.minY + 2 * pad;
   const nk = clampK(Math.min(el.clientWidth / w, el.clientHeight / h, 1));
+  panned.value = { x: 0, y: 0 };
   k.value = nk;
   tx.value = (el.clientWidth - (b.maxX + b.minX) * nk) / 2;
   ty.value = (el.clientHeight - (b.maxY + b.minY) * nk) / 2;
@@ -199,6 +245,7 @@ function home(): void {
         const r = star === undefined ? undefined : rects.value.get(star.key);
         return r === undefined ? { x: (b.minX + b.maxX) / 2, y: (b.minY + b.maxY) / 2 } : { x: r.x, y: r.y };
       })();
+  panned.value = { x: 0, y: 0 };
   k.value = 1;
   tx.value = el.clientWidth / 2 - focus.x;
   ty.value = el.clientHeight / 2 - focus.y;
@@ -302,7 +349,7 @@ function capture(el: Element | null, id: number, on: boolean): void {
 }
 
 // ---- Dragging a node ----
-interface Drag { key: string; sx: number; sy: number; origin: Pt; moved: boolean }
+interface Drag { key: string; sx: number; sy: number; origin: Pt; moved: boolean; pans: { tx: number; ty: number } | null }
 let drag: Drag | null = null;
 let suppressClick = false;
 
@@ -311,15 +358,24 @@ function onNodeDown(e: PointerEvent, key: string): void {
   const r = rects.value.get(key);
   if (r === undefined) return;
   e.stopPropagation(); // a press on a node never pans the canvas
-  drag = { key, sx: e.clientX, sy: e.clientY, origin: { x: r.x, y: r.y }, moved: false };
+  // Zoomed far out a story is only a few pixels: dragging it pans the canvas (a tap still selects), so a pan gesture
+  // that happens to start on a star does not rearrange the galaxy.
+  const story = (e.currentTarget as HTMLElement | null)?.dataset.testid === 'graph-story';
+  const pans = story && galaxy.value > 0.6 ? { tx: tx.value, ty: ty.value } : null;
+  drag = { key, sx: e.clientX, sy: e.clientY, origin: { x: r.x, y: r.y }, moved: false, pans };
   capture(e.currentTarget as HTMLElement | null, e.pointerId, true);
 }
 function onNodeMove(e: PointerEvent, key: string): void {
   if (drag === null || drag.key !== key) return;
   const dx = e.clientX - drag.sx;
   const dy = e.clientY - drag.sy;
-  if (!drag.moved && Math.hypot(dx, dy) < DRAG_THRESHOLD) return;
+  if (!drag.moved && Math.hypot(dx, dy) < (NODE_DRAG_THRESHOLD[e.pointerType] ?? NODE_DRAG_THRESHOLD.mouse)) return;
   drag.moved = true;
+  if (drag.pans !== null) {
+    panning.value = true;
+    panBy(drag.pans.tx + dx - tx.value, drag.pans.ty + dy - ty.value);
+    return;
+  }
   dragging.value = key;
   overrides.value = new Map(overrides.value).set(key, { x: drag.origin.x + dx / k.value, y: drag.origin.y + dy / k.value });
 }
@@ -333,6 +389,7 @@ function onNodeUp(e: PointerEvent, key: string): void {
   }
   drag = null;
   dragging.value = null;
+  panning.value = false;
   capture(e.currentTarget as HTMLElement | null, e.pointerId, false);
 }
 function onNodeClick(key: string): void {
@@ -359,8 +416,7 @@ function onViewportMove(e: PointerEvent): void {
   if (!pan.moved && Math.hypot(dx, dy) < DRAG_THRESHOLD) return;
   pan.moved = true;
   panning.value = true;
-  tx.value = pan.tx0 + dx;
-  ty.value = pan.ty0 + dy;
+  panBy(pan.tx0 + dx - tx.value, pan.ty0 + dy - ty.value);
 }
 function onViewportUp(e: PointerEvent): void {
   if (pan === null) return;
@@ -382,8 +438,7 @@ function onKeydown(e: KeyboardEvent): void {
   const d = step[e.key];
   if (d === undefined) return;
   e.preventDefault();
-  tx.value += d[0];
-  ty.value += d[1];
+  panBy(d[0], d[1]);
 }
 
 // ---- Presentation helpers ----
@@ -397,6 +452,9 @@ function phaseHeading(p: PhaseNode): string {
   const id = p.id === null ? 'Phase (no id)' : `Phase ${p.id}`;
   return p.title === null ? id : `${id} · ${p.title}`;
 }
+/** Colour class of a story node: by the stated status; the current story keeps the section's amber. */
+const orbTone = (s: StatusView, current: boolean): string => `xg-orb-${current ? 'current' : lifecycleTone(s.value)}`;
+const orbPhase = (key: string | null): string => phaseTitleOf(key) ?? 'Not linked to a phase';
 const ACCENT = '#5EE6FF';
 const AMBER = '#FBBF24';
 /** Index of a node in the entrance sequence (phases first, then stories): staggered fade-in. */
@@ -441,21 +499,12 @@ function dotClass(s: StatusView, current = false): string {
 // Edge gradients and the flowing "data packets" (decorative; the geometry is the routed edge).
 const FLOW_LIMIT = 120;
 const showFlow = computed(() => edges.value.length <= FLOW_LIMIT);
-const worldStyle = computed(() => ({ transform: `translate(${tx.value}px, ${ty.value}px) scale(${k.value})` }));
-
-// Regular hexagons (flat-top, side S) as one seamless SVG tile: 3S wide, sqrt(3)·S tall.
-const HEX = 20;
-const HEX_H = Math.sqrt(3) * HEX;
-const hexPath = (() => {
-  const s = HEX;
-  const h = HEX_H / 2;
-  return [
-    `M ${s} 0 L ${2 * s} 0`, `M ${s} 0 L ${s / 2} ${h}`, `M ${s / 2} ${h} L ${s} ${2 * h}`, `M 0 ${h} L ${s / 2} ${h}`,
-    `M ${2.5 * s} ${h} L ${3 * s} ${h}`, `M ${2 * s} 0 L ${2.5 * s} ${h}`, `M ${2.5 * s} ${h} L ${2 * s} ${2 * h}`,
-  ].join(' ');
-})();
-const HEX_TILES = [-1, 0, 1].flatMap((i) => [-1, 0, 1].map((j) => ({ x: i * 3 * HEX, y: j * HEX_H })));
-const hexTransform = computed(() => `translate(${tx.value} ${ty.value}) scale(${k.value})`);
+const galaxy = computed(() => galaxyLevel(k.value));
+const worldStyle = computed(() => ({
+  transform: `translate(${tx.value}px, ${ty.value}px) scale(${k.value})`,
+  '--galaxy': String(galaxy.value),
+  '--unzoom': String(1 / k.value),
+}));
 
 function phaseRelation(s: StoryNode): string {
   const ref = s.phaseRef;
@@ -508,7 +557,8 @@ function roadmapStateNote(): string | null {
         {{ graph.phases.length }} {{ graph.phases.length === 1 ? 'phase' : 'phases' }} ·
         {{ graph.stories.length }} {{ graph.stories.length === 1 ? 'story' : 'stories' }} in the index ·
         {{ linkedCount }} confirmed {{ linkedCount === 1 ? 'link' : 'links' }} ·
-        {{ unlinkedCount }} not linked
+        {{ unlinkedCount + graph.currentOutside.length }} not linked<template v-if="graph.currentOutside.length > 0">
+        ({{ unlinkedCount }} from the index · {{ graph.currentOutside.length }} current outside the index: {{ outsideIds }})</template>
         <template v-if="graph.stories.length === 0 && graph.phases.length > 0"> · no stories to link</template>
       </p>
 
@@ -550,18 +600,9 @@ function roadmapStateNote(): string | null {
           @wheel="onWheel"
           @keydown="onKeydown"
         >
-          <svg class="xg-bg" aria-hidden="true" data-testid="graph-bg">
-            <defs>
-              <pattern id="xg-hex" :width="3 * HEX" :height="HEX_H" patternUnits="userSpaceOnUse" :patternTransform="hexTransform">
-                <g class="xg-hex-line">
-                  <path v-for="t in HEX_TILES" :key="`${t.x},${t.y}`" :d="hexPath" :transform="`translate(${t.x} ${t.y})`" />
-                </g>
-              </pattern>
-            </defs>
-            <rect width="100%" height="100%" fill="url(#xg-hex)" />
-          </svg>
+          <div class="xg-sky" :style="skyStyle" aria-hidden="true" data-testid="graph-sky"></div>
 
-          <div class="xg-world" :style="worldStyle" :data-k="k" :data-tx="tx" :data-ty="ty" data-testid="graph-canvas">
+          <div class="xg-world" :class="{ 'xg-glowing': galaxy > 0 }" :style="worldStyle" :data-k="k" :data-tx="tx" :data-ty="ty" data-testid="graph-canvas">
             <div
               v-for="n in nebulae"
               :key="`neb-${n.key}`"
@@ -572,6 +613,27 @@ function roadmapStateNote(): string | null {
               aria-hidden="true"
               data-testid="graph-nebula"
             ></div>
+            <template v-if="galaxy > 0">
+              <div
+                v-for="h in halos"
+                :key="`halo-${h.key}`"
+                class="xg-halo"
+                :class="[`xg-halo-${h.tone}`, { 'xg-halo-first': h.core, 'xg-halo-dim': selectedKey !== null && !related.keys.has(h.key) }]"
+                :style="{ left: `${h.x - h.d / 2}px`, top: `${h.y - h.d / 2}px`, width: `${h.d}px`, height: `${h.d}px` }"
+                :data-phase="h.key"
+                aria-hidden="true"
+                data-testid="graph-halo"
+              ></div>
+              <span
+                v-for="h in halos"
+                :key="`halo-label-${h.key}`"
+                class="xg-halo-label"
+                :class="`xg-halo-${h.tone}`"
+                :style="{ left: `${h.x}px`, top: `${h.y}px` }"
+                aria-hidden="true"
+                data-testid="graph-halo-label"
+              >{{ h.label }}<template v-if="h.current"> · CURRENT</template></span>
+            </template>
             <svg class="xg-seq" width="1" height="1" aria-hidden="true" data-testid="graph-seq-layer">
               <defs>
                 <marker id="xg-arrow" viewBox="0 0 10 10" refX="9" refY="5" :markerWidth="arrowPx" :markerHeight="arrowPx" orient="auto-start-reverse" markerUnits="userSpaceOnUse">
@@ -674,10 +736,10 @@ function roadmapStateNote(): string | null {
               :key="s.key"
               type="button"
               class="xg-node xg-story"
-              :class="{ 'xg-current': s.current, 'xg-selected': selectedKey === s.key, 'xg-related': related.keys.has(s.key) && selectedKey !== s.key, 'xg-dim': selectedKey !== null && !related.keys.has(s.key), 'xg-unlinked': s.phaseKey === null, 'xg-moving': dragging === s.key }"
+              :class="[orbTone(s.status, s.current), { 'xg-current': s.current, 'xg-selected': selectedKey === s.key, 'xg-related': related.keys.has(s.key) && selectedKey !== s.key, 'xg-dim': selectedKey !== null && !related.keys.has(s.key), 'xg-unlinked': s.phaseKey === null, 'xg-moving': dragging === s.key }]"
               :style="nodeStyle(s.key, storyColor(s))"
               :aria-pressed="selectedKey === s.key"
-              :title="s.title === null ? s.id : `${s.id} · ${s.title}`"
+              :aria-label="`Story ${s.title === null ? s.id : `${s.id} · ${s.title}`}, ${statusLabel(s.status)}`"
               :data-key="s.key"
               :data-story-id="s.id"
               data-testid="graph-story"
@@ -686,27 +748,33 @@ function roadmapStateNote(): string | null {
               @pointerup="onNodeUp($event, s.key)"
               @pointercancel="onNodeUp($event, s.key)"
               @click="onNodeClick(s.key)"
-              @pointerenter="hoverKey = s.key"
+              @pointerenter="onStoryEnter(s.key)"
               @pointerleave="hoverKey = null"
+              @focus="focusKey = s.key"
+              @blur="focusKey = null"
             >
-              <span class="xg-bar" aria-hidden="true"></span>
-              <span class="xg-kind">STORY<span v-if="s.current" class="tag" data-testid="graph-current-story">CURRENT</span></span>
-              <span class="xg-title"><span class="xg-id">{{ s.id }}</span><template v-if="s.title !== null"> · {{ s.title }}</template></span>
-              <span class="xg-meta">
-                <span class="xg-status" :class="[statusTone(s.status), { 'status-unrecognized': !s.status.recognized }]" :title="s.status.value ?? undefined" data-testid="graph-status"><i class="xg-dot" :class="dotClass(s.status, s.current)" aria-hidden="true"></i>{{ statusLabel(s.status) }}</span>
-                <span v-if="statesFinalized(s.status.value)" class="xg-final" title="The status text says finalized (REPORTED by the document, not confirmed here)" data-testid="graph-finalized">FINALIZED</span>
-                <span v-if="s.diagnostics.length > 0" class="diag-badge" data-testid="graph-diag-badge">▲ {{ s.diagnostics.length }} {{ s.diagnostics.length === 1 ? 'DIAG' : 'DIAGS' }}</span>
-              </span>
+              <StoryOrb
+                :id="s.id"
+                :title="s.title"
+                :status-text="statusLabel(s.status)"
+                :status-class="[statusTone(s.status), { 'status-unrecognized': !s.status.recognized }]"
+                :dot="dotClass(s.status, s.current)"
+                :current="s.current"
+                :phase="orbPhase(s.phaseKey)"
+                :finalized="statesFinalized(s.status.value)"
+                :diags="s.diagnostics.length"
+              />
             </button>
 
             <button
               v-for="c in graph.currentOutside"
               :key="c.key"
               type="button"
-              class="xg-node xg-story xg-current xg-outside"
+              class="xg-node xg-story xg-orb-current xg-current xg-outside"
               :class="{ 'xg-selected': selectedKey === c.key, 'xg-dim': selectedKey !== null && selectedKey !== c.key, 'xg-moving': dragging === c.key }"
               :style="nodeStyle(c.key, AMBER)"
               :aria-pressed="selectedKey === c.key"
+              :aria-label="`Story ${c.id}, current, not in the story index`"
               :data-key="c.key"
               :data-story-id="c.id"
               data-testid="graph-current-outside"
@@ -716,15 +784,12 @@ function roadmapStateNote(): string | null {
               @pointercancel="onNodeUp($event, c.key)"
               @click="onNodeClick(c.key)"
             >
-              <span class="xg-bar" aria-hidden="true"></span>
-              <span class="xg-kind">STORY<span class="tag" data-testid="graph-current-story">CURRENT</span></span>
-              <span class="xg-title"><span class="xg-id">{{ c.id }}</span></span>
-              <span class="xg-meta"><span class="xg-status"><i class="xg-dot dot-current" aria-hidden="true"></i>NOT IN INDEX</span></span>
+              <StoryOrb :id="c.id" :title="null" status-text="NOT IN INDEX" dot="dot-current" :current="true" phase="Not linked to a phase" />
             </button>
           </div>
         </div>
 
-        <aside class="xg-details" aria-live="polite" data-testid="graph-details">
+        <aside ref="details" class="xg-details" :class="{ 'xg-details-empty': selectedKey === null }" aria-live="polite" data-testid="graph-details" @keydown.esc="clear">
           <p v-if="selectedKey === null" class="muted" data-testid="graph-details-empty">Select a phase or a story to see its details. Press Escape to clear the selection.</p>
 
           <template v-else-if="selectedPhase">

@@ -1,0 +1,15 @@
+{
+  "schema": 1,
+  "id": "EVD-0375",
+  "storyId": null,
+  "command": "npx vitest run src/brief/freshness.test.ts src/brief/reconcile.test.ts src/discovery/docs.test.ts src/discovery/facts.test.ts src/discovery/render.test.ts src/discovery/traverse.test.ts src/init/scaffold-safe.test.ts src/spec/spec.test.ts",
+  "result": "pass",
+  "exitCode": 0,
+  "provenance": "OBSERVED",
+  "source": "monolith evidence run",
+  "recordedAt": "2026-12-23T12:03:34.510Z",
+  "gitHead": "d3cba44ff437bff700e635d1d3017da1c942e35d",
+  "dirty": false,
+  "note": null,
+  "durationMs": 7767
+}

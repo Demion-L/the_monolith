@@ -6,16 +6,10 @@ stability: volatile
 
 ## Last Governance Evaluation
 
-**Status:** PASS  
-**Date:** 2026-06-26  
-**Story:** Cognitive Core Foundation + Webway Dogfood v0
+**Status:** PASS
+**Date:** 2026-12-23
+**Story:** BETA-001 — Structured update/validate/reconcile output; version 0.2.0-beta.1
 
-**Checks:**
-- [x] No autonomous capability expansion
-- [x] Story discipline maintained — single coherent story arc
-- [x] Memory governance respected — correct file locations, frontmatter present
-- [x] Non-goals explicitly stated in cognitive-core.md and engineering-gate.md
-- [x] Language precise and non-mystical throughout
-- [x] No source code changes beyond the dogfood script (experiment artifact)
-- [x] ADRs follow established convention (ADR-001 format)
-- [x] Cross-references consistent across updated documents
+**Source:** campaign MEMORY-RECONSTRUCTION-001; written by `monolith finalize campaign` from OBSERVED `monolith evidence run` records that were VERIFIED at the campaign plan; not a hand-written attestation.
+**Records:**
+- EVD-0368: `node dist/cli/index.js governance check` → pass (OBSERVED, exit 0, HEAD d3cba44ff437)

@@ -1,4 +1,4 @@
-export const SKINS = ['classic', 'cosmic-glass'] as const;
+export const SKINS = ['elegant-glass', 'cosmic-glass', 'corporate'] as const;
 export type SkinId = (typeof SKINS)[number];
 
 export const DEFAULT_SKIN: SkinId = 'cosmic-glass';
@@ -11,7 +11,9 @@ export function isSkinId(value: unknown): value is SkinId {
 // Storage may be missing, blocked or throwing; every failure degrades to the default skin.
 export function readSavedSkin(): SkinId {
   try {
-    const saved = window.localStorage.getItem(SKIN_STORAGE_KEY);
+    let saved = window.localStorage.getItem(SKIN_STORAGE_KEY);
+    // 'classic' is the id beta.5 and beta.6 saved for what is now Elegant Glass.
+    if (saved === 'classic') saved = 'elegant-glass';
     return isSkinId(saved) ? saved : DEFAULT_SKIN;
   } catch {
     return DEFAULT_SKIN;

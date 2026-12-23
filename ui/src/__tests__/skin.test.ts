@@ -22,10 +22,10 @@ describe('skin manager', () => {
   });
 
   it('keeps an explicit Classic choice across reloads without overwriting it', () => {
-    setSkin('classic');
-    expect(readSavedSkin()).toBe('classic');
-    expect(initSkin()).toBe('classic');
-    expect(window.localStorage.getItem(SKIN_STORAGE_KEY)).toBe('classic');
+    setSkin('elegant-glass');
+    expect(readSavedSkin()).toBe('elegant-glass');
+    expect(initSkin()).toBe('elegant-glass');
+    expect(window.localStorage.getItem(SKIN_STORAGE_KEY)).toBe('elegant-glass');
   });
 
   it('does not write storage just by reading the default', () => {
@@ -35,10 +35,16 @@ describe('skin manager', () => {
   });
 
   it('restores saved skins', () => {
-    window.localStorage.setItem(SKIN_STORAGE_KEY, 'classic');
-    expect(readSavedSkin()).toBe('classic');
+    window.localStorage.setItem(SKIN_STORAGE_KEY, 'elegant-glass');
+    expect(readSavedSkin()).toBe('elegant-glass');
     window.localStorage.setItem(SKIN_STORAGE_KEY, 'cosmic-glass');
     expect(readSavedSkin()).toBe('cosmic-glass');
+  });
+
+  it('reads the released classic id as Elegant Glass', () => {
+    window.localStorage.setItem(SKIN_STORAGE_KEY, 'classic');
+    expect(initSkin()).toBe('elegant-glass');
+    expect(document.documentElement.dataset.skin).toBe('elegant-glass');
   });
 
   it('replaces an unknown id with the default skin', () => {
@@ -83,10 +89,10 @@ describe('skin manager', () => {
 });
 
 describe('SkinSwitcher', () => {
-  it('lists both skins', () => {
+  it('lists every skin', () => {
     const options = mount(SkinSwitcher).findAll('option');
-    expect(options.map((o) => o.element.value)).toEqual(['classic', 'cosmic-glass']);
-    expect(options.map((o) => o.text())).toEqual(['Classic', 'Cosmic Glass']);
+    expect(options.map((o) => o.element.value)).toEqual(['elegant-glass', 'cosmic-glass', 'corporate']);
+    expect(options.map((o) => o.text())).toEqual(['Elegant Glass', 'Cosmic Glass', 'Corporate']);
   });
 
   it('reflects the active skin', () => {
@@ -104,8 +110,8 @@ describe('SkinSwitcher', () => {
     await w.get('select').setValue('cosmic-glass');
     expect(document.documentElement.dataset.skin).toBe('cosmic-glass');
     expect(window.localStorage.getItem(SKIN_STORAGE_KEY)).toBe('cosmic-glass');
-    await w.get('select').setValue('classic');
-    expect(document.documentElement.dataset.skin).toBe('classic');
+    await w.get('select').setValue('elegant-glass');
+    expect(document.documentElement.dataset.skin).toBe('elegant-glass');
   });
 
   it('is available in LIVE loading and error states and in DEMO', async () => {
@@ -122,5 +128,15 @@ describe('SkinSwitcher', () => {
 
     window.history.replaceState({}, '', '/?mode=demo');
     expect(mount(App).find('[data-testid="skin-select"]').exists()).toBe(true);
+  });
+});
+
+describe('Corporate', () => {
+  it('keeps the saved id of the renamed Classic theme and applies the new one', () => {
+    window.localStorage.setItem(SKIN_STORAGE_KEY, 'elegant-glass');
+    expect(initSkin()).toBe('elegant-glass');
+    setSkin('corporate');
+    expect(readSavedSkin()).toBe('corporate');
+    expect(document.documentElement.dataset.skin).toBe('corporate');
   });
 });

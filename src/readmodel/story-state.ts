@@ -275,6 +275,8 @@ const clip = (s: string): string => (s.length <= 64 ? s : `${s.slice(0, 63)}…`
 const normId = (s: string): string => s.replace(/\s+/g, ' ').trim();
 /** `STORY 1.1` (story-index heading) and `1.1` (roadmap table id) name the same story; nothing else is equated. */
 const bareId = (s: string): string => normId(s).replace(/^STORY\s+/i, '');
+/** Identity of a story across documents (`1.1` and `STORY 1.1` are one story). For counting and grouping. */
+export const storyIdentity = bareId;
 const sameStory = (a: string, b: string): boolean => bareId(a) === bareId(b);
 
 /** Resolves one story from already-built context. Pure. */

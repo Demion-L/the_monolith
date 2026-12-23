@@ -26,7 +26,7 @@ import { listMissions } from '../coordinatorium/mission.js';
 import { assessAll, EVIDENCE_REL, listEvidence } from '../handover/evidence.js';
 import { readGitView } from '../handover/git.js';
 import { applyFinalization, finalizationFootprint, planFinalization, storyRecordedInIndex, writeWorkingFile } from './core.js';
-import { parseProposal } from './proposal.js';
+import { parseProposal, preservedStoryId } from './proposal.js';
 export const CAMPAIGN_SCHEMA_VERSION = 1;
 const EVIDENCE_KINDS = ['integrity', 'governance'];
 const MAX_STORIES = 50;
@@ -287,6 +287,19 @@ async function evaluate(targetDir, m, deps) {
         blockers.push(`dependency cycle among: ${cycle.join(', ')}.`);
     if (cycle.length > 0)
         diagnostics.push('Stories in a dependency cycle are not evaluated.');
+    // ADR-029: one preserved story means the whole campaign is retroactive around it. Without `preserve`, the existing
+    // mix ("contains" for the first story, "none" for the later ones) is unchanged.
+    const preserved = m.stories.map((s) => preservedStoryId(s.proposal.expectedCurrentStory)).filter((x) => x !== null);
+    if (preserved.length > 0) {
+        if (preserved.length !== m.stories.length || new Set(preserved).size > 1) {
+            blockers.push('expectedCurrentStory: incompatible expectations; when any story uses {"preserve": …}, every story of the campaign must preserve the same story id.');
+        }
+        for (const p of new Set(preserved)) {
+            for (const s of m.stories)
+                if (s.proposal.story.id.toLowerCase() === p.toLowerCase())
+                    blockers.push(`expectedCurrentStory: story ${s.proposal.story.id} is declared preserved, so this campaign cannot finalize it.`);
+        }
+    }
     // Already finalized Stories need no gates: their targets are in their final state (idempotent re-run).
     // `## Last Finalization` in active.md is a single slot, so after a campaign only the LAST Story's `active` target is
     // "done". A Story whose other targets are done is finalized if a later Story of the campaign was already started: the

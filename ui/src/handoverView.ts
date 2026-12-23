@@ -2,7 +2,7 @@
  * Handover dashboard view model. Pure functions over the served `HandoverReport`: they only group, count and classify
  * what the report already says. Nothing here changes a status, invents a number or reads anything else.
  */
-import type { EvidenceLevel, HandoverEvidenceGroup, HandoverEvidenceItem, HandoverIssue, HandoverReport } from '../../src/handover/types';
+import type { EvidenceLevel, HandoverEvidenceGroup, HandoverEvidenceItem, HandoverFailures, HandoverIssue, HandoverReport, FailureState } from '../../src/handover/types';
 
 export type Report = HandoverReport;
 export type DetailId = 'issues' | 'evidence' | 'stories' | 'missions' | 'execution' | 'architecture' | 'limits';
@@ -76,9 +76,13 @@ export interface ReasonItem {
   unclassified: boolean;
 }
 /** Every reason code once, ordered blocking, needs check, metadata, info; the report's order is kept inside a level. */
-export function reasonItems(codes: readonly string[], issues: readonly HandoverIssue[]): ReasonItem[] {
+export function reasonItems(codes: readonly string[], issues: readonly HandoverIssue[], failures?: HandoverFailures): ReasonItem[] {
   const items = codes.map((code) => {
-    const meta = classifyReason(code, issues);
+    const base = classifyReason(code, issues);
+    // Recorded failures block only while their check still fails; unknown relevance asks for a check; verified since is history.
+    const meta = code === 'EVIDENCE_FAILED' && failures !== undefined && failures.current === 0
+      ? { ...base, tone: (failures.unknown > 0 ? 'warn' : 'info') as ReasonTone }
+      : base;
     return { code, level: LEVEL_OF_TONE[meta.tone], meta, unclassified: meta.basis === 'unclassified' };
   });
   return LEVEL_ORDER.flatMap((l) => items.filter((i) => i.level === l));
@@ -115,6 +119,8 @@ export interface AttentionCard {
   id: string;
   /** Evidence levels this category counts, when it is made of evidence records (used for the per-day chart). */
   levels?: EvidenceLevel[];
+  /** Narrows a FAILED category to records of checks in this state. */
+  failureState?: FailureState;
   tone: 'err' | 'warn' | 'meta' | 'info';
   count: number;
   title: string;
@@ -135,8 +141,15 @@ export function attentionCards(r: Report): AttentionCard[] {
     if (c.count > 0) out.push({ ...c, ...sample(ids, total) });
   };
   const ev = r.verification;
-  add({ id: 'failed-evidence', tone: 'err', count: ev.counts.failed, levels: ['FAILED'], title: 'Failed evidence', text: 'Recorded checks that did not pass.', target: { block: 'evidence', evidence: 'failed' } },
-    ev.items.filter((i) => i.level === 'FAILED').map((i) => i.id), ev.counts.failed);
+  const failed = ev.items.filter((i) => i.level === 'FAILED');
+  if (ev.failures === undefined) {
+    // A report of an older version does not say which failures still apply.
+    add({ id: 'failed-evidence', tone: 'err', count: ev.counts.failed, levels: ['FAILED'], title: 'Failed evidence', text: 'Recorded checks that did not pass.', target: { block: 'evidence', evidence: 'failed' } },
+      failed.map((i) => i.id), ev.counts.failed);
+  } else {
+    add({ id: 'failed-evidence', tone: 'err', count: ev.failures.current, levels: ['FAILED'], failureState: 'CURRENT', title: 'Failing checks', text: 'Failed runs of checks that still fail at this revision.', target: { block: 'evidence', evidence: 'failed' } },
+      failed.filter((i) => i.failureState === 'CURRENT').map((i) => i.id), ev.failures.current);
+  }
   const conflicts = r.outstanding.issues.filter((i) => i.kind === 'conflict');
   add({ id: 'conflicts', tone: 'err', count: conflicts.length, title: 'Document conflicts', text: 'Project documents contradict each other.', target: { block: 'issues', issues: { type: 'kind', value: 'conflict' } } },
     uniq(conflicts.map((i) => i.code)), uniq(conflicts.map((i) => i.code)).length);
@@ -147,6 +160,8 @@ export function attentionCards(r: Report): AttentionCard[] {
   add({ id: 'untracked', tone: 'warn', count: r.execution?.untrackedImplementation === true ? 1 : 0, title: 'Untracked implementation', text: 'Uncommitted changes and no active mission owned by this worktree.', target: { block: 'execution' } }, [], 1);
   add({ id: 'decisions', tone: 'warn', count: r.outstanding.ownerDecisions.length, title: 'Owner decisions', text: 'Finalizations, proposed ADRs and conflicts that wait for you.', target: { block: 'issues', issues: null } },
     uniq(r.outstanding.ownerDecisions.map((d) => d.subject)), uniq(r.outstanding.ownerDecisions.map((d) => d.subject)).length);
+  add({ id: 'unknown-failures', tone: 'warn', count: ev.failures?.unknown ?? 0, levels: ['FAILED'], failureState: 'UNKNOWN', title: 'Past failures, relevance unknown', text: 'Failed runs of checks not verified on this revision since. Not shown to be fixed.', target: { block: 'evidence', evidence: 'failed' } },
+    failed.filter((i) => i.failureState === 'UNKNOWN').map((i) => i.id), ev.failures?.unknown ?? 0);
   add({ id: 'stale-evidence', tone: 'warn', count: ev.counts.stale + ev.counts.unknown, levels: ['STALE', 'UNKNOWN'], title: 'Stale or unknown evidence', text: 'Checks that predate later changes or cannot be tied to the current files.', target: { block: 'evidence', evidence: 'stale' } },
     ev.items.filter((i) => i.level === 'STALE' || i.level === 'UNKNOWN').map((i) => i.id), ev.counts.stale + ev.counts.unknown);
   const gov = r.project.governance.result === 'NOT_CHECKED' ? 0 : r.project.governance.errors + r.project.governance.warnings;
@@ -163,11 +178,12 @@ export function attentionCards(r: Report): AttentionCard[] {
 /**
  * Reason codes (ring segments) that belong to an attention category. The report carries no such link, so it is built
  * here from the same tables the ring and the cards already use. Precedence: codes a card claims by name first, then
- * conflict codes, then the remaining governance codes; a code is never shared. Reasons without a card (for example
+ * conflict codes, then the remaining governance codes; only EVIDENCE_FAILED is shared (by both failure cards). Reasons without a card (for example
  * WORKING_TREE_DIRTY or ADR_METADATA) belong to no category and are never highlighted by a card.
  */
 const CARD_CODES: Record<string, readonly string[]> = {
   'failed-evidence': ['EVIDENCE_FAILED'],
+  'unknown-failures': ['EVIDENCE_FAILED'],
   'failed-missions': ['MISSIONS_FAILED'],
   unverified: ['COMPLETION_UNVERIFIED'],
   untracked: ['UNTRACKED_IMPLEMENTATION'],
@@ -197,7 +213,8 @@ export interface CardEntries {
 export function cardEntries(cardId: string, r: Report): CardEntries {
   const some = (entries: CardEntry[]): CardEntries => ({ entries, countOnly: false });
   switch (cardId) {
-    case 'failed-evidence': return some(r.verification.items.filter((i) => i.level === 'FAILED').map((i) => ({ id: i.id, text: i.command, status: i.level })));
+    case 'unknown-failures': return some(r.verification.items.filter((i) => i.failureState === 'UNKNOWN').map((i) => ({ id: i.id, text: i.command, status: 'UNKNOWN' })));
+    case 'failed-evidence': return some(r.verification.items.filter((i) => i.level === 'FAILED' && (r.verification.failures === undefined || i.failureState === 'CURRENT')).map((i) => ({ id: i.id, text: i.command, status: i.level })));
     case 'stale-evidence': return some(r.verification.items.filter((i) => i.level === 'STALE' || i.level === 'UNKNOWN').map((i) => ({ id: i.id, text: i.command, status: i.level })));
     case 'conflicts': return some(r.outstanding.issues.filter((i) => i.kind === 'conflict').map((i) => ({ id: i.code, text: i.message, status: 'CONFLICT' })));
     case 'failed-missions': return some(r.missions.failedMissions.map((m) => ({ id: m.id, text: m.title, status: 'FAILED' })));

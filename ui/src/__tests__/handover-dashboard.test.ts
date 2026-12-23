@@ -3,6 +3,7 @@
 import { flushPromises, mount } from '@vue/test-utils';
 import { readViewState, viewStateToParams } from '../handoverUrl';
 import { beforeEach, describe, expect, it } from 'vitest';
+import ProjectStateCards from '../components/ProjectStateCards.vue';
 import HandoverPanel from '../components/HandoverPanel.vue';
 import { demoHandover } from '../fixtures/handover';
 import {
@@ -169,7 +170,7 @@ describe('bars', () => {
   it('draws no segment of zero but keeps it in the legend', () => {
     const r = base();
     r.verification.counts = { verified: 0, reported: 0, stale: 3, unknown: 0, failed: 1 };
-    const w = mountR(r);
+    const w = mount(ProjectStateCards, { props: { report: r } });
     const bar = w.get('[data-testid="handover-state-evidence"] [data-testid="handover-bar"]');
     expect(bar.findAll('.hv-seg')).toHaveLength(2);
     expect(bar.findAll('[data-testid^="legend-"]')).toHaveLength(5);

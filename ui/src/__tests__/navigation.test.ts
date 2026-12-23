@@ -205,14 +205,15 @@ describe('section navigation in LIVE', () => {
     vi.stubGlobal('fetch', fetchSpy);
     const w = mount(App);
     await flushPromises();
-    expect(fetchSpy).toHaveBeenCalledTimes(1);
+    // The dashboard, plus the handover report that the overview shows.
+    expect(fetchSpy).toHaveBeenCalledTimes(2);
     for (const id of IDS) await goTo(w, id);
     await goTo(w, 'roadmap');
-    // The dashboard DTO is never refetched by a section change; the Handover section alone fetches its own
-    // read-only report (GET /api/handover) when it opens.
+    // The dashboard DTO is never refetched by a section change. The read-only handover report is read once for the
+    // overview and once by the Handover section when it opens.
     const urls = (): string[] => fetchSpy.mock.calls.map((c) => String((c as unknown[])[0]));
     expect(urls().filter((u) => u === '/api/dashboard')).toHaveLength(1);
-    expect(urls().filter((u) => u === '/api/handover')).toHaveLength(1);
+    expect(urls().filter((u) => u === '/api/handover')).toHaveLength(2);
     expect(w.find('[data-testid="live-badge"]').exists()).toBe(false);
     expect(w.find('.nav').exists()).toBe(true);
 

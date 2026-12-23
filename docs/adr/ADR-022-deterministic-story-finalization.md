@@ -76,6 +76,8 @@ true there too (no `finalize` code, `project.definition.mjs` never loaded).
   self-healing; it is detected, explained and recoverable by one owner action.
 - **`.git`** is refused at any depth and in any case in document paths.
 - **`expectedCurrentStory: "any"` is removed**; `contains` must name the story id.
+- **Amended by ADR-029 (2026-12-23):** a third value `{"preserve": "<active story id>"}` finalizes merged work while
+  another story stays active; `## Current Story` is not written.
 - **Active story identity (DOCSYNC-007)** is the single `**Story:** <id>` field line of `## Current Story`
   (first token, exact match; fences/comments ignored). A token found in free text proves nothing;
   missing/duplicate/conflicting identity fails closed. Re-checked by `apply` (it re-plans).

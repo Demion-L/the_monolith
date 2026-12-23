@@ -4,8 +4,9 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import ProjectOverview from '../components/ProjectOverview.vue';
 import RoadmapPanel from '../components/RoadmapPanel.vue';
+import { demoHandover } from '../fixtures/handover';
 import { isSectionId, sectionFromHash } from '../sections';
-import { extractStoryFields } from '../storyFields';
+import { extractStoryFields, splitLead, splitMilestone, splitStatus, splitTitle, statusKind, statusTags } from '../storyFields';
 import type { Mission, ProjectOverview as Ov, Section, StructuredRoadmapView, StructuredStoryIndexView } from '../types/dashboard';
 
 const KNOWN = [
@@ -181,5 +182,73 @@ describe('status badge tone', () => {
     const cls = w.findAll('[data-testid="phase-status"]').map((x) => x.classes());
     expect(cls[0]).toContain('tone-warn');
     expect(cls[1]).toContain('tone-progress');
+  });
+});
+
+describe('objective card splits cut only at written delimiters', () => {
+  it('title: the registration note moves under the heading', () => {
+    expect(splitTitle('Core (registered 2026-11-16 as "X")')).toEqual({ name: 'Core', note: 'Registered 2026-11-16 as "X"' });
+    expect(splitTitle('Core (beta)')).toEqual({ name: 'Core (beta)', note: null });
+  });
+  it('status: badge and detail', () => {
+    expect(splitStatus('IN PROGRESS — open umbrella Story; not finalized')).toEqual({ badge: 'IN PROGRESS', detail: 'open umbrella Story; not finalized' });
+    expect(splitStatus('IN PROGRESS')).toEqual({ badge: 'IN PROGRESS', detail: null });
+  });
+  it('milestone: name, facts and the rest, with nothing lost', () => {
+    expect(splitMilestone('Beta VII, the Hyper Release (0.2.0-beta.7; not prepared yet; beta.6 stays). Dashboard merged.')).toEqual({
+      name: 'Beta VII, the Hyper Release', meta: ['0.2.0-beta.7', 'not prepared yet'], rest: 'beta.6 stays. Dashboard merged.',
+    });
+    const prose = 'We are still polishing the interface. More later (soon)';
+    expect(splitMilestone(prose)).toEqual({ name: null, meta: [], rest: prose });
+  });
+  it('branch: the first sentence leads only when one is written', () => {
+    expect(splitLead('no single branch. Registered on x.')).toEqual({ lead: 'no single branch.', rest: 'Registered on x.' });
+    expect(splitLead('feat/beta-020-development')).toEqual({ lead: null, rest: 'feat/beta-020-development' });
+  });
+  it('an objective equal to the title is not repeated, and a long milestone can be opened', async () => {
+    const w = mnt({ overview: ov(`**Title:** Core (registered 2026-11-16 as "X")\n**Goal:** Core\n**Current milestone:** Beta (1.0; ready). ${'word '.repeat(60)}`) });
+    expect(w.get('[data-testid="story-objective"]').text()).toBe('Mission objective matches the story title');
+    expect(w.get('[data-testid="story-title"] .mc-fv').text()).toBe('Core');
+    const toggle = w.get('[data-testid="milestone-toggle"]');
+    await toggle.trigger('click');
+    expect(toggle.attributes('aria-expanded')).toBe('true');
+  });
+});
+
+describe('status bar', () => {
+  it.each([
+    ['IN PROGRESS', 'progress'], ['COMPLETED', 'done'], ['FINALIZED', 'done'], ['PLANNED', 'planned'],
+    ['BLOCKED', 'attention'], ['FAILED', 'failed'], ['SUPERSEDED', 'dropped'], ['NOT FINALIZED', 'unknown'], ['whatever', 'unknown'],
+  ])('%s is coloured as %s', (word, kind) => {
+    expect(statusKind(word)).toBe(kind);
+    expect(mnt({ overview: ov(`**Status:** ${word}`) }).get('[data-testid="story-status-bar"]').classes()).toContain(`mc-sk-${kind}`);
+  });
+  it('short written lists become tags; prose stays one line', () => {
+    expect(statusTags('open umbrella Story; not finalized, not in story-index.md')!.map((t) => t.icon)).toEqual(['◇', '○', '⊘']);
+    expect(statusTags('waiting for the owner to decide whether this story should be closed, split or retitled')).toBeNull();
+    expect(statusTags('see notes (a, b)')).toBeNull();
+  });
+  it('the live dot needs both the words and the Core state', () => {
+    expect(mnt({ overview: ov('**Status:** IN PROGRESS') }).find('[data-testid="status-live"]').exists()).toBe(true);
+    const idle = mnt({ overview: ov('**Status:** IN PROGRESS', { story: { kind: 'none', excerpt: '**Status:** IN PROGRESS' } }) });
+    expect(idle.find('[data-testid="status-live"]').exists()).toBe(false);
+  });
+});
+
+describe('active mission branches', () => {
+  const ctx = (missionId: string, branch: string | null, git: object | null) => ({ missionId, relation: 'other-worktree', agent: 'claude-code', worktree: '/w/x', branch, git, liveness: 'unknown' });
+  const handover = (contexts: unknown[]) => ({ status: 'ready', data: { ...demoHandover, execution: { ...demoHandover.execution, activeContexts: contexts } } });
+  it('lists each branch with its git state, and keeps the written line as source', () => {
+    const w = mnt({ overview: ov(KNOWN), handover: handover([
+      ctx('MIS-1', 'feat/a', { base: 'origin/main', exists: true, unmerged: 1, uncommitted: true }),
+      ctx('MIS-2', 'feat/b', { base: 'origin/main', exists: true, unmerged: 0, uncommitted: null }),
+      ctx('MIS-3', null, null),
+    ]) });
+    const rows = w.findAll('[data-testid="branch-row"]').map((r) => r.text());
+    expect(rows[0]).toContain('1 commit not in origin/main');
+    expect(rows[0]).toContain('uncommitted changes');
+    expect(rows[1]).toContain('all commits in origin/main');
+    expect(rows[2]).toContain('no branch recorded');
+    expect(w.get('[data-testid="story-branch-source"]').text()).toContain('feat/beta-020-development');
   });
 });

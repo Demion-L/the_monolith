@@ -16,7 +16,9 @@
           "slug": "story-self-awareness-001-state-freshness",
           "date": "2026-12-23"
         },
-        "expectedCurrentStory": "none",
+        "expectedCurrentStory": {
+          "preserve": "BETA-020"
+        },
         "work": {
           "objective": "Let `monolith brief` say whether the recorded project state is stale relative to git, instead of reporting \"COMPLETE, no active story\" over a drifted project (STATE-DRIFT-001).",
           "implementationSummary": "Retroactive finalization (MEMORY-RECONSTRUCTION-001): the work was merged earlier; the date of this record is the finalization date, not the merge date. Implemented 2026-10-27 in commit 8ea1ad2 and merged by fe6661a: a deterministic Freshness verdict in `brief` computed from git signals against the last state-document update. Owner functional acceptance is recorded in roadmap-index.md and HANDOFF.md at commit 49ac866 (2026-10-27): \"owner functional acceptance confirmed (date not recorded)\".",
@@ -57,7 +59,9 @@
           "slug": "story-self-awareness-002-state-reconciliation",
           "date": "2026-12-23"
         },
-        "expectedCurrentStory": "none",
+        "expectedCurrentStory": {
+          "preserve": "BETA-020"
+        },
         "work": {
           "objective": "Explain the Freshness verdict: list untracked work items and suspected mismatches with suggested human actions, read-only.",
           "implementationSummary": "Retroactive finalization (MEMORY-RECONSTRUCTION-001): the work was merged earlier; the date of this record is the finalization date, not the merge date. Implemented 2026-10-27 (commit e21905d) and merged by cc822cf (tech-debt.md calls the integration MONOLITH-INTEGRATION-002). Owner functional acceptance is recorded in roadmap-index.md and HANDOFF.md at commit 49ac866 (2026-10-27): \"owner functional acceptance confirmed (date not recorded)\".",
@@ -95,7 +99,9 @@
           "slug": "story-account-001-autonomous-accountability",
           "date": "2026-12-23"
         },
-        "expectedCurrentStory": "none",
+        "expectedCurrentStory": {
+          "preserve": "BETA-020"
+        },
         "work": {
           "objective": "Make an autonomous agent's report checkable: observed Evidence with freshness, a handover check, a recovery packet and a PreCompact hook.",
           "implementationSummary": "Retroactive finalization (MEMORY-RECONSTRUCTION-001): the work was merged earlier; the date of this record is the finalization date, not the merge date. Implemented in commit 63e3b42 (2026-11-20) under completed Mission MIS-0002 (story link ACCOUNT-001): evidence store with freshness classification, `monolith handover check`, recovery packet, PreCompact hook, mission-story diagnostics. Mission MIS-0002 reports it implemented and verified on its own date (see its summary).",
@@ -138,7 +144,9 @@
           "slug": "story-agent-comm-001a-reports-and-review",
           "date": "2026-12-23"
         },
-        "expectedCurrentStory": "none",
+        "expectedCurrentStory": {
+          "preserve": "BETA-020"
+        },
         "work": {
           "objective": "Let the local executor submit versioned reports and a planning agent return review feedback through the Shared Agent Transport.",
           "implementationSummary": "Retroactive finalization (MEMORY-RECONSTRUCTION-001): the work was merged earlier; the date of this record is the finalization date, not the merge date. Implemented 2026-12-09 (commit 6331827), merged by 87e98c2. Follow-up debt TRANSPORT-ACCEPT-001 was registered at the time and later resolved.",
@@ -178,7 +186,9 @@
           "slug": "story-agent-comm-001b-async-rewake",
           "date": "2026-12-23"
         },
-        "expectedCurrentStory": "none",
+        "expectedCurrentStory": {
+          "preserve": "BETA-020"
+        },
         "work": {
           "objective": "Wake an idle session when an approved task or review feedback arrives, opt-in.",
           "implementationSummary": "Retroactive finalization (MEMORY-RECONSTRUCTION-001): the work was merged earlier; the date of this record is the finalization date, not the merge date. Implemented 2026-12-09…15 (commits 36cf4f0, 920564c, eca8252), merged by cf87831; completed Mission MIS-0015.",
@@ -218,7 +228,9 @@
           "slug": "story-transport-accept-001-close-on-accept",
           "date": "2026-12-23"
         },
-        "expectedCurrentStory": "none",
+        "expectedCurrentStory": {
+          "preserve": "BETA-020"
+        },
         "work": {
           "objective": "After `accept_report` the Durable Task stayed active; close it without a fence-free Durable State change.",
           "implementationSummary": "Retroactive finalization (MEMORY-RECONSTRUCTION-001): the work was merged earlier; the date of this record is the finalization date, not the merge date. Implemented 2026-12-14 (commits a358024, f3a8ad1), merged by cf0f087. The owner chose Option B (recorded in tech-debt.md): the transport claims the task as reserved owner `transport-accept` and calls the fenced `complete`.",
@@ -255,7 +267,9 @@
           "slug": "story-knowledge-001",
           "date": "2026-12-23"
         },
-        "expectedCurrentStory": "none",
+        "expectedCurrentStory": {
+          "preserve": "BETA-020"
+        },
         "work": {
           "objective": "Deliver: Canonical knowledge routing.",
           "implementationSummary": "Retroactive finalization (MEMORY-RECONSTRUCTION-001): the work was merged earlier; the date of this record is the finalization date, not the merge date. Merged 2026-10-28 on main; git refs 75f15ce (subjects: Merge feat/knowledge-001: canonical knowledge routing).",
@@ -293,7 +307,9 @@
           "slug": "story-knowledge-002",
           "date": "2026-12-23"
         },
-        "expectedCurrentStory": "none",
+        "expectedCurrentStory": {
+          "preserve": "BETA-020"
+        },
         "work": {
           "objective": "Deliver: Knowledge ownership alignment and hypothesis migration (002, 002B).",
           "implementationSummary": "Retroactive finalization (MEMORY-RECONSTRUCTION-001): the work was merged earlier; the date of this record is the finalization date, not the merge date. Merged 2026-10-28 on main; git refs 6aa5fdf (subjects: Merge feat/knowledge-002: knowledge ownership alignment and hypothesis migration (002, 002B)).",
@@ -341,7 +357,9 @@
           "slug": "story-erg-001a",
           "date": "2026-12-23"
         },
-        "expectedCurrentStory": "none",
+        "expectedCurrentStory": {
+          "preserve": "BETA-020"
+        },
         "work": {
           "objective": "Deliver: Canonical identity and deterministic resolution (ERG).",
           "implementationSummary": "Retroactive finalization (MEMORY-RECONSTRUCTION-001): the work was merged earlier; the date of this record is the finalization date, not the merge date. Merged 2026-10-28 on main; git refs 08a2f98 (subjects: Merge feat/erg-001a: canonical identity and deterministic resolution).",
@@ -389,7 +407,9 @@
           "slug": "story-knowledge-003",
           "date": "2026-12-23"
         },
-        "expectedCurrentStory": "none",
+        "expectedCurrentStory": {
+          "preserve": "BETA-020"
+        },
         "work": {
           "objective": "Deliver: ADR-020 canonical knowledge identity; docs aligned with the ownership split.",
           "implementationSummary": "Retroactive finalization (MEMORY-RECONSTRUCTION-001): the work was merged earlier; the date of this record is the finalization date, not the merge date. Merged 2026-10-29 on main; git refs 98e8ca7 (subjects: Merge feat/knowledge-003: ADR-020 canonical knowledge identity; align docs with ownership split).",
@@ -439,7 +459,9 @@
           "slug": "story-ka-001",
           "date": "2026-12-23"
         },
-        "expectedCurrentStory": "none",
+        "expectedCurrentStory": {
+          "preserve": "BETA-020"
+        },
         "work": {
           "objective": "Deliver: Independent knowledge attribution via registered ideas.",
           "implementationSummary": "Retroactive finalization (MEMORY-RECONSTRUCTION-001): the work was merged earlier; the date of this record is the finalization date, not the merge date. Merged 2026-11-11 on main; git refs 8f55f69, 9fe2bbb, 63decc3, f25f23d (subjects: feat(brief): KA-001 independent knowledge attribution via registered ideas | fix: address independent review round 1 (FIN-001/002, KA-001) | fix(knowledge): restrict independent attribution scope (A4-SEC-03/05)).",
@@ -489,7 +511,9 @@
           "slug": "story-sec-001a",
           "date": "2026-12-23"
         },
-        "expectedCurrentStory": "none",
+        "expectedCurrentStory": {
+          "preserve": "BETA-020"
+        },
         "work": {
           "objective": "Deliver: Contain monolithRoot via a single shared resolver.",
           "implementationSummary": "Retroactive finalization (MEMORY-RECONSTRUCTION-001): the work was merged earlier; the date of this record is the finalization date, not the merge date. Merged 2026-10-22 on main; git refs 33bc29c, fcd6481 (subjects: fix(SEC-001A): contain monolithRoot via a single shared resolver | fix(SEC-001A): fail closed on a corrupted monolith.config.json).",
@@ -539,7 +563,9 @@
           "slug": "story-sec-002",
           "date": "2026-12-23"
         },
-        "expectedCurrentStory": "none",
+        "expectedCurrentStory": {
+          "preserve": "BETA-020"
+        },
         "work": {
           "objective": "Deliver: Static project validation (no import() of project code).",
           "implementationSummary": "Retroactive finalization (MEMORY-RECONSTRUCTION-001): the work was merged earlier; the date of this record is the finalization date, not the merge date. Merged 2026-10-22 on main; git refs a83ba60, aa79bbf (subjects: fix(SEC-002): make project validation static | fix(SEC-002): bound the instance-tree placeholder scan).",
@@ -589,7 +615,9 @@
           "slug": "story-sec-001b-1",
           "date": "2026-12-23"
         },
-        "expectedCurrentStory": "none",
+        "expectedCurrentStory": {
+          "preserve": "BETA-020"
+        },
         "work": {
           "objective": "Deliver: Bounded and safe file reads.",
           "implementationSummary": "Retroactive finalization (MEMORY-RECONSTRUCTION-001): the work was merged earlier; the date of this record is the finalization date, not the merge date. Merged 2026-10-22…2026-10-23 on main; git refs f883ff3, d006562 (subjects: fix(SEC-001B.1): bound mission and brief file reads | merge(SEC-001B.1): integrate bounded and safe file reads).",
@@ -637,7 +665,9 @@
           "slug": "story-sec-001b-2",
           "date": "2026-12-23"
         },
-        "expectedCurrentStory": "none",
+        "expectedCurrentStory": {
+          "preserve": "BETA-020"
+        },
         "work": {
           "objective": "Deliver: Safe writes with an explicit write scope.",
           "implementationSummary": "Retroactive finalization (MEMORY-RECONSTRUCTION-001): the work was merged earlier; the date of this record is the finalization date, not the merge date. Merged 2026-10-23 on main; git refs 4bc7b9d (subjects: merge(SEC-001B.2): integrate safe writes with explicit write scope).",
@@ -687,7 +717,9 @@
           "slug": "story-sec-001b-1-r",
           "date": "2026-12-23"
         },
-        "expectedCurrentStory": "none",
+        "expectedCurrentStory": {
+          "preserve": "BETA-020"
+        },
         "work": {
           "objective": "Deliver: Unified safe read contract.",
           "implementationSummary": "Retroactive finalization (MEMORY-RECONSTRUCTION-001): the work was merged earlier; the date of this record is the finalization date, not the merge date. Merged 2026-10-23 on main; git refs 5785337, c3a428b (subjects: fix(SEC-001B.1-R): unified safe read contract for MONOLITH-managed files | merge(SEC-001B.1-R): integrate unified safe read contract (ADR-014)).",
@@ -737,7 +769,9 @@
           "slug": "story-lock-fix-002",
           "date": "2026-12-23"
         },
-        "expectedCurrentStory": "none",
+        "expectedCurrentStory": {
+          "preserve": "BETA-020"
+        },
         "work": {
           "objective": "Deliver: Lock hardening and acquireLock option validation.",
           "implementationSummary": "Retroactive finalization (MEMORY-RECONSTRUCTION-001): the work was merged earlier; the date of this record is the finalization date, not the merge date. Merged 2026-10-28 on main; git refs da885f3, 77b6890, 2529964 (subjects: fix(LOCK-FIX-002): port LOCK-FIX-001 (H1 identity liveness, M1 bounded recovery) onto current main | fix(LOCK-FIX-002): monotonic deadline, jitter, observed recovery, strict record parsing | Merge fix/lock-fix-002: LOCK-FIX-002 lock hardening and acquireLock option validation (F-1)).",
@@ -782,7 +816,9 @@
           "slug": "story-discovery-001b-1",
           "date": "2026-12-23"
         },
-        "expectedCurrentStory": "none",
+        "expectedCurrentStory": {
+          "preserve": "BETA-020"
+        },
         "work": {
           "objective": "Deliver: Safe traversal.",
           "implementationSummary": "Retroactive finalization (MEMORY-RECONSTRUCTION-001): the work was merged earlier; the date of this record is the finalization date, not the merge date. Merged 2026-10-31 on main; git refs 99ed44c (subjects: merge: integrate DISCOVERY-001B-1 safe traversal).",
@@ -822,7 +858,9 @@
           "slug": "story-discovery-001b-2",
           "date": "2026-12-23"
         },
-        "expectedCurrentStory": "none",
+        "expectedCurrentStory": {
+          "preserve": "BETA-020"
+        },
         "work": {
           "objective": "Deliver: Deterministic fact extraction.",
           "implementationSummary": "Retroactive finalization (MEMORY-RECONSTRUCTION-001): the work was merged earlier; the date of this record is the finalization date, not the merge date. Merged 2026-10-31 on main; git refs 2857a25 (subjects: merge: integrate DISCOVERY-001B-2 deterministic fact extraction).",
@@ -863,7 +901,9 @@
           "slug": "story-discovery-001b-2d",
           "date": "2026-12-23"
         },
-        "expectedCurrentStory": "none",
+        "expectedCurrentStory": {
+          "preserve": "BETA-020"
+        },
         "work": {
           "objective": "Deliver: Documentation analyzer.",
           "implementationSummary": "Retroactive finalization (MEMORY-RECONSTRUCTION-001): the work was merged earlier; the date of this record is the finalization date, not the merge date. Merged 2026-11-01 on main; git refs c04dff3 (subjects: merge: integrate DISCOVERY-001B-2D documentation analyzer).",
@@ -903,7 +943,9 @@
           "slug": "story-discovery-001b-3",
           "date": "2026-12-23"
         },
-        "expectedCurrentStory": "none",
+        "expectedCurrentStory": {
+          "preserve": "BETA-020"
+        },
         "work": {
           "objective": "Deliver: Project map renderer.",
           "implementationSummary": "Retroactive finalization (MEMORY-RECONSTRUCTION-001): the work was merged earlier; the date of this record is the finalization date, not the merge date. Merged 2026-11-01 on main; git refs a4a41b8 (subjects: merge: integrate DISCOVERY-001B-3 project map renderer).",
@@ -943,7 +985,9 @@
           "slug": "story-discovery-001c",
           "date": "2026-12-23"
         },
-        "expectedCurrentStory": "none",
+        "expectedCurrentStory": {
+          "preserve": "BETA-020"
+        },
         "work": {
           "objective": "Deliver: Project map composer.",
           "implementationSummary": "Retroactive finalization (MEMORY-RECONSTRUCTION-001): the work was merged earlier; the date of this record is the finalization date, not the merge date. Merged 2026-11-01 on main; git refs 0905d3d (subjects: merge: integrate DISCOVERY-001C project map composer).",
@@ -984,7 +1028,9 @@
           "slug": "story-discovery-001c-g",
           "date": "2026-12-23"
         },
-        "expectedCurrentStory": "none",
+        "expectedCurrentStory": {
+          "preserve": "BETA-020"
+        },
         "work": {
           "objective": "Deliver: Unified discovery orchestration.",
           "implementationSummary": "Retroactive finalization (MEMORY-RECONSTRUCTION-001): the work was merged earlier; the date of this record is the finalization date, not the merge date. Merged 2026-11-01 on main; git refs 9d67855 (subjects: merge: integrate DISCOVERY-001C-G unified discovery orchestration).",
@@ -1024,7 +1070,9 @@
           "slug": "story-spec-001a",
           "date": "2026-12-23"
         },
-        "expectedCurrentStory": "none",
+        "expectedCurrentStory": {
+          "preserve": "BETA-020"
+        },
         "work": {
           "objective": "Deliver: Conversational project discovery slice and first-contact hook.",
           "implementationSummary": "Retroactive finalization (MEMORY-RECONSTRUCTION-001): the work was merged earlier; the date of this record is the finalization date, not the merge date. Merged 2026-12-08…2026-12-09 on main; git refs 5541c12, ce92f02, 394204d (subjects: feat(spec): conversational project discovery slice (SPEC-001A) | feat(init): install SessionStart-only Claude hook so project discovery is offered on first contact | fix(init): SessionStart discovery hook reports a missing or pre-spec monolith instead of failing silently).",
@@ -1072,7 +1120,9 @@
           "slug": "story-ui-001a",
           "date": "2026-12-23"
         },
-        "expectedCurrentStory": "none",
+        "expectedCurrentStory": {
+          "preserve": "BETA-020"
+        },
         "work": {
           "objective": "Deliver: Mission Control dashboard skeleton.",
           "implementationSummary": "Retroactive finalization (MEMORY-RECONSTRUCTION-001): the work was merged earlier; the date of this record is the finalization date, not the merge date. Merged 2026-10-23 on main; git refs da612a4 (subjects: merge(UI-001A): integrate Mission Control dashboard skeleton).",
@@ -1122,7 +1172,9 @@
           "slug": "story-ui-001b-1",
           "date": "2026-12-23"
         },
-        "expectedCurrentStory": "none",
+        "expectedCurrentStory": {
+          "preserve": "BETA-020"
+        },
         "work": {
           "objective": "Deliver: Typed read model.",
           "implementationSummary": "Retroactive finalization (MEMORY-RECONSTRUCTION-001): the work was merged earlier; the date of this record is the finalization date, not the merge date. Merged 2026-10-23 on main; git refs c99fa70 (subjects: feat(UI-001B.1): add typed read model for Mission Control).",
@@ -1163,7 +1215,9 @@
           "slug": "story-ui-001b-2",
           "date": "2026-12-23"
         },
-        "expectedCurrentStory": "none",
+        "expectedCurrentStory": {
+          "preserve": "BETA-020"
+        },
         "work": {
           "objective": "Deliver: Read-only loopback HTTP API.",
           "implementationSummary": "Retroactive finalization (MEMORY-RECONSTRUCTION-001): the work was merged earlier; the date of this record is the finalization date, not the merge date. Merged 2026-10-23 on main; git refs 34eb93d (subjects: feat(UI-001B.2): secure read-only HTTP API for Mission Control (ADR-010 G2)).",
@@ -1203,7 +1257,9 @@
           "slug": "story-ui-001b-3",
           "date": "2026-12-23"
         },
-        "expectedCurrentStory": "none",
+        "expectedCurrentStory": {
+          "preserve": "BETA-020"
+        },
         "work": {
           "objective": "Deliver: Mission Control live data (GET /api/dashboard).",
           "implementationSummary": "Retroactive finalization (MEMORY-RECONSTRUCTION-001): the work was merged earlier; the date of this record is the finalization date, not the merge date. Merged 2026-10-26 on main; git refs a7c81a5 (subjects: feat(UI-001B.3): Mission Control live data over GET /api/dashboard).",
@@ -1253,7 +1309,9 @@
           "slug": "story-ui-002b",
           "date": "2026-12-23"
         },
-        "expectedCurrentStory": "none",
+        "expectedCurrentStory": {
+          "preserve": "BETA-020"
+        },
         "work": {
           "objective": "Deliver: Skin infrastructure.",
           "implementationSummary": "Retroactive finalization (MEMORY-RECONSTRUCTION-001): the work was merged earlier; the date of this record is the finalization date, not the merge date. Merged 2026-10-27 on main; git refs 56082ac (subjects: Merge feat/ui-002b-skin-infrastructure: UI-002B skin infrastructure).",
@@ -1294,7 +1352,9 @@
           "slug": "story-ui-002c",
           "date": "2026-12-23"
         },
-        "expectedCurrentStory": "none",
+        "expectedCurrentStory": {
+          "preserve": "BETA-020"
+        },
         "work": {
           "objective": "Deliver: Sidebar layout shell.",
           "implementationSummary": "Retroactive finalization (MEMORY-RECONSTRUCTION-001): the work was merged earlier; the date of this record is the finalization date, not the merge date. Merged 2026-10-27 on main; git refs 4c3e041 (subjects: Merge feat/ui-002c-layout-shell: UI-002C sidebar layout shell).",
@@ -1333,7 +1393,9 @@
           "slug": "story-ui-002d",
           "date": "2026-12-23"
         },
-        "expectedCurrentStory": "none",
+        "expectedCurrentStory": {
+          "preserve": "BETA-020"
+        },
         "work": {
           "objective": "Deliver: Cosmic Glass skin.",
           "implementationSummary": "Retroactive finalization (MEMORY-RECONSTRUCTION-001): the work was merged earlier; the date of this record is the finalization date, not the merge date. Merged 2026-10-27 on main; git refs 7f3e718 (subjects: Merge feat/ui-002d-cosmic-glass: UI-002D Cosmic Glass skin).",
@@ -1371,7 +1433,9 @@
           "slug": "story-ui-002e",
           "date": "2026-12-23"
         },
-        "expectedCurrentStory": "none",
+        "expectedCurrentStory": {
+          "preserve": "BETA-020"
+        },
         "work": {
           "objective": "Deliver: Visual and interaction audit fixes.",
           "implementationSummary": "Retroactive finalization (MEMORY-RECONSTRUCTION-001): the work was merged earlier; the date of this record is the finalization date, not the merge date. Merged 2026-10-27 on main; git refs 571c66a (subjects: Merge feat/ui-002e-visual-audit: UI-002E visual & interaction audit fixes).",
@@ -1412,7 +1476,9 @@
           "slug": "story-ui-002f",
           "date": "2026-12-23"
         },
-        "expectedCurrentStory": "none",
+        "expectedCurrentStory": {
+          "preserve": "BETA-020"
+        },
         "work": {
           "objective": "Deliver: Animated section navigation.",
           "implementationSummary": "Retroactive finalization (MEMORY-RECONSTRUCTION-001): the work was merged earlier; the date of this record is the finalization date, not the merge date. Merged 2026-10-27 on main; git refs 306edb6 (subjects: Merge feat/ui-002f-animated-navigation: UI-002F animated section navigation).",
@@ -1458,7 +1524,9 @@
           "slug": "story-ui-003a",
           "date": "2026-12-23"
         },
-        "expectedCurrentStory": "none",
+        "expectedCurrentStory": {
+          "preserve": "BETA-020"
+        },
         "work": {
           "objective": "Deliver: Appearance polish.",
           "implementationSummary": "Retroactive finalization (MEMORY-RECONSTRUCTION-001): the work was merged earlier; the date of this record is the finalization date, not the merge date. Merged 2026-11-04 on main; git refs 174b41b (subjects: Merge branch 'feat/ui-003a-appearance-polish').",
@@ -1500,7 +1568,9 @@
           "slug": "story-ui-003d",
           "date": "2026-12-23"
         },
-        "expectedCurrentStory": "none",
+        "expectedCurrentStory": {
+          "preserve": "BETA-020"
+        },
         "work": {
           "objective": "Deliver: Typography and branding.",
           "implementationSummary": "Retroactive finalization (MEMORY-RECONSTRUCTION-001): the work was merged earlier; the date of this record is the finalization date, not the merge date. Merged 2026-11-04 on main; git refs c468e56 (subjects: Merge branch 'feat/ui-003d-typography-branding').",
@@ -1548,7 +1618,9 @@
           "slug": "story-gov-evolution-beta2",
           "date": "2026-12-23"
         },
-        "expectedCurrentStory": "none",
+        "expectedCurrentStory": {
+          "preserve": "BETA-020"
+        },
         "work": {
           "objective": "Deliver: Governance evolution: format docs and templates, honest diagnostics, governance check, opt-in hooks.",
           "implementationSummary": "Retroactive finalization (MEMORY-RECONSTRUCTION-001): the work was merged earlier; the date of this record is the finalization date, not the merge date. Merged 2026-11-20 on main; git refs 3cddd2d, 0d10251, 183d9d7, 5f37730 (subjects: feat(templates): document governance formats and add ADR template | feat(readmodel): honest governance diagnostics | feat(governance): read-only governance integrity check).",
@@ -1598,7 +1670,9 @@
           "slug": "story-docsync-001",
           "date": "2026-12-23"
         },
-        "expectedCurrentStory": "none",
+        "expectedCurrentStory": {
+          "preserve": "BETA-020"
+        },
         "work": {
           "objective": "Deliver: Deterministic story finalization (monolith finalize plan / apply).",
           "implementationSummary": "Retroactive finalization (MEMORY-RECONSTRUCTION-001): the work was merged earlier; the date of this record is the finalization date, not the merge date. Merged 2026-11-03 on main; git refs f528c2e (subjects: Merge branch 'feat/docsync-001').",
@@ -1648,7 +1722,9 @@
           "slug": "story-fin-001",
           "date": "2026-12-23"
         },
-        "expectedCurrentStory": "none",
+        "expectedCurrentStory": {
+          "preserve": "BETA-020"
+        },
         "work": {
           "objective": "Deliver: Formatter-stable capsule and format-equivalent re-finalization.",
           "implementationSummary": "Retroactive finalization (MEMORY-RECONSTRUCTION-001): the work was merged earlier; the date of this record is the finalization date, not the merge date. Merged 2026-11-11 on main; git refs cfebeb3 (subjects: fix(finalize): FIN-001 formatter-stable capsule and format-equivalent re-finalization).",
@@ -1688,7 +1764,9 @@
           "slug": "story-fin-002",
           "date": "2026-12-23"
         },
-        "expectedCurrentStory": "none",
+        "expectedCurrentStory": {
+          "preserve": "BETA-020"
+        },
         "work": {
           "objective": "Deliver: State consistency report after finalization.",
           "implementationSummary": "Retroactive finalization (MEMORY-RECONSTRUCTION-001): the work was merged earlier; the date of this record is the finalization date, not the merge date. Merged 2026-11-11 on main; git refs 1e1c5e5 (subjects: feat(finalize): FIN-002 report state consistency after finalization).",
@@ -1731,7 +1809,9 @@
           "slug": "story-fin-003",
           "date": "2026-12-23"
         },
-        "expectedCurrentStory": "none",
+        "expectedCurrentStory": {
+          "preserve": "BETA-020"
+        },
         "work": {
           "objective": "Deliver: Compare capsule frontmatter by decoded value.",
           "implementationSummary": "Retroactive finalization (MEMORY-RECONSTRUCTION-001): the work was merged earlier; the date of this record is the finalization date, not the merge date. Merged 2026-11-21 on main; git refs d6f5024 (subjects: fix(finalize): compare capsule frontmatter by decoded value, not raw quoting (FIN-003)).",
@@ -1771,7 +1851,9 @@
           "slug": "story-dogfood-005",
           "date": "2026-12-23"
         },
-        "expectedCurrentStory": "none",
+        "expectedCurrentStory": {
+          "preserve": "BETA-020"
+        },
         "work": {
           "objective": "Deliver: Update verdict fix from dogfooding.",
           "implementationSummary": "Retroactive finalization (MEMORY-RECONSTRUCTION-001): the work was merged earlier; the date of this record is the finalization date, not the merge date. Merged 2026-11-04 on main; git refs b4cba9d (subjects: Merge branch 'fix/dogfood-005-update-verdict').",
@@ -1810,7 +1892,9 @@
           "slug": "story-monolith-self-001",
           "date": "2026-12-23"
         },
-        "expectedCurrentStory": "none",
+        "expectedCurrentStory": {
+          "preserve": "BETA-020"
+        },
         "work": {
           "objective": "Deliver: Read-only project self-inspection MCP tools.",
           "implementationSummary": "Retroactive finalization (MEMORY-RECONSTRUCTION-001): the work was merged earlier; the date of this record is the finalization date, not the merge date. Merged 2026-12-14 on main; git refs 85e3f2f, 3df630f (subjects: feat(transport): read-only project self-inspection MCP tools (MONOLITH-SELF-001) | fix(transport): review fixes for self-inspection (prefix ids, rename count, per-record dashboard reads)).",
@@ -1851,7 +1935,9 @@
           "slug": "story-release-001",
           "date": "2026-12-23"
         },
-        "expectedCurrentStory": "none",
+        "expectedCurrentStory": {
+          "preserve": "BETA-020"
+        },
         "work": {
           "objective": "Deliver: First alpha release integration (0.1.0-alpha.0).",
           "implementationSummary": "Retroactive finalization (MEMORY-RECONSTRUCTION-001): the work was merged earlier; the date of this record is the finalization date, not the merge date. Merged 2026-10-29 on main; git refs 47e44f0 (subjects: Merge feat/release-001-alpha-integration: first alpha release (0.1.0-alpha.0)).",
@@ -1899,7 +1985,9 @@
           "slug": "story-dist-002",
           "date": "2026-12-23"
         },
-        "expectedCurrentStory": "none",
+        "expectedCurrentStory": {
+          "preserve": "BETA-020"
+        },
         "work": {
           "objective": "Deliver: Alpha packaging.",
           "implementationSummary": "Retroactive finalization (MEMORY-RECONSTRUCTION-001): the work was merged earlier; the date of this record is the finalization date, not the merge date. Merged 2026-10-29 on main; git refs fb0ef14 (subjects: Merge feat/dist-002-alpha-packaging into release-001 integration).",
@@ -1941,7 +2029,9 @@
           "slug": "story-brand-001",
           "date": "2026-12-23"
         },
-        "expectedCurrentStory": "none",
+        "expectedCurrentStory": {
+          "preserve": "BETA-020"
+        },
         "work": {
           "objective": "Deliver: GitHub README branding.",
           "implementationSummary": "Retroactive finalization (MEMORY-RECONSTRUCTION-001): the work was merged earlier; the date of this record is the finalization date, not the merge date. Merged 2026-10-29 on main; git refs e3066af (subjects: Merge feat/brand-001-github-readme into release-001 integration).",
@@ -1985,7 +2075,9 @@
           "slug": "story-dx-update-001",
           "date": "2026-12-23"
         },
-        "expectedCurrentStory": "none",
+        "expectedCurrentStory": {
+          "preserve": "BETA-020"
+        },
         "work": {
           "objective": "Deliver: Full instance updater (monolith update).",
           "implementationSummary": "Retroactive finalization (MEMORY-RECONSTRUCTION-001): the work was merged earlier; the date of this record is the finalization date, not the merge date. Merged 2026-11-01 on main; git refs 462caf5 (subjects: merge: integrate DX-UPDATE full instance updater (monolith update)).",
@@ -2033,7 +2125,9 @@
           "slug": "story-cli-ux-001",
           "date": "2026-12-23"
         },
-        "expectedCurrentStory": "none",
+        "expectedCurrentStory": {
+          "preserve": "BETA-020"
+        },
         "work": {
           "objective": "Deliver: Semantic terminal colour and Mission Control launch block.",
           "implementationSummary": "Retroactive finalization (MEMORY-RECONSTRUCTION-001): the work was merged earlier; the date of this record is the finalization date, not the merge date. Merged 2026-11-11 on main; git refs 077bc36 (subjects: feat(cli): CLI-UX-001 semantic terminal colour and Mission Control launch block).",
@@ -2077,7 +2171,9 @@
           "slug": "story-beta-001",
           "date": "2026-12-23"
         },
-        "expectedCurrentStory": "none",
+        "expectedCurrentStory": {
+          "preserve": "BETA-020"
+        },
         "work": {
           "objective": "Deliver: Structured update/validate/reconcile output; version 0.2.0-beta.1.",
           "implementationSummary": "Retroactive finalization (MEMORY-RECONSTRUCTION-001): the work was merged earlier; the date of this record is the finalization date, not the merge date. Merged 2026-11-16 on main; git refs 2ae5568 (subjects: feat(cli): BETA-001 structured update/validate/reconcile output; version 0.2.0-beta.1).",
@@ -2117,11 +2213,11 @@
     {
       "kind": "integrity",
       "ids": [
-        "EVD-0344",
-        "EVD-0345",
-        "EVD-0347",
-        "EVD-0349",
-        "EVD-0350"
+        "EVD-0359",
+        "EVD-0360",
+        "EVD-0362",
+        "EVD-0364",
+        "EVD-0365"
       ],
       "covers": [
         "SELF-AWARENESS-001",
@@ -2177,7 +2273,7 @@
     {
       "kind": "governance",
       "ids": [
-        "EVD-0346"
+        "EVD-0361"
       ],
       "covers": [
         "SELF-AWARENESS-001",

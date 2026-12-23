@@ -32,8 +32,9 @@ A campaign package (manifest + per-Story proposals, 48 Stories) for `monolith fi
 `.monolith/reports/memory-reconstruction-001-campaign.manifest.json`; the **Campaign Finalization Plan**, the owner acceptance
 matrix and the items deliberately left out are in `.monolith/reports/memory-reconstruction-001-report.md`. **It has not been applied.**
 Updated 2026-12-23 against `main` `5f37bb8`: the 48 Stories are unchanged; work done since 2026-12-20 belongs to the umbrella
-BETA-020 and has no Story id of its own. BETA-020 stays open by owner decision, so the campaign is `NOT_READY` until the owner
-decides ADR-029 (`proposed`: retroactive finalization that preserves the active Story).
+BETA-020 and has no Story id of its own. BETA-020 stays open by owner decision. The owner accepted ADR-029 (DEC-2026-0003);
+it is implemented and in `main` (`a3e04c4`, Mission MIS-0052), and the manifest now declares `{"preserve": "BETA-020"}` in all
+48 Stories. What remains is the owner's acceptance of the matrix and approval of the campaign digest.
 
 ---
 
@@ -67,7 +68,7 @@ decides ADR-029 (`proposed`: retroactive finalization that preserves the active 
 - Missions MIS-0020 and MIS-0031 belong to other worktrees; do not checkpoint or finish them.
 - Do not remove or replace BETA-020 in `active.md` to get past a finalization gate. Do not run `campaign apply` without owner approval of the digest. Do not finalize BETA-020. Do not change UI design from this Mission.
 - SEC-001 (root containment) was resolved by SEC-001A (ADR-009, 2026-10-22) and the SEC-001B series. SEC-001B.3/TOCTOU (ADR-013) is documented only.
-- `proposed` ADRs awaiting owner decision: ADR-013, 016, 017, 025, 026, 027, 029 (ADR-015 is superseded by ADR-028; ADR-017-followups.md lacks frontmatter — governance warning).
+- `proposed` ADRs awaiting owner decision: ADR-013, 016, 017, 025, 026, 027 (ADR-015 is superseded by ADR-028; ADR-017-followups.md lacks frontmatter — governance warning).
 - Missions link to the umbrella BETA-020, not to per-item Stories, so Mission → Story → Evidence cannot be read from `state` alone;
   the roadmap tables carry the mapping descriptively. Do not invent per-Story acceptance criteria or owner decisions retroactively.
 - `monolith evidence` freshness is tied to `HEAD`: re-run checks at the commit being approved before `campaign plan`.
@@ -78,10 +79,10 @@ decides ADR-029 (`proposed`: retroactive finalization that preserves the active 
 
 Owner decisions (none made on the owner's behalf):
 
-1. Accept or reject ADR-029. If accepted: a separate Mission implements it, the manifest switches to `{"preserve": "BETA-020"}`, Evidence is re-run, `campaign plan` gives a new digest.
-2. Review the acceptance matrix in the report (which of the 48 Stories to finalize).
-3. Then approve or reject the campaign digest; only then `campaign apply`.
-4. Decide the `proposed` ADRs; BETA-020 closure/split/retitle stays for later.
+1. Accept or reject the Story groups of the compact matrix in the report.
+2. Run `monolith finalize campaign plan` in this worktree, then approve or reject that exact digest; only then `campaign apply`.
+   The digest binds HEAD and `active.md`: any commit or edit of `active.md` here needs new Evidence and a new digest.
+3. Decide the `proposed` ADRs; BETA-020 closure/split/retitle stays for later.
 
 ---
 

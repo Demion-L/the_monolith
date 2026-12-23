@@ -6,7 +6,7 @@ authority: informative
 
 # MEMORY-RECONSTRUCTION-001 — Campaign Finalization Plan
 
-Mission MIS-0033, Story BETA-020. Редакция 2026-12-23, по `main` `5f37bb8` плюс эта актуализация (первая редакция: 2026-12-20).
+Mission MIS-0033, Story BETA-020. Редакция 2026-12-23, по `main` `a3e04c4` плюс эта актуализация (первая редакция: 2026-12-20).
 **Это не реестр и не источник истины:** состояния фаз живут в `roadmap-index.md`, финализированные Stories только в `story-index.md`.
 **Ничего не финализировано; `campaign apply` не запускался.**
 
@@ -16,24 +16,42 @@ Mission MIS-0033, Story BETA-020. Редакция 2026-12-23, по `main` `5f37
 |---|---|
 | Stories в кампании | 48 (состав не изменился) |
 | Финализировано сейчас | 5 (`story-index.md`, все в Phase 1) |
-| Манифест | `.monolith/reports/memory-reconstruction-001-campaign.manifest.json`: дата записи 2026-12-23, Evidence EVD-0344…0347, 0349, 0350 |
-| Готовность | `NOT_READY`: активна BETA-020 (раздел 4) |
-| Нужное решение владельца | ADR-029, затем приёмка матрицы, затем digest |
+| Ожидание | все 48: `{"preserve": "BETA-020"}` (ADR-029, `accepted`, DEC-2026-0003) |
+| Манифест | `memory-reconstruction-001-campaign.manifest.json`: дата записи 2026-12-23; integrity EVD-0359, 0360, 0362, 0364, 0365; governance EVD-0361 |
+| Digest | в файле не записан: он привязан к HEAD. Показывает `monolith finalize campaign plan` |
+| Нужное решение владельца | приёмка матрицы, затем digest |
 
 ## 2. Порядок выполнения
 
-1. Владелец принимает или отклоняет ADR-029 (`proposed`).
-2. Если принят: отдельная Mission реализует его с тестами и пересобирает `dist/`; в манифесте `"expectedCurrentStory": "none"` заменяется на `{"preserve": "BETA-020"}`.
-3. Владелец отмечает в матрице (раздел 3), какие Stories принимает. Непринятые удаляются из `stories` и `covers` манифеста.
-4. Манифест с предсказанными id Evidence коммитится; на чистом дереве выполняются `monolith evidence run` для: `npx tsc --noEmit`,
-   `node scripts/check-build-integrity.mjs`, `node dist/cli/index.js governance check`, `npx vitest run`, `node dist/cli/index.js validate`,
-   `pnpm test:ui`, `npx vue-tsc --noEmit -p ui/tsconfig.json`; записи коммитятся. Любое другое изменение вне `evidence` и `memory/working` делает их STALE.
-5. `monolith finalize campaign plan --manifest <файл>` должен дать `READY` и digest. Дата записи (`date`) должна соответствовать дню финализации.
-6. Владелец читает план и утверждает digest.
-7. Только после этого `monolith finalize campaign apply --manifest <файл> --approve <digest>`. Отката нет; прерванный запуск продолжается повторным `plan` с новым digest.
-8. `governance check`, `handover check`, проверка графа в Mission Control, commit, push. BETA-020 остаётся активной и не финализируется.
+1. Владелец принимает группы матрицы (раздел 3). Непринятые Stories удаляются из `stories` и `covers` манифеста; тогда
+   Evidence и digest получаются заново.
+2. В этом worktree: `monolith finalize campaign plan --manifest .monolith/reports/memory-reconstruction-001-campaign.manifest.json`.
+3. Владелец читает план и утверждает именно этот digest.
+4. Только после этого `campaign apply --approve <digest>`. До этого не коммитить и не менять `active.md`.
+5. Если `apply` прерван: commit частичного состояния, новые Evidence, манифест с новыми id, `plan`, новое утверждение.
+6. `governance check`, `handover check`, проверка графа в Mission Control, commit, push. BETA-020 не финализируется.
 
-## 3. Матрица приёмки (48 Stories)
+## 3. Компактная матрица приёмки
+
+**Что означает приёмка здесь:** владелец соглашается записать Story как завершённую в `story-index.md`. Отдельного
+приёмочного теста у большинства Stories нет. Проектные проверки манифеста подтверждают состояние HEAD, а не каждую Story.
+
+| Группа | Stories | Кол-во | MERGED | VERIFIED (по самой Story) | OWNER-ACCEPTED | FINALIZED | Решение |
+|---|---|---|---|---|---|---|---|
+| A. Есть функциональная приёмка | SELF-AWARENESS-001, 002 | 2 | да | нет записей | да, функционально | нет | ☐ |
+| B. Принят только дизайн, есть проверки | TRANSPORT-ACCEPT-001 | 1 | да | были, сейчас STALE; EVD-0035 FAILED | только дизайн | нет | ☐ |
+| C. Есть свои проверки, приёмки нет | ACCOUNT-001, AGENT-COMM-001A, 001B, SPEC-001A | 4 | да | были, сейчас STALE; EVD-0087 FAILED | нет | нет | ☐ |
+| D2. Phase 2, только MERGED | KNOWLEDGE-001, 002, 003, ERG-001A, KA-001 | 5 | да | нет | нет | нет | ☐ |
+| D3. Phase 3, только MERGED | SEC-001A, 002, 001B.1, 001B.2, 001B.1-R, LOCK-FIX-002 | 6 | да | нет | нет | нет | ☐ |
+| D5. Phase 5, только MERGED | DISCOVERY-001B-1, 001B-2, 001B-2D, 001B-3, 001C, 001C-G | 6 | да | нет | нет | нет | ☐ |
+| D6. Phase 6, только MERGED | UI-001A, 001B.1, 001B.2, 001B.3, UI-002B…002F, UI-003A, 003D | 11 | да | нет | нет | нет | ☐ |
+| D7. Phase 7, только MERGED | GOV-EVOLUTION-BETA2 | 1 | да | нет | нет | нет | ☐ |
+| D8. Phase 8, только MERGED | DOCSYNC-001, FIN-001, 002, 003, DOGFOOD-005 | 5 | да | нет | нет | нет | ☐ |
+| D9. Phase 9, только MERGED | MONOLITH-SELF-001 | 1 | да | нет | нет | нет | ☐ |
+| D11. Phase 11, только MERGED | RELEASE-001, DIST-002, BRAND-001, DX-UPDATE-001, CLI-UX-001, BETA-001 | 6 | да | нет | нет | нет | ☐ |
+| **Итого** | | **48** | 48 | 6 имели записи, сейчас STALE | 2 функционально, 1 только дизайн | 0 | |
+
+### Приложение: ссылки по каждой Story
 
 Правило включения: идентификатор уже существует в git, ADR, Mission или документе; коммиты достижимы из `main` (все 74 ссылки проверены
 2026-12-23); нет открытого решения о самом элементе; не эксперимент только с REPORTED; нет коллизии с id Idea Store.
@@ -94,14 +112,11 @@ Mission MIS-0033, Story BETA-020. Редакция 2026-12-23, по `main` `5f37
 | 47 | CLI-UX-001 | 11 | 2026-11-11 (`077bc36`) | — | нет | нет | ☐ |
 | 48 | BETA-001 | 11 | 2026-11-16 (`2ae5568`) | — | нет | нет | ☐ |
 
-## 4. Конфликт с активной BETA-020
+## 4. Конфликт с активной BETA-020 — решён
 
-`monolith finalize` допускает два ожидания: активна сама финализируемая Story или активной Story нет. `apply` перезаписывает
-`## Current Story`. Для работы задним числом при открытой зонтичной Story ни одно не верно, и штатного пути без изменения кода нет.
-
-**Предлагается:** [ADR-029](../../docs/adr/ADR-029-retroactive-finalization-preserves-active-story.md) — ожидание
-`{"preserve": "BETA-020"}`: гейт требует, чтобы активной была именно BETA-020, `## Current Story` не меняется, пишется только
-`## Last Finalization`. Временное удаление BETA-020 из `active.md` (вариант A первой редакции) снят: это обход гейта.
+[ADR-029](../../docs/adr/ADR-029-retroactive-finalization-preserves-active-story.md) принят и реализован (MIS-0052, `a3e04c4`):
+гейт требует, чтобы активной была именно BETA-020, `## Current Story` остаётся побайтно прежним, пишется только
+`## Last Finalization`. Приёмка на одноразовом клоне: [adr-029-acceptance.md](adr-029-acceptance.md).
 
 ## 5. Вне кампании
 
@@ -114,6 +129,7 @@ Mission MIS-0033, Story BETA-020. Редакция 2026-12-23, по `main` `5f37
 | Handover Dashboard v1/v2 (MIS-0036) | да | тогда; сейчас STALE | да (запись в checkpoint MIS-0036) | нет |
 | Galaxy View (MIS-0034, 0035, 0044) | да | тогда; сейчас STALE | да (запись в summary MIS-0044) | нет |
 | Managed Execution reliability (MIS-0041…0043) | да | тогда; сейчас STALE | только контракт lock v3 (ADR-028, DEC-2026-0001) | нет |
+| Retroactive finalization, ADR-029 (MIS-0052) | да | EVD-0351…0358, на `a3e04c4` | только дизайн (DEC-2026-0003) | нет |
 | DURABLE-PIN-RACE-001 | да | регрессионный тест; сейчас проектный прогон | нет | нет |
 | Подготовка релиза (MIS-0020) | частично: DEC-2026-0002 только в локальном `827a31c` | — | решение о версии beta.7 | нет |
 
@@ -140,23 +156,23 @@ Mission MIS-0033, Story BETA-020. Редакция 2026-12-23, по `main` `5f37
 | Releases (Alpha, Beta 1…7) | 11 | Release engineering under BETA-020; nothing after beta.5 is published |
 | BETA-020 | 6–11 | Open umbrella Story; not to be finalized |
 
-## 6. Согласованность документов (2026-12-23)
+## 6. Согласованность документов (2026-12-23, `a3e04c4`)
 
 | Объект | Результат |
 |---|---|
-| Roadmap | 11 фаз; добавлены Handover, Galaxy View, Managed Execution, DURABLE-PIN-RACE-001, beta.7 |
-| Story Index / Capsules | 5 записей и 5 capsules, совпадают; не менялись |
+| Roadmap | 11 фаз; добавлена строка ADR-029 в Phase 8 |
+| Story Index / Capsules | 5 записей и 5 capsules, совпадают; не менялись; пересечения с 48 Stories нет |
 | Active Story | BETA-020, согласована в `active.md`, roadmap, HANDOFF |
-| Missions | 48: 3 в работе (MIS-0033; MIS-0020 и MIS-0031 чужие, не трогались; у MIS-0031 нет checkpoint), 33 completed, 12 cancelled |
+| Missions | 53: 4 в работе (MIS-0033; MIS-0020, 0031, 0051 чужие, не трогались), 35 completed, 14 cancelled |
 | Evidence | старые записи STALE, 21 FAILED сохранены как история |
-| ADR | proposed: 013, 016, 017, 025, 026, 027, 029; ADR-015 superseded; `ADR-017-followups.md` без frontmatter |
+| ADR | ADR-029 `accepted`; `proposed`: 013, 016, 017, 025, 026, 027; `ADR-017-followups.md` без frontmatter |
 | HANDOFF, active.md | обновлены |
-| Technical Debt | добавлены FINALIZE-RETRO-001, HANDOVER-DUP-001 |
-| Governance | 0 ошибок; предупреждения: ADR-017-followups, ссылки Missions на ACCOUNT-001 и PARALLEL-001 |
+| Technical Debt | FINALIZE-RETRO-001 решён; открыты FINALIZE-ROLLFORWARD-001, HANDOVER-DUP-001 |
+| Релиз | публичная версия 0.2.0-beta.7; DEC-2026-0002 всё ещё только в `827a31c` (MIS-0020); `package.json` — 0.2.0-beta.6 |
 
 ## 7. Mission Control и Galaxy View
 
-Проверено 2026-12-23 в Chrome, на данных этого worktree (не тестовых), скин Cosmic Glass; ошибок консоли нет.
+Проверено 2026-12-23 на `5f37bb8` (после ADR-029 не повторялось, UI не менялся) в Chrome, на данных этого worktree (не тестовых), скин Cosmic Glass; ошибок консоли нет.
 
 - Overview: фаза 11, 5 записей Story Index, 3 активные Missions.
 - Execution Graph: 11 фаз спиралью, 5 Stories у P1, P11 отмечена CURRENT, P8 — complete.
@@ -166,8 +182,8 @@ Mission MIS-0033, Story BETA-020. Редакция 2026-12-23, по `main` `5f37
 - Замечания для владельца UI (дизайн не менялся): счётчик «0 not linked» не учитывает несвязанный узел BETA-020; `handover check` дважды считает Stories 1.1 и 1.3 (HANDOVER-DUP-001).
 - После кампании в графе появятся 48 Stories у своих фаз. Это прогноз: такое состояние не отображалось и не выдаётся за существующее.
 
-## 8. Репетиция
+## 8. Приёмка механизма
 
-2026-12-23, временный клон вне проекта: в копии `active.md` строка активной Story заменена на «No active story», свежие Evidence только
-tsc и governance, `campaign plan` → `READY`, 48 из 48, 0 FAIL. `apply` не запускался, клон в проект не переносился. Вывод: при таких
-входах единственное препятствие реального плана — активная BETA-020. Это не состояние проекта и не готовый к утверждению digest.
+Одноразовый клон, настоящие `plan` и `apply` по этим 48 Stories при открытой BETA-020: все проверки прошли, включая
+`SIGKILL` во время `apply` и восстановление. Evidence в клоне были проверочными. В реальном репозитории `apply` не
+запускался, в `story-index.md` ничего не добавлено.

@@ -13,7 +13,7 @@ This document is the sole normative source of the active phase (`Active Phase:` 
 
 ---
 
-## How to read this roadmap (reconstructed 2026-12-20, updated through `5f37bb8` on 2026-12-23, MEMORY-RECONSTRUCTION-001 / STATE-DRIFT-001)
+## How to read this roadmap (reconstructed 2026-12-20, updated through `a3e04c4` on 2026-12-23, MEMORY-RECONSTRUCTION-001 / STATE-DRIFT-001)
 
 The phases below were **reconstructed from documented facts** (git history and merge commits, release tags and notes, ADR dates and
 statuses, Missions and Evidence records, `tech-debt.md`, earlier versions of this file). Nothing here is an owner decision that was not
@@ -215,6 +215,7 @@ Git shows the project's first commit on 2026-06-21 (`validate` prototype, Webway
 | FIN-001, FIN-002, FIN-003 | Formatter-stable capsules, state consistency report, frontmatter comparison | MERGED · not finalized | 2026-11-11…21 | `cfebeb3`, `1e1c5e5`, `d6f5024` |
 | ACCOUNT-001 / Evidence store | Evidence store with freshness, handover check | MERGED · completed Mission MIS-0002 (linked story ACCOUNT-001) · EVD-0001…0006 `OBSERVED` but `STALE` · not finalized | 2026-11-20 | `63e3b42`, `cfeee2d` |
 | Campaign finalization | `monolith finalize campaign plan` / `apply` | MERGED · completed Mission MIS-0016 · EVD-0088…0093 (`STALE`; EVD-0090 is a FAILED full-suite run kept as history) · not finalized | 2026-12-15 | merge `d97e01a` |
+| Retroactive finalization (ADR-029) | `expectedCurrentStory: {"preserve": "<id>"}`: merged work is finalized while another story stays active | MERGED · VERIFIED then (EVD-0351…0358) · design OWNER-ACCEPTED (DEC-2026-0003) · not finalized | 2026-12-23 | Mission MIS-0052, `9240b4c`…`a3e04c4` |
 | ADR-027 | Research Mission outcome | `proposed` | 2026-12-15 | merge `b8841a6` |
 
 ---
@@ -279,7 +280,7 @@ Git shows the project's first commit on 2026-06-21 (`validate` prototype, Webway
 ## Open umbrella Story
 
 **BETA-020** (registered 2026-11-16, `38caee5`) is an **open umbrella Story**, not a finalized one. Its registered title still says
-"MONOLITH v0.2.0-beta.1 / Interactive Mission Control & Project Universe", while many Missions in MIS-0004…MIS-0048 link to it (not all: e.g. MIS-0002 and MIS-0007 link other story ids, several link none) and the work spans
+"MONOLITH v0.2.0-beta.1 / Interactive Mission Control & Project Universe", while many Missions in MIS-0004…MIS-0053 link to it (not all: e.g. MIS-0002 and MIS-0007 link other story ids, several link none) and the work spans
 Beta 1 through Beta 6 (Phases 6–11). It is not in `story-index.md`. Whether to close, split or retitle it is an owner decision
 (see the reconstruction report).
 

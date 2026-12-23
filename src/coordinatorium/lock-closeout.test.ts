@@ -7,6 +7,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 /** Runs once, between the reader's refusal of a hardlinked lock and the second look at it. */
 let beforeSecondLook: (() => void) | null = null;
 let failUnlink: string | null = null;
+/** Runs once, just before the second look asks what the publisher's staging name is. */
+let beforeStagingStat: (() => void) | null = null;
 vi.mock('fs', async (original) => {
   const real = await original<typeof import('fs')>();
   return {
@@ -20,6 +22,14 @@ vi.mock('fs', async (original) => {
       }
       return real.openSync(path, flags, mode);
     }) as typeof real.openSync,
+    lstatSync: ((path: string, options?: never) => {
+      if (beforeStagingStat && path.includes('.lock.creating.')) {
+        const run = beforeStagingStat;
+        beforeStagingStat = null;
+        run();
+      }
+      return real.lstatSync(path, options);
+    }) as typeof real.lstatSync,
     unlinkSync: ((path: string) => {
       if (path === failUnlink) throw Object.assign(new Error('EIO: injected'), { code: 'EIO' });
       return real.unlinkSync(path);
@@ -34,7 +44,7 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { acquireLock, captureIdentity, formatLockRecord, inspectLockState, type LockRecord } from './lock.js';
 import { LockTimeoutError, LockUnsafeError } from './errors.js';
-import { mutateState, readState, trustedDirectoryTarget } from './state-keeper.js';
+import { mutateState, readState, replaceStateUnderLock, trustedDirectoryTarget } from './state-keeper.js';
 import type { WriteWarning } from '../root/index.js';
 
 const DIST = join(dirname(fileURLToPath(import.meta.url)), '..', '..', 'dist', 'coordinatorium');
@@ -47,6 +57,7 @@ beforeEach(() => {
 });
 afterEach(() => {
   beforeSecondLook = null;
+  beforeStagingStat = null;
   failUnlink = null;
   rmSync(dir, { recursive: true, force: true });
 });
@@ -79,6 +90,13 @@ describe('M2: the publisher finishes while a challenger is looking at the second
     };
     (await acquireLock(lock, quick))();
     expect(readdirSync(dir)).toEqual([]);
+  });
+
+  it('staging name removed in the middle of the second look: the challenger waits', async () => {
+    const staging = publishing();
+    beforeStagingStat = () => unlinkSync(staging);
+    await expect(acquireLock(lock, quick)).rejects.toBeInstanceOf(LockTimeoutError);
+    expect(beforeStagingStat).toBeNull();
   });
 
   it('a second name that stays and is not the publisher\'s is still unsafe', async () => {
@@ -124,6 +142,33 @@ describe('LOCK-RELEASE-001: the outcome of a release is observable', () => {
   it('a lock removed while held is reported as already gone', async () => {
     const { warnings } = await write(() => unlinkSync(lock));
     expect(warnings.map((w) => w.code)).toContain('LOCK_ALREADY_GONE');
+  });
+
+  it('without onWarning a release failure becomes a process warning, so no caller loses it', async () => {
+    const emitted = vi.spyOn(process, 'emitWarning').mockImplementation(() => {});
+    try {
+      await mutateState(trustedDirectoryTarget(dir), () => linkSync(lock, join(dir, 'foreign')), quick);
+      expect(emitted).toHaveBeenCalledWith(expect.stringContaining('was not released'), { code: 'LOCK_RELEASE_FAILED' });
+    } finally {
+      emitted.mockRestore();
+    }
+  });
+
+  it('replaceStateUnderLock verifies its write before releasing: a later writer does not look like corruption', async () => {
+    const { state } = await mutateState(trustedDirectoryTarget(dir), () => {}, quick);
+    const next = { ...state, revision: state.revision + 1 };
+    // The release warning is delivered between the release and the return: a writer gets in there.
+    const target = trustedDirectoryTarget(dir, () => writeFileSync(join(dir, 'state.json'), JSON.stringify({ ...next, revision: 99 })));
+    const out = await replaceStateUnderLock(
+      target,
+      () => {
+        linkSync(lock, join(dir, 'foreign'));
+        return { state: next, backupName: null };
+      },
+      quick,
+    );
+    expect(out.state.revision).toBe(next.revision);
+    expect(out.warnings.map((w) => w.code)).toContain('LOCK_RELEASE_FAILED');
   });
 
   it('a failing operation keeps its own error and still delivers the release warning', async () => {

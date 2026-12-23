@@ -385,20 +385,19 @@ function reportWarnings(warnings, onWarning) {
     }
 }
 /**
- * A release never turns a finished write into a failure: what went wrong is a warning of its own. When the
- * operation itself is already failing, the warning is delivered here, because no result will carry it.
+ * A release never turns a finished write into a failure: what went wrong is a warning of its own. Without
+ * `onWarning` it becomes a process warning (hooks and library callers may drop the returned list); when the
+ * operation itself is already failing, it is delivered here, because no result will carry it.
  */
 function noteRelease(outcome, path, warnings, failing, onWarning) {
     const warning = lockReleaseWarning(outcome, path, 'Run `monolith state lock` to inspect it.');
     if (warning === null)
         return;
     warnings.push(warning);
-    if (!failing)
-        return;
-    if (onWarning)
-        reportWarnings([warning], onWarning);
-    else
+    if (!onWarning)
         process.emitWarning(warning.message, { code: warning.code });
+    else if (failing)
+        reportWarnings([warning], onWarning);
 }
 /**
  * Read-modify-write under an exclusive cross-process lock. `mutator`
@@ -456,6 +455,7 @@ export async function replaceStateUnderLock(target, decide, lockOptions) {
     const release = await acquireLock(lockFilePath(stateDir), lockOptions, {}, parent);
     let decision;
     let backupPath = null;
+    let back;
     let failing = true;
     try {
         const filePath = stateFilePath(stateDir);
@@ -475,15 +475,17 @@ export async function replaceStateUnderLock(target, decide, lockOptions) {
             backupPath = join(stateDir, decision.backupName);
         }
         warnings.push(...atomicWriteState(parent, filePath, decision.state));
+        // Read back while still holding the lock: after the release another writer may already have moved on.
+        back = await readState(target);
+        if (JSON.stringify(back) !== JSON.stringify(decision.state)) {
+            reportWarnings(warnings, onWarning);
+            throw new StateCorruptedError(`"${stateFilePath(stateDir)}" does not match what was written${backupPath ? `; the previous content is preserved at "${backupPath}"` : ''}.`);
+        }
         failing = false;
     }
     finally {
         noteRelease(release(), lockFilePath(stateDir), warnings, failing, onWarning);
     }
     reportWarnings(warnings, onWarning);
-    const back = await readState(target);
-    if (JSON.stringify(back) !== JSON.stringify(decision.state)) {
-        throw new StateCorruptedError(`"${stateFilePath(stateDir)}" does not match what was written${backupPath ? `; the previous content is preserved at "${backupPath}"` : ''}.`);
-    }
     return { state: back, backupPath, warnings };
 }

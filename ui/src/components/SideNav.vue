@@ -52,7 +52,7 @@ function onKeydown(event: KeyboardEvent): void {
         :aria-expanded="open"
         @click="open = !open"
       >
-        {{ open ? 'Close menu' : 'Menu' }}
+        <span class="nav-burger" aria-hidden="true" :data-open="open"></span>{{ open ? 'Close menu' : 'Menu' }}
       </button>
     </div>
     <div id="sidebar-panel" class="sidebar-panel" data-testid="sidebar-panel">

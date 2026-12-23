@@ -162,6 +162,9 @@ export interface HandoverExecution {
     relation: 'this-worktree' | 'other-worktree' | 'unowned';
     agent: string | null;
     worktree: string | null;
+    /** The branch the owner record names, and its state in git; null when no branch is recorded. */
+    branch: string | null;
+    git: { base: string | null; exists: boolean | null; unmerged: number | null; uncommitted: boolean | null } | null;
     /** `confirmed-orphaned` only when the owner's worktree no longer exists; silence is `unknown`, never "dead". */
     liveness: 'confirmed-orphaned' | 'unknown' | 'not-applicable';
   }[];

@@ -45,7 +45,7 @@
 .hv-ring-track { stroke: color-mix(in srgb, var(--text) 8%, transparent); stroke-width: 4.2; }
 .hv-ring-seg { stroke: var(--k); stroke-width: 4.2; stroke-linecap: butt; cursor: pointer; filter: drop-shadow(0 0 2px color-mix(in srgb, var(--k) 70%, transparent)); }
 .hv-ring-seg:hover { stroke-width: 5.4; }
-.hv-ring-n { position: absolute; inset: 0 0 12px; display: grid; place-items: center; font: 800 48px/1 ui-monospace, 'SF Mono', Menlo, Consolas, monospace; color: var(--text); pointer-events: none; }
+.hv-ring-n { position: absolute; inset: 0 0 12px; display: grid; place-items: center; font: 800 58.5px/1 ui-monospace, 'SF Mono', Menlo, Consolas, monospace; color: var(--text); pointer-events: none; }
 .hv-ring-k { position: absolute; left: 0; right: 0; top: 60%; text-align: center; font-size: var(--fs-label); letter-spacing: 0.22em; color: var(--muted); pointer-events: none; }
 
 .hv-lv-blocking { --k: var(--hv-coral); } .hv-lv-check { --k: var(--hv-pink); } .hv-lv-metadata { --k: var(--hv-violet); }
@@ -54,7 +54,7 @@
 /* ---- status and reasons ---- */
 .hv-kicker { margin: 0 0 4px; font: 600 var(--fs-meta)/1.2 ui-monospace, 'SF Mono', Menlo, Consolas, monospace; letter-spacing: 0.32em; color: var(--hv-violet); }
 .hv-v2 .hv-verdict-title {
-  margin: 0 0 6px; font-size: clamp(26px, 3.6vw, 34px); letter-spacing: 0.08em; line-height: 1.15; color: var(--text);
+  margin: 0 0 6px; font-size: clamp(31.5px, 4.4vw, 41.5px); letter-spacing: 0.08em; line-height: 1.15; color: var(--text);
   background: linear-gradient(90deg, var(--text), var(--hv-pink) 55%, var(--hv-violet)); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent;
 }
 .hv-st-READY_FOR_REVIEW .hv-verdict-title { background-image: linear-gradient(90deg, var(--text), var(--hv-mint) 60%, var(--hv-cyan)); }
@@ -113,10 +113,10 @@
 .hv-acard > * { position: relative; z-index: 1; }
 .hv-acard:focus-visible { outline: 2px solid var(--k); outline-offset: 2px; }
 .hv-ahead { display: flex; align-items: center; gap: 12px; width: 100%; min-width: 0; }
-.hv-aicon { flex: none; width: 34px; height: 34px; display: grid; place-items: center; border: 1px solid var(--k); border-radius: 9px; color: var(--k); font-size: 16px; font-weight: 700; background: color-mix(in srgb, var(--k) 12%, transparent); }
-.hv-acard .hv-num { font-size: 38px; color: var(--text); text-shadow: 0 0 18px color-mix(in srgb, var(--k) 70%, transparent); }
+.hv-aicon { flex: none; width: 34px; height: 34px; display: grid; place-items: center; border: 1px solid var(--k); border-radius: 9px; color: var(--k); font-size: 19.5px; font-weight: 700; background: color-mix(in srgb, var(--k) 12%, transparent); }
+.hv-acard .hv-num { font-size: 46.5px; color: var(--text); text-shadow: 0 0 18px color-mix(in srgb, var(--k) 70%, transparent); }
 .hv-amain { display: flex; flex-direction: column; min-width: 0; }
-.hv-acard-main .hv-num { font-size: 52px; }
+.hv-acard-main .hv-num { font-size: 63.5px; }
 .hv-acard-main { gap: 8px; }
 .hv-alink { margin-top: 2px; color: var(--k); font-size: var(--fs-secondary); font-weight: 600; }
 .hv-acard .hv-ids { margin-top: auto; }
@@ -191,8 +191,8 @@
 .hv-rb-arc { cursor: default; }
 .hv-rb-arc:hover { stroke-width: 4.2; }
 .hv-rb .hv-ring-track { stroke-width: 4.2; }
-.hv-rb-n { position: absolute; inset: 0 0 10px; display: grid; place-items: center; font: 800 30px/1 ui-monospace, 'SF Mono', Menlo, Consolas, monospace; pointer-events: none; }
-.hv-rb-sm .hv-rb-n { font-size: 18px; inset: 0 0 16px; }
+.hv-rb-n { position: absolute; inset: 0 0 10px; display: grid; place-items: center; font: 800 36.5px/1 ui-monospace, 'SF Mono', Menlo, Consolas, monospace; pointer-events: none; }
+.hv-rb-sm .hv-rb-n { font-size: 22px; inset: 0 0 16px; }
 .hv-rb-k { position: absolute; left: 0; right: 0; top: 58%; text-align: center; font-size: var(--fs-label); letter-spacing: 0.16em; color: var(--muted); pointer-events: none; }
 .hv-rb-sm .hv-rb-k { letter-spacing: 0.04em; top: 56%; }
 .hv-rleg { list-style: none; margin: 0; padding: 0; flex: 1 1 180px; min-width: 0; display: grid; gap: 7px; font-size: var(--fs-secondary); }
@@ -245,7 +245,7 @@
 .hv-br-tr { top: 8px; right: 8px; border-left: 0; border-bottom: 0; transform: translate(22px, -22px); }
 .hv-br-bl { bottom: 8px; left: 8px; border-right: 0; border-top: 0; transform: translate(-22px, 22px); }
 .hv-br-brr { bottom: 8px; right: 8px; border-left: 0; border-top: 0; transform: translate(22px, 22px); }
-.hv-lk { top: 12px; right: 34px; font: 10.5px/1 ui-monospace, 'SF Mono', Menlo, Consolas, monospace; letter-spacing: 0.2em; color: var(--k); opacity: 0; }
+.hv-lk { top: 12px; right: 34px; font: 13px/1 ui-monospace, 'SF Mono', Menlo, Consolas, monospace; letter-spacing: 0.2em; color: var(--k); opacity: 0; }
 .hv-acard:focus-visible .hv-br, .hv-linked .hv-br { opacity: 1; transform: none; }
 .hv-acard:focus-visible .hv-lk { opacity: 1; }
 
@@ -306,12 +306,12 @@
 }
 .hv-din { display: flex; flex-direction: column; min-height: 0; flex: 1 1 auto; padding: 24px 26px; opacity: 0; }
 .hv-dpanel-open .hv-din { opacity: 1; }
-.hv-dtitle { margin: 0 56px 4px 0; font-size: 22px; line-height: 1.25; display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap; }
-.hv-dcount { font: 800 22px/1 ui-monospace, 'SF Mono', Menlo, Consolas, monospace; color: var(--k); }
+.hv-dtitle { margin: 0 56px 4px 0; font-size: 27px; line-height: 1.25; display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap; }
+.hv-dcount { font: 800 27px/1 ui-monospace, 'SF Mono', Menlo, Consolas, monospace; color: var(--k); }
 .hv-dsub { margin: 0; color: var(--muted); font-size: var(--fs-secondary); }
 .hv-dx {
   position: absolute; top: 12px; right: 12px; z-index: 2; width: 44px; height: 44px; border-radius: 10px; cursor: pointer;
-  border: 1px solid var(--control-border); background: color-mix(in srgb, var(--text) 5%, transparent); color: var(--text); font-size: 22px; line-height: 1;
+  border: 1px solid var(--control-border); background: color-mix(in srgb, var(--text) 5%, transparent); color: var(--text); font-size: 27px; line-height: 1;
 }
 .hv-dx:hover { border-color: var(--k); }
 .hv-dx:focus-visible, .hv-dlink:focus-visible { outline: 2px solid var(--k); outline-offset: 2px; }

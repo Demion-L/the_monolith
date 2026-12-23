@@ -10,7 +10,7 @@ import { compareStrings } from '../brief/selectors.js';
 import { buildGovernanceReport } from '../governance/check.js';
 import { loadStoryAuthority, readDashboardModel, resolveStoryStateIn, storyIdentity } from '../readmodel/index.js';
 import { assessAll, assessFailures, evidenceStore, listEvidence, EVIDENCE_REL } from './evidence.js';
-import { readGitView } from './git.js';
+import { readBranchStates, readGitView } from './git.js';
 import { buildExecutionStatus } from '../hooks/execution-status.js';
 import { resolveWorktreeRoot } from '../coordinatorium/context.js';
 import { existsSync } from 'fs';
@@ -183,16 +183,18 @@ export function buildHandoverReport(projectRoot, deps = {}) {
     // ---- Execution discipline ----
     const exec = buildExecutionStatus(projectRoot);
     const here = resolveWorktreeRoot(projectRoot);
-    const activeContexts = (hist?.missions ?? [])
-        .filter((m) => m.status === 'in_progress')
-        .slice(0, MAX_HANDOVER_REFS)
+    const inProgress = (hist?.missions ?? []).filter((m) => m.status === 'in_progress').slice(0, MAX_HANDOVER_REFS);
+    const branchStates = readBranchStates(projectRoot, inProgress.flatMap((m) => (m.owner?.branch ? [m.owner.branch] : [])));
+    const activeContexts = inProgress
         .map((m) => {
         const o = m.owner ?? null;
+        const branch = o?.branch ?? null;
+        const git = branch === null ? null : branchStates.get(branch) ?? null;
         if (o === null)
-            return { missionId: m.id, relation: 'unowned', agent: null, worktree: null, liveness: 'not-applicable' };
+            return { missionId: m.id, relation: 'unowned', agent: null, worktree: null, branch, git, liveness: 'not-applicable' };
         if (o.worktree === here)
-            return { missionId: m.id, relation: 'this-worktree', agent: o.agent, worktree: o.worktree, liveness: 'not-applicable' };
-        return { missionId: m.id, relation: 'other-worktree', agent: o.agent, worktree: o.worktree, liveness: existsSync(o.worktree) ? 'unknown' : 'confirmed-orphaned' };
+            return { missionId: m.id, relation: 'this-worktree', agent: o.agent, worktree: o.worktree, branch, git, liveness: 'not-applicable' };
+        return { missionId: m.id, relation: 'other-worktree', agent: o.agent, worktree: o.worktree, branch, git, liveness: existsSync(o.worktree) ? 'unknown' : 'confirmed-orphaned' };
     });
     const managed = exec.config.mode === 'managed' && exec.config.status === 'ok';
     const ownsActive = activeContexts.some((c) => c.relation === 'this-worktree');

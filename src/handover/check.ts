@@ -12,7 +12,7 @@ import { buildGovernanceReport } from '../governance/check.js';
 import { loadStoryAuthority, readDashboardModel, resolveStoryStateIn, storyIdentity } from '../readmodel/index.js';
 import type { DashboardReadModel, HistoryMissionView, KnowledgeItemView } from '../readmodel/index.js';
 import { assessAll, assessFailures, evidenceStore, listEvidence, EVIDENCE_REL, type EvidenceLevel } from './evidence.js';
-import { readGitView } from './git.js';
+import { readBranchStates, readGitView } from './git.js';
 import { buildExecutionStatus } from '../hooks/execution-status.js';
 import { resolveWorktreeRoot } from '../coordinatorium/context.js';
 import { existsSync } from 'fs';
@@ -195,14 +195,16 @@ export function buildHandoverReport(projectRoot: string, deps: HandoverDeps = {}
   // ---- Execution discipline ----
   const exec = buildExecutionStatus(projectRoot);
   const here = resolveWorktreeRoot(projectRoot);
-  const activeContexts: HandoverReport['execution']['activeContexts'] = (hist?.missions ?? [])
-    .filter((m) => m.status === 'in_progress')
-    .slice(0, MAX_HANDOVER_REFS)
+  const inProgress = (hist?.missions ?? []).filter((m) => m.status === 'in_progress').slice(0, MAX_HANDOVER_REFS);
+  const branchStates = readBranchStates(projectRoot, inProgress.flatMap((m) => (m.owner?.branch ? [m.owner.branch] : [])));
+  const activeContexts: HandoverReport['execution']['activeContexts'] = inProgress
     .map((m) => {
       const o = m.owner ?? null;
-      if (o === null) return { missionId: m.id, relation: 'unowned' as const, agent: null, worktree: null, liveness: 'not-applicable' as const };
-      if (o.worktree === here) return { missionId: m.id, relation: 'this-worktree' as const, agent: o.agent, worktree: o.worktree, liveness: 'not-applicable' as const };
-      return { missionId: m.id, relation: 'other-worktree' as const, agent: o.agent, worktree: o.worktree, liveness: existsSync(o.worktree) ? ('unknown' as const) : ('confirmed-orphaned' as const) };
+      const branch = o?.branch ?? null;
+      const git = branch === null ? null : branchStates.get(branch) ?? null;
+      if (o === null) return { missionId: m.id, relation: 'unowned' as const, agent: null, worktree: null, branch, git, liveness: 'not-applicable' as const };
+      if (o.worktree === here) return { missionId: m.id, relation: 'this-worktree' as const, agent: o.agent, worktree: o.worktree, branch, git, liveness: 'not-applicable' as const };
+      return { missionId: m.id, relation: 'other-worktree' as const, agent: o.agent, worktree: o.worktree, branch, git, liveness: existsSync(o.worktree) ? ('unknown' as const) : ('confirmed-orphaned' as const) };
     });
   const managed = exec.config.mode === 'managed' && exec.config.status === 'ok';
   const ownsActive = activeContexts.some((c) => c.relation === 'this-worktree');

@@ -1,0 +1,33 @@
+/* Phone layout, all themes (owner request). Loaded last. The goal is width: one gutter instead of three,
+   a one-row header, two tiles per row. `:root[data-skin]` matches the specificity of the theme rules. */
+.nav-burger { display: none; }
+
+@media (max-width: 899px) {
+  :root[data-skin] .nav-toggle { display: inline-grid; place-items: center; width: 44px; height: 40px; padding: 0; font-size: 0; }
+  :root[data-skin] .nav-toggle .nav-burger { display: block; font-size: 22px; line-height: 1; }
+}
+
+@media (max-width: 600px) {
+  /* The project name is already in the menu bar above: the second header keeps only its controls. */
+  :root[data-skin] .topbar { min-height: 0; padding: 6px 8px; justify-content: flex-end; }
+  :root[data-skin] .topbar .project { display: none; }
+  :root[data-skin] .topbar-right { width: auto; margin-left: auto; }
+  :root[data-skin] .content { padding: 8px 6px; gap: 10px; }
+  :root[data-skin] .content .panel:not(.xg-fs) { padding: 10px 6px; }
+  :root[data-skin] .content .panel :is(.mc-head, .mc-card, .mc-strip, .card, .phase, .dcard, .hv-verdict, .hv-sc, .hv-block) { padding: 14px 12px; }
+  :root[data-skin] .content .panel :is(.mc-milestone, .mc-brow, .mc-ckpt, .mc-objective .mc-statusbar) { padding: 10px; }
+  :root[data-skin] .content .panel .mc-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  :root[data-skin] .content .panel .mc-tiles > li:last-child:nth-child(odd) { grid-column: 1 / -1; }
+  :root[data-skin] .content .panel .mc-tile { padding: 12px 10px; }
+  :root[data-skin] .content .mc-chips li { flex-wrap: wrap; row-gap: 2px; }
+  :root[data-skin] .content .mc-chip-k { white-space: nowrap; }
+}
+
+.nav-burger::before { content: '☰'; }
+.nav-burger[data-open='true']::before { content: '✕'; }
+
+/* Refresh moves up beside the menu button when the header row has room and holds nothing else. */
+@media (min-width: 360px) and (max-width: 600px) {
+  :root[data-skin] .shell-main > .topbar:not(:has(select)) { position: absolute; top: 8px; right: 64px; z-index: 3; padding: 0; border: 0; background: transparent; }
+  :root[data-skin] .shell-main > .topbar:not(:has(select)) button { min-height: 40px; }
+}

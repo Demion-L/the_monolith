@@ -16,3 +16,8 @@
 
 - Origin: supplied by the owner (2026-12-22) as `Subtle Indigo Deep Space Starfield.png` (1672×941); the original is unchanged.
 - Method: converted to WebP at quality 90, same size and proportions.
+
+## elegant-glass-bg.webp
+
+- Origin: supplied by the owner (2026-12-23) as `Obsidian Glass Monument in Shadow.png` (1672×941) for the Elegant Glass theme; the original is unchanged. How the image was made was not stated.
+- Method: converted to WebP at quality 84, same size and proportions.

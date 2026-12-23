@@ -6,16 +6,35 @@
 .mc-ticon { display: none; }
 
 /* ======================================================= Elegant Glass ================================================= */
-:root[data-skin='classic'] {
+:root {
+  /* The one frame: every box border is painted with it (cards here and in overview.css, inner boxes below). */
   --frame: linear-gradient(140deg, color-mix(in srgb, var(--c-active) 45%, var(--border)), var(--border) 40%, color-mix(in srgb, var(--c-mission) 40%, var(--border)));
 }
-:root[data-skin='classic'] .content .panel :is(.card:not(.hist-card), .phase, .dcard, .hv-v2, .hv-passport, .hv-acard, .hv-sc, .hv-block, .mc-attn li, .xg-details) {
+/* Cards are see-through, so the frame cannot be a background under the fill: it is a masked ring on ::after. */
+:root[data-skin='classic'] { --glass-fill: color-mix(in srgb, var(--hv-surface-base) 70%, transparent); }
+:root[data-skin='classic'] .content .panel :is(.card:not(.hist-card), .phase, .dcard, .hv-v2, .hv-passport, .hv-acard, .hv-sc, .hv-block, .mc-attn li) {
+  position: relative; border: 1px solid transparent; border-radius: 14px; box-shadow: none; background: var(--glass-fill);
+}
+:root[data-skin='classic'] .content .panel :is(.card:not(.hist-card), .phase, .dcard, .hv-v2, .hv-passport, .hv-acard, .hv-sc, .hv-block, .mc-attn li)::after {
+  content: ''; position: absolute; inset: 0; width: auto; height: auto; padding: 1px; border-radius: inherit; pointer-events: none;
+  opacity: 1; filter: none; transform: none; background: var(--frame);
+  -webkit-mask: linear-gradient(black 0 0) content-box, linear-gradient(black 0 0);
+  -webkit-mask-composite: xor;
+  mask: linear-gradient(black 0 0) content-box exclude, linear-gradient(black 0 0);
+}
+:root[data-skin='classic'] .content .panel :is(.mc-card, .mc-tile, .mc-strip) { background: var(--glass-fill); }
+/* The graph details box is positioned over the canvas: it stays opaque. */
+:root[data-skin='classic'] .content .panel .xg-details {
   border: 1px solid transparent; border-radius: 14px; box-shadow: none;
-  /* --hv-surface-base is the opaque theme surface: inside Handover the plain tokens are see-through. */
   background: linear-gradient(var(--hv-surface-base), var(--hv-surface-base)) padding-box, var(--frame) border-box;
 }
+/* Inner boxes: the same frame. The fill is opaque, otherwise the frame gradient would show through it.
+   Borders that carry a status (coloured or dashed) and control borders keep their own colour. */
+:root[data-skin='classic'] .content :is(.mc-brow, .mc-statusbar, .mc-stag, .mc-chips li, .mc-meta li, .mc-ladder li, .mc-att-list > li, .hist-toolbar, .hist-chip, .hist-result, .hv-calm, .hv-glass, .hv-tile, .hv-ids code, .tabs, .xg-notice, .roadmap) {
+  border: 1px solid transparent;
+  background: linear-gradient(color-mix(in srgb, var(--text) 4%, var(--hv-surface-base)) 0 0) padding-box, var(--frame) border-box;
+}
 :root[data-skin='classic'] .content .panel :is(.hv-v2, .hv-acard, .hv-sc, .hv-block)::before,
-:root[data-skin='classic'] .content .panel :is(.hv-v2, .hv-acard, .hv-sc, .hv-block, .hv-passport)::after,
 :root[data-skin='classic'] .content .panel .hv-passport::before { content: none; }
 :root[data-skin='classic'] .content .panel :is(.hv-aicon, .hv-bicon) { display: none; }
 :root[data-skin='classic'] .content .panel :is(.hv-num, .hv-ring-n, .hv-rb-n) { text-shadow: none; }
@@ -26,6 +45,16 @@
 /* Graph controls follow the theme; the scene itself keeps its own look. */
 :root[data-skin='classic'] .content .xg-toolbar button { border: 1px solid var(--control-border); background: var(--surface-2); color: var(--text); box-shadow: none; }
 :root[data-skin='classic'] .content .xg-toolbar button:hover:not(:disabled) { border-color: var(--accent); }
+
+/* Background picture (owner's choice): one fixed layer; surfaces above it are see-through, cards stay opaque. */
+:root[data-skin='classic'] { background: var(--bg); }
+:root[data-skin='classic'] body { background: transparent; isolation: isolate; }
+:root[data-skin='classic'] body::before {
+  content: ''; position: fixed; inset: 0; z-index: -1; pointer-events: none;
+  background: url('../assets/elegant-glass-bg.webp') center bottom / cover no-repeat;
+}
+:root[data-skin='classic'] :is(.sidebar, .topbar) { background: color-mix(in srgb, var(--hv-surface-base) 46%, transparent); }
+:root[data-skin='classic'] .content .panel:not(.xg-fs) { background: color-mix(in srgb, var(--hv-surface-base) 42%, transparent); }
 
 /* ===================================================== Cosmic Glass ============================================== */
 /* A colour per category. */

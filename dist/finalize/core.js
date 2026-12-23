@@ -516,7 +516,8 @@ export function activeStoryIdentityOfActiveMd(activeMdContent) {
         return { ok: false, reason: 'active.md has no "## Current Story" section' };
     if (cur === 'ambiguous')
         return { ok: false, reason: 'active.md has more than one "## Current Story" section' };
-    return activeStoryIdentity(sectionBody(lines, cur));
+    // Untrimmed: `sectionBody` would strip the indentation of the first line, and the field must start its line.
+    return activeStoryIdentity(lines.slice(cur.start + 1, cur.end).map((l) => l.replace(/\r$/, '')).join('\n'));
 }
 /** Values of the structural `**Story:**` field lines (outside code fences and HTML comments). */
 function structuralStoryFields(currentStoryBody) {
@@ -873,6 +874,10 @@ function plan(ctx, p) {
     const someDone = targets.some((t) => t.state === 'done');
     const ready = checks.every((c) => c.status === 'PASS');
     const status = allDone ? 'ALREADY_FINALIZED' : ready ? 'READY' : 'NOT_READY';
+    const activeSha = () => {
+        const d = readDoc(ctx.projectRoot, `${ctx.root}/memory/working/active.md`);
+        return d.kind === 'present' ? d.sha : d.kind;
+    };
     const digest = sha(JSON.stringify({
         v: 1,
         proposal: p,
@@ -881,6 +886,8 @@ function plan(ctx, p) {
         required: reqShas,
         evidence: [integrity.sha, governance.sha],
         config: [ctx.config.requiredDocs, ctx.config.allowedDocs],
+        // ADR-029: the `active` target's base is "DONE" once Last Finalization matches, so bind the file itself.
+        ...(preserved === null ? {} : { active: activeSha() }),
     }));
     const finalText = (rel) => {
         const it = internals.find((i) => i.target.path === rel);

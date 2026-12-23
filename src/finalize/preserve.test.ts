@@ -103,6 +103,8 @@ describe('preserve: single story', () => {
     ['the field is inside a comment', '## Current Story\n\n<!--\n**Story:** BETA-1 — x\n-->\n'],
     ['there is no active story', '## Current Story\n\nNo active story.\n'],
     ['two Story lines', '## Current Story\n\n**Story:** BETA-1 — x\n**Story:** OTHER-1 — y\n'],
+    ['the field is an indented code block', '## Current Story\n\n    **Story:** BETA-1 — example only\n'],
+    ['the field follows a tab', '## Current Story\n\n\t**Story:** BETA-1 — example only\n'],
     ['two Current Story sections', '## Current Story\n\n**Story:** BETA-1 — x\n\n## Current Story\n\n**Story:** BETA-1 — x\n'],
   ])('fails closed and writes nothing when %s', async (_name, section) => {
     const dir = await instance(section);
@@ -123,6 +125,37 @@ describe('preserve: single story', () => {
       expect((await applyFinalization(dir, proposal('A-1'), plan.digest)).status).toBe('REFUSED');
       expect(snapshot(dir)).toEqual(before);
     }
+  });
+
+  it('checks the active story even when Last Finalization already names the story and other targets are pending', async () => {
+    const dir = await instance();
+    const index = '.monolith/memory/working/story-index.md';
+    const clean = read(dir, index);
+    const p = proposal('A-1');
+    await applyFinalization(dir, p, planFinalization(dir, p).digest);
+    write(dir, index, clean);
+    const plan = planFinalization(dir, p);
+    expect(plan.status).toBe('READY');
+    write(dir, ACTIVE, read(dir, ACTIVE).replace('open work', 'other work'));
+    expect((await applyFinalization(dir, p, plan.digest)).status).toBe('REFUSED');
+    write(dir, ACTIVE, read(dir, ACTIVE).replace('BETA-1 —', 'OTHER-1 —'));
+    expect(planFinalization(dir, p).status).toBe('NOT_READY');
+    expect(read(dir, index)).toBe(clean);
+  });
+
+  it('refuses a write that would change how the preserved section reads', async () => {
+    const dir = await instance();
+    const s = read(dir, ACTIVE);
+    const last = /## Last Finalization[\s\S]*?(?=\n(?:## |---))/.exec(s)![0];
+    const moved = s.replace(last, '').replace('## Current Story', () => `${last}\n\n## Current Story`);
+    write(dir, ACTIVE, moved);
+    const p = proposal('A-1');
+    p.story.title = 'open <!-- comment';
+    const before = snapshot(dir);
+    const plan = planFinalization(dir, p);
+    expect(plan.status).toBe('NOT_READY');
+    expect(plan.targets.find((t) => t.id === 'active')!.reason).toContain('preserved "## Current Story"');
+    expect(snapshot(dir)).toEqual(before);
   });
 
   it('refuses a hand-built proposal that preserves the story it finalizes', async () => {
@@ -215,7 +248,7 @@ describe('preserve: campaign', () => {
     ['preserve mixed with none', manifest([['A-1'], ['B-1', 'none']]), /incompatible expectations/],
     ['preserve mixed with contains', manifest([['A-1', { contains: 'A-1' }], ['B-1']]), /incompatible expectations/],
     ['two different preserved ids', manifest([['A-1'], ['B-1', { preserve: 'BETA-2' }]]), /incompatible expectations/],
-    ['the preserved story is a campaign member', manifest([['A-1'], ['BETA-1', { preserve: 'OTHER-1' }]]), /declared preserved|incompatible/],
+    ['the preserved story is a campaign member', manifest([['A-1'], ['BETA-1', { preserve: 'OTHER-1' }]]), /story BETA-1 is declared preserved/],
   ])('is NOT_READY with %s', async (_name, m, re) => {
     const dir = await instance();
     const before = snapshot(dir);

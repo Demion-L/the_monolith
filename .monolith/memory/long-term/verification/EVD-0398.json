@@ -1,15 +1,15 @@
 {
   "schema": 1,
-  "id": "EVD-0352",
+  "id": "EVD-0398",
   "storyId": "BETA-020",
-  "command": "pnpm test:ui",
+  "command": "pnpm typecheck",
   "result": "pass",
   "exitCode": 0,
   "provenance": "OBSERVED",
   "source": "monolith evidence run",
-  "recordedAt": "2026-12-23T11:50:12.629Z",
+  "recordedAt": "2026-12-23T11:50:22.461Z",
   "gitHead": "be054ec4798c81f257db80382aa5b7b13b907be4",
   "dirty": true,
   "note": null,
-  "durationMs": 51722
+  "durationMs": 8707
 }

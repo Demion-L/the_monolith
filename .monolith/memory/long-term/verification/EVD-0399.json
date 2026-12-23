@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "id": "EVD-0354",
+  "id": "EVD-0399",
   "storyId": "BETA-020",
   "command": "pnpm typecheck:ui",
   "result": "pass",

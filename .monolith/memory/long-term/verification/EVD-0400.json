@@ -1,15 +1,15 @@
 {
   "schema": 1,
-  "id": "EVD-0356",
+  "id": "EVD-0400",
   "storyId": "BETA-020",
-  "command": "node dist/cli/index.js governance check",
-  "result": "pass",
-  "exitCode": 0,
+  "command": "pnpm check:build-integrity",
+  "result": "fail",
+  "exitCode": 1,
   "provenance": "OBSERVED",
   "source": "monolith evidence run",
-  "recordedAt": "2026-12-23T11:50:50.824Z",
+  "recordedAt": "2026-12-23T11:50:49.331Z",
   "gitHead": "be054ec4798c81f257db80382aa5b7b13b907be4",
   "dirty": true,
   "note": null,
-  "durationMs": 880
+  "durationMs": 2853
 }

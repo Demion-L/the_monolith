@@ -35,15 +35,15 @@ This document does not independently define the active phase.
 
 **Reconstruction note (2026-12-20, MEMORY-RECONSTRUCTION-001, Mission MIS-0033):** this file said "Beta 1" and "Phase 2 accepted" — both stale. The title above is kept as registered (identifiers are preserved); the scope has since grown across Beta 1…6 (roadmap Phases 6–11). Whether BETA-020 is closed, split or retitled is an **owner decision**. The roadmap phases and the state of every merged item are in `roadmap-index.md` (reconstructed from git, ADRs, tags, Missions and Evidence; `STATE-DRIFT-001` in `tech-debt.md`).
 
-Registered, finalized Stories: 5 (`story-index.md`, all in Phase 1). Merged but **not finalized** work is the large majority; a campaign package for 36 of 48 reviewed Stories is prepared for owner approval (`.monolith/reports/memory-reconstruction-001-campaign.manifest.json`, explained in `memory-reconstruction-001-report.md`) and **has not been applied**. BETA-020 stays open by owner decision; the campaign keeps this section unchanged through `{"preserve": "BETA-020"}` (ADR-029, accepted 2026-12-23) and waits for the owner's acceptance and digest approval. Do not remove this Story to get past a gate.
+Registered, finalized Stories: 41 (`story-index.md`). On 2026-12-23 the owner accepted 36 of 48 reviewed Stories (DEC-2026-0006) and campaign MEMORY-RECONSTRUCTION-001 finalized them; the other 12 stay unfinalized with reasons in `roadmap-index.md`. BETA-020 stays open by owner decision: the campaign left this Story in place through `{"preserve": "BETA-020"}` (ADR-029). Do not remove this Story to get past a gate.
 
 ---
 
 ## Last Finalization
 
-**Story:** CONTEXT-001A — MONOLITH Context Gateway: `monolith brief`
-**Date:** 2026-10-22
-**Capsule:** `.monolith/memory/working/phases/phase-1/stories/story-context-001a-monolith-brief.md`
+**Story:** BETA-001 — Structured update/validate/reconcile output; version 0.2.0-beta.1
+**Date:** 2026-12-23
+**Capsule:** `.monolith/memory/working/phases/phase-11/stories/story-beta-001.md`
 
 ---
 

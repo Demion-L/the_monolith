@@ -79,3 +79,15 @@ Updated by the finalize-story skill when a story records a decision that is not 
 **Decision:** The owner accepted ADR-029 and the implementation results of MIS-0052. The owner did **not** approve all 48 Stories: a retrospective acceptance per Story comes first, without re-developing delivered subsystems.
 **Consequences:** `campaign apply` is not authorized. The matrix is `.monolith/reports/memory-reconstruction-001-acceptance.md`; BETA-020 is not finalized.
 
+
+---
+
+## DEC-2026-0006 — Retrospective acceptance of 36 Stories and approval of their campaign
+
+**Date:** 2026-12-23
+**Story:** BETA-020 — memory reconstruction (Mission MIS-0033)
+**Status:** Active
+
+**Context:** The acceptance matrix proposed 14 Stories as ready, 22 as acceptable with documented limitations, 1 not ready and 11 unknown.
+**Decision:** The owner accepted the 14 and the 22 (with their documented limitations) and approved `campaign apply` for digest `82957eaf6a17f40cba33a48ae8fb3a47399716f22c3f3b0cbc036bd25c1c0398` only. BETA-020 stays active; the other 12 are not finalized.
+**Consequences:** Applied 2026-12-23 at HEAD `01c5567`. Acceptance of the Security Stories does **not** mean that G-LOCK passed, that SEC-001B.3 / TOCTOU is closed, that any other registered Security debt is resolved, or that STATE-003 is allowed.

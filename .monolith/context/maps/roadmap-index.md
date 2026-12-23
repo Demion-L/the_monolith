@@ -21,7 +21,7 @@ recorded before; where a fact is not recorded it says UNKNOWN.
 
 - **Phases are themes, not a strict time line.** Themes overlap; the order is the order of the owner's preliminary architectural
   reference, checked against dates. The arrows Mission Control draws between phases are document order, **not dependencies**.
-- **Only `memory/working/story-index.md` records finalized Stories** (5 at the time of writing). A Story is linked to a Phase by its
+- **Only `memory/working/story-index.md` records finalized Stories** (41 after campaign MEMORY-RECONSTRUCTION-001 of 2026-12-23: 5 earlier and 36 finalized retroactively; the finalization date is not the merge date). A Story is linked to a Phase by its
   position there. The tables below describe other work **descriptively**; a row in a table is not a registered Story.
 - **Phase `Status` uses the existing four values and means one thing: delivery of the phase's own Goal.** `COMPLETE` = every
   deliverable named in the Goal is merged to `main`. `IN PROGRESS` = a deliverable named in the
@@ -86,13 +86,13 @@ Git shows the project's first commit on 2026-06-21 (`validate` prototype, Webway
 | Item | What git / documents show | State | Date | Evidence |
 | ---- | ------------------------- | ----- | ---- | -------- |
 | Init Safety | `createEmptyDirs()` `.gitkeep` truncation closed; part of the COORDINATORIUM-002 capsule | COMPLETED (inside COORDINATORIUM-002) | 2026-10-21 | merge `bcb5a64` |
-| SELF-AWARENESS-001 | `monolith brief` Freshness | MERGED · OWNER-ACCEPTED (functional; date not recorded; source: roadmap-index.md and HANDOFF.md at commit `49ac866`) · not finalized | 2026-10-27 | `8ea1ad2`, merge `fe6661a` |
-| SELF-AWARENESS-002 | `monolith brief --reconcile` | MERGED · OWNER-ACCEPTED (functional; date not recorded; source: roadmap-index.md and HANDOFF.md at commit `49ac866`) · not finalized | 2026-10-27 | merge `cc822cf` |
+| SELF-AWARENESS-001 | `monolith brief` Freshness | MERGED · OWNER-ACCEPTED (functional; date not recorded; source: roadmap-index.md and HANDOFF.md at commit `49ac866`) · FINALIZED 2026-12-23 (accepted with limitations) | 2026-10-27 | `8ea1ad2`, merge `fe6661a` |
+| SELF-AWARENESS-002 | `monolith brief --reconcile` | MERGED · OWNER-ACCEPTED (functional; date not recorded; source: roadmap-index.md and HANDOFF.md at commit `49ac866`) · FINALIZED 2026-12-23 | 2026-10-27 | merge `cc822cf` |
 | KNOWLEDGE-001, -002, -002B | Canonical knowledge routing; ownership alignment (Webway split); hypothesis migration | MERGED · not finalized · acceptance UNKNOWN | 2026-10-28 | merges `75f15ce`, `6aa5fdf` |
-| ERG-001A | Canonical identity and deterministic resolution (supersedes ADR-007) | MERGED · not finalized · acceptance UNKNOWN | 2026-10-28 | merge `08a2f98` |
-| KNOWLEDGE-003 | ADR-020 canonical knowledge identity (`accepted`) | MERGED · not finalized | 2026-10-29 | merge `98e8ca7` |
+| ERG-001A | Canonical identity and deterministic resolution (supersedes ADR-007) | MERGED · FINALIZED 2026-12-23 (accepted with limitations) | 2026-10-28 | merge `08a2f98` |
+| KNOWLEDGE-003 | ADR-020 canonical knowledge identity (`accepted`) | MERGED · FINALIZED 2026-12-23 (accepted with limitations) | 2026-10-29 | merge `98e8ca7` |
 | IDEA-001A…F, IDEA-002A/B | Idea Store (`monolith idea`), `CAPTURE_IDEA` route, parked ideas in `brief` | MERGED · not finalized · acceptance UNKNOWN | 2026-10-30…31 | merges `88a3f57`, `24ff6f2`, `6bb4045` |
-| KA-001 | Independent knowledge attribution (ADR-023 `accepted`) | MERGED · not finalized | 2026-11-11 | `8f55f69`, review `9fe2bbb`, `63decc3`, `f25f23d` |
+| KA-001 | Independent knowledge attribution (ADR-023 `accepted`) | MERGED · FINALIZED 2026-12-23 (accepted with limitations) | 2026-11-11 | `8f55f69`, review `9fe2bbb`, `63decc3`, `f25f23d` |
 | STATE-001, MEM-001 | State retention & compaction; memory lifecycle | PLANNED (backlog, registration only; first step is an AUDIT) | 2026-10-22 | `tech-debt.md` |
 | IDEA-001, IDEA-002 | Project History Bootstrap; Decision Lineage & Supersession Tracking | PLANNED (Idea Store, `inbox`); this reconstruction is a manual instance of IDEA-001 | 2026-10-30 | `monolith idea list` |
 
@@ -108,12 +108,12 @@ Git shows the project's first commit on 2026-06-21 (`validate` prototype, Webway
 
 | Item | What git / documents show | State | Date | Evidence |
 | ---- | ------------------------- | ----- | ---- | -------- |
-| SEC-001A | `monolithRoot` containment (ADR-009 `accepted`) | MERGED · not finalized | 2026-10-22 | `fcd6481` (in the ancestry of merge `4a58dae`) |
-| SEC-002 | Static `validate`, no `import()` of project code (ADR-011 `accepted`) | MERGED · not finalized | 2026-10-22 | merge `4a58dae` |
-| SEC-001B.1 / SEC-001B.1-R | Bounded safe reads; unified read contract (ADR-014 `accepted`) | MERGED · not finalized | 2026-10-23 | merges `d006562`, `c3a428b` |
-| SEC-001B.2 | Safe writes, explicit write scope (ADR-012 `accepted`) | MERGED · not finalized | 2026-10-23 | merge `4bc7b9d` |
+| SEC-001A | `monolithRoot` containment (ADR-009 `accepted`) | MERGED · FINALIZED 2026-12-23 (accepted with limitations; G-LOCK not passed) | 2026-10-22 | `fcd6481` (in the ancestry of merge `4a58dae`) |
+| SEC-002 | Static `validate`, no `import()` of project code (ADR-011 `accepted`) | MERGED · FINALIZED 2026-12-23 (accepted with limitations; G-LOCK not passed) | 2026-10-22 | merge `4a58dae` |
+| SEC-001B.1 / SEC-001B.1-R | Bounded safe reads; unified read contract (ADR-014 `accepted`) | MERGED · FINALIZED 2026-12-23 (accepted with limitations; G-LOCK not passed) | 2026-10-23 | merges `d006562`, `c3a428b` |
+| SEC-001B.2 | Safe writes, explicit write scope (ADR-012 `accepted`) | MERGED · FINALIZED 2026-12-23 (accepted with limitations; G-LOCK not passed) | 2026-10-23 | merge `4bc7b9d` |
 | SEC-001B.3 | TOCTOU threat model (ADR-013) | DOCUMENTED only; ADR `proposed`; not implemented | 2026-10-23 | merge `8d67a4b` |
-| LOCK-RELEASE-001, LOCK-FIX-001/002 | Lock hardening, `acquireLock` option validation (F-1) | MERGED · not finalized; ADR-015 superseded by ADR-028 (lock v3, `accepted` 2026-12-22); LOCK-RELEASE-001 open | 2026-10-23…28 | merge `2529964` |
+| LOCK-RELEASE-001, LOCK-FIX-001/002 | Lock hardening, `acquireLock` option validation (F-1) | MERGED · LOCK-FIX-002 FINALIZED 2026-12-23 (accepted with limitations), the rest of the row not finalized; ADR-015 superseded by ADR-028 (lock v3, `accepted` 2026-12-22); LOCK-RELEASE-001 open | 2026-10-23…28 | merge `2529964` |
 | ADR-016 | Bounded state and checkpoint history | DOCUMENTED only; `proposed` | 2026-10-23 | `docs/adr/` |
 | Alpha.4 security remediation | git-evidence parsing hardening (`378db3d`), attribution scope (A4-SEC-03/05), safe-write staging ABA fix (`f9581b7`) | MERGED · reviewed (independent review rounds in commits); owner acceptance UNKNOWN | 2026-11-11…15 | commits cited |
 
@@ -147,10 +147,10 @@ Git shows the project's first commit on 2026-06-21 (`validate` prototype, Webway
 
 | Item | What git / documents show | State | Date | Evidence |
 | ---- | ------------------------- | ----- | ---- | -------- |
-| DISCOVERY-001B-1 … 001C-G | Safe traversal, deterministic fact extraction, documentation analyzer, project map renderer and composer, unified orchestration (ADR-021 `accepted`; ADR-024 optional language analyzers `deferred`) | MERGED · not finalized | 2026-10-31…11-01 | merges `99ed44c`, `2857a25`, `a4a41b8`, `c04dff3`, `0905d3d`, `9d67855` |
+| DISCOVERY-001B-1 … 001C-G | Safe traversal, deterministic fact extraction, documentation analyzer, project map renderer and composer, unified orchestration (ADR-021 `accepted`; ADR-024 optional language analyzers `deferred`) | MERGED · 001B-1, -2, -2D, -3 FINALIZED 2026-12-23 (accepted with limitations); 001C and 001C-G not finalized | 2026-10-31…11-01 | merges `99ed44c`, `2857a25`, `a4a41b8`, `c04dff3`, `0905d3d`, `9d67855` |
 | Shared operational state | Mission state in the git common dir (schema v3), `state adopt` | MERGED | 2026-11-16 | `465c7cb` |
 | Recovery packet, PreCompact hook | Part of the handover/evidence work | MERGED · not finalized | 2026-11-20 | `63e3b42` |
-| SPEC-001A | Conversational project discovery slice; first-contact hook | MERGED · VERIFIED then (EVD-0007…0014, re-registered as EVD-0019…0026, `STALE` now) · linked Mission MIS-0006 (umbrella BETA-020) · not finalized | 2026-12-08…09 | `5541c12`, `ce92f02` |
+| SPEC-001A | Conversational project discovery slice; first-contact hook | MERGED · VERIFIED then (EVD-0007…0014, re-registered as EVD-0019…0026, `STALE` now) · linked Mission MIS-0006 (umbrella BETA-020) · FINALIZED 2026-12-23 | 2026-12-08…09 | `5541c12`, `ce92f02` |
 | SPEC-001 | Interactive Specification Gateway | PLANNED (IDEA-004, `inbox`) | 2026-11-18 | `monolith idea list` |
 | DOCINT-001 | Documentation reference integrity | PLANNED (candidate, feasibility study only) | 2026-11-04 | `tech-debt.md` |
 
@@ -167,7 +167,7 @@ Git shows the project's first commit on 2026-06-21 (`validate` prototype, Webway
 | Item | What git / documents show | State | Date | Evidence |
 | ---- | ------------------------- | ----- | ---- | -------- |
 | UI-000 | Architecture (ADR-010) | DOCUMENTED · ADR accepted | 2026-10-22 | merge `1ff4d5d` |
-| UI-001A, UI-001B.1/.2/.3 | Dashboard skeleton, typed read model, loopback HTTP API, live data | MERGED · not finalized | 2026-10-23…26 | `da612a4`, `c99fa70`, `34eb93d`, `a7c81a5` |
+| UI-001A, UI-001B.1/.2/.3 | Dashboard skeleton, typed read model, loopback HTTP API, live data | MERGED · FINALIZED 2026-12-23 (001A and 001B.2 accepted with limitations) | 2026-10-23…26 | `da612a4`, `c99fa70`, `34eb93d`, `a7c81a5` |
 | UI-002B…F, UI-003A/D | Skin infrastructure, sidebar shell, Cosmic Glass, visual audit, animated navigation, appearance and typography | MERGED · not finalized | 2026-10-27…11-04 | merges `56082ac`…`306edb6`, `174b41b`, `c468e56` |
 | `monolith ui` launcher | CLI launcher and README | MERGED | 2026-10-28 | merge `838e3ff` |
 | BETA-020 Mission Control phases 1–3 | Structured overview/roadmap, interactive diagnostics, Roadmap Navigator, hypotheses/ADR (UI-004, UI-006) | MERGED · umbrella Story BETA-020 still open | 2026-11-12…17 | `75bc380`, `214bc4a`, `c9d32b6`, merges `e3eb1e9`, `462f93e` |
@@ -190,7 +190,7 @@ Git shows the project's first commit on 2026-06-21 (`validate` prototype, Webway
 | Item | What git / documents show | State | Date | Evidence |
 | ---- | ------------------------- | ----- | ---- | -------- |
 | Roadmap is the sole active-phase authority | `monolith governance` rule | MERGED | 2026-11-18 | `8736d10` |
-| GOV-EVOLUTION-BETA2 | Governance check, format docs and templates, opt-in hooks, honest diagnostics | MERGED · completed Mission MIS-0001 · not finalized | 2026-11-20 | `183d9d7`, `3cddd2d`, `5f37730` |
+| GOV-EVOLUTION-BETA2 | Governance check, format docs and templates, opt-in hooks, honest diagnostics | MERGED · completed Mission MIS-0001 · FINALIZED 2026-12-23 | 2026-11-20 | `183d9d7`, `3cddd2d`, `5f37730` |
 | Managed Execution (Beta 3) | Mission enrollment, ownership, handoff, PreToolUse adapter | MERGED · completed Mission MIS-0003 · not finalized | 2026-11-21 | `527d832`, `ff57aad` |
 | Session attribution, managed core | Superseded sessions, `--require-managed`, repo-local `monolith` | MERGED · not finalized | 2026-12-07…08 | merges `32f5892`, `67191a1` |
 | Mission continuity | Never displace a live owner session silently; session-end release; handoff | MERGED · completed Mission MIS-0010 (and MIS-0014) · not finalized | 2026-12-14 | `85656c9`, merge `0879f9b` |
@@ -210,10 +210,10 @@ Git shows the project's first commit on 2026-06-21 (`validate` prototype, Webway
 
 | Item | What git / documents show | State | Date | Evidence |
 | ---- | ------------------------- | ----- | ---- | -------- |
-| DOCSYNC-001…007, ADR-022 | `monolith finalize plan` / `apply` (ADR-022 `accepted`) | MERGED · not finalized | 2026-11-02 | merge `f528c2e` |
-| DOGFOOD-002/003/005, PSC-002/004/004A | Parser and core hardening, update verdict | MERGED · not finalized | 2026-11-04 | merges `c46b8d0`, `b4cba9d`, `d243d86`, `35f48af`, `e80835a` |
-| FIN-001, FIN-002, FIN-003 | Formatter-stable capsules, state consistency report, frontmatter comparison | MERGED · not finalized | 2026-11-11…21 | `cfebeb3`, `1e1c5e5`, `d6f5024` |
-| ACCOUNT-001 / Evidence store | Evidence store with freshness, handover check | MERGED · completed Mission MIS-0002 (linked story ACCOUNT-001) · EVD-0001…0006 `OBSERVED` but `STALE` · not finalized | 2026-11-20 | `63e3b42`, `cfeee2d` |
+| DOCSYNC-001…007, ADR-022 | `monolith finalize plan` / `apply` (ADR-022 `accepted`) | MERGED · DOCSYNC-001 FINALIZED 2026-12-23 (accepted with limitations); -002…007 are not separate records | 2026-11-02 | merge `f528c2e` |
+| DOGFOOD-002/003/005, PSC-002/004/004A | Parser and core hardening, update verdict | MERGED · DOGFOOD-005 FINALIZED 2026-12-23; the others not finalized | 2026-11-04 | merges `c46b8d0`, `b4cba9d`, `d243d86`, `35f48af`, `e80835a` |
+| FIN-001, FIN-002, FIN-003 | Formatter-stable capsules, state consistency report, frontmatter comparison | MERGED · FINALIZED 2026-12-23 | 2026-11-11…21 | `cfebeb3`, `1e1c5e5`, `d6f5024` |
+| ACCOUNT-001 / Evidence store | Evidence store with freshness, handover check | MERGED · completed Mission MIS-0002 (linked story ACCOUNT-001) · EVD-0001…0006 `OBSERVED` but `STALE` · FINALIZED 2026-12-23 (accepted with limitations) | 2026-11-20 | `63e3b42`, `cfeee2d` |
 | Campaign finalization | `monolith finalize campaign plan` / `apply` | MERGED · completed Mission MIS-0016 · EVD-0088…0093 (`STALE`; EVD-0090 is a FAILED full-suite run kept as history) · not finalized | 2026-12-15 | merge `d97e01a` |
 | Retroactive finalization (ADR-029) | `expectedCurrentStory: {"preserve": "<id>"}`: merged work is finalized while another story stays active | MERGED · VERIFIED then (EVD-0351…0358) · design OWNER-ACCEPTED (DEC-2026-0003) · not finalized | 2026-12-23 | Mission MIS-0052, `9240b4c`…`a3e04c4` |
 | ADR-027 | Research Mission outcome | `proposed` | 2026-12-15 | merge `b8841a6` |
@@ -231,11 +231,11 @@ Git shows the project's first commit on 2026-06-21 (`validate` prototype, Webway
 | Item | What git / documents show | State | Date | Evidence |
 | ---- | ------------------------- | ----- | ---- | -------- |
 | Shared Agent Transport PoC | MCP + CLI on Durable State (experimental) | MERGED · completed Mission MIS-0005 · not finalized | 2026-12-08 | merge `23d653a` |
-| AGENT-COMM-001A | Versioned reports and review feedback | MERGED · VERIFIED then (EVD-0027…0029, `STALE`) · not finalized | 2026-12-09 | `6331827`, merge `87e98c2` |
-| AGENT-COMM-001B | Opt-in asyncRewake waiter | MERGED · completed Mission MIS-0015 · VERIFIED then (EVD-0083…0087; EVD-0087 is a FAILED run kept as history) · not finalized | 2026-12-15 | merge `cf87831` |
+| AGENT-COMM-001A | Versioned reports and review feedback | MERGED · VERIFIED then (EVD-0027…0029, `STALE`) · FINALIZED 2026-12-23 (accepted with limitations) | 2026-12-09 | `6331827`, merge `87e98c2` |
+| AGENT-COMM-001B | Opt-in asyncRewake waiter | MERGED · completed Mission MIS-0015 · VERIFIED then (EVD-0083…0087; EVD-0087 is a FAILED run kept as history) · FINALIZED 2026-12-23 (accepted with limitations) | 2026-12-15 | merge `cf87831` |
 | AGENT-COMM-001D | Terminal Bridge PoC | EVIDENCE REPORTED only (EVD-0044…0048, verdict PARTIALLY_FEASIBLE); no merge found · not accepted | 2026-12-14 | `5ead287`, `a9d326f` |
-| TRANSPORT-ACCEPT-001 | Close the Durable Task on accepted review | MERGED · OWNER-ACCEPTED design (owner chose Option B, `tech-debt.md`) · VERIFIED then (EVD-0033/0034/0036…0039, `STALE`) · not finalized | 2026-12-14 | merge `cf0f087` |
-| MONOLITH-SELF-001, Project Observer MCP, TODO over Idea Store | Read-only self-inspection and observer tools | MERGED · completed Mission MIS-0009 · EVD-0067/0068/0070 `OBSERVED` (EVD-0069 failed, kept) · not finalized | 2026-12-14 | `85e3f2f`, `171e158`, merge `d506be8` |
+| TRANSPORT-ACCEPT-001 | Close the Durable Task on accepted review | MERGED · OWNER-ACCEPTED design (owner chose Option B, `tech-debt.md`) · VERIFIED then (EVD-0033/0034/0036…0039, `STALE`) · FINALIZED 2026-12-23 | 2026-12-14 | merge `cf0f087` |
+| MONOLITH-SELF-001, Project Observer MCP, TODO over Idea Store | Read-only self-inspection and observer tools | MERGED · completed Mission MIS-0009 · EVD-0067/0068/0070 `OBSERVED` (EVD-0069 failed, kept) · MONOLITH-SELF-001 FINALIZED 2026-12-23 (accepted with limitations) | 2026-12-14 | `85e3f2f`, `171e158`, merge `d506be8` |
 | Safe Agent Bridge | Executor inbox, review feedback, watch | MERGED · completed Missions MIS-0008, MIS-0011 · not finalized | 2026-12-14 | `fa3a854` |
 | ADR-025, ADR-026 | Independent AI review protocol; Review Gate | `proposed` (owner decisions); Review Gate v1 TODO is registered in the transport inbox | 2026-12-09 | `docs/adr/` |
 
@@ -267,13 +267,36 @@ Git shows the project's first commit on 2026-06-21 (`validate` prototype, Webway
 
 | Item | What git / documents show | State | Date | Evidence |
 | ---- | ------------------------- | ----- | ---- | -------- |
-| RELEASE-001, DIST-002, BRAND-001, `monolith update` (DX-UPDATE-001…008) | Alpha packaging, README, instance updater | MERGED · not finalized | 2026-10-29…11-01 | merges `47e44f0`, `462caf5` |
+| RELEASE-001, DIST-002, BRAND-001, `monolith update` (DX-UPDATE-001…008) | Alpha packaging, README, instance updater | MERGED · RELEASE-001, DIST-002, DX-UPDATE-001 FINALIZED 2026-12-23 (DX-UPDATE-001 accepted with limitations); BRAND-001 and DX-UPDATE-002…008 not finalized | 2026-10-29…11-01 | merges `47e44f0`, `462caf5` |
+| CLI-UX-001, BETA-001 | CLI output style; structured update/validate/reconcile output, version 0.2.0-beta.1 | MERGED · FINALIZED 2026-12-23 | see capsules | `phases/phase-11/stories/` |
 | Alpha tags | `v0.1.0-alpha.0` (10-29), `.1` (11-02), `.2` (11-03), `.3` (11-05), `.4` (11-15) | TAGGED; publication of each alpha not re-verified here | see left | `git tag` |
 | `0.2.0-beta.1` | Mission Control, structured read models | TAGGED 2026-11-19; release notes say PUBLISHED | 2026-11-19 | `docs/release/0.2.0-beta.1.md` |
 | `0.2.0-beta.2`, `.4`, `.5` | Governance/Handover; Managed Execution line; Multi-agent line | TAGGED; `AGENTS.md` records them as published betas (`beta.5` published, Mission MIS-0017) | 2026-11-20…12-16 | tags |
 | `0.2.0-beta.3` | | TAGGED 2026-11-21, never published | 2026-11-21 | `AGENTS.md` |
 | `0.2.0-beta.6` | Single-source version (IDEA-011), release-version gate, Codex/multi-agent docs | TAGGED `v0.2.0-beta.6` (2026-12-17); **not published**; held by the owner | 2026-12-17 | `863d395`; Mission MIS-0020 (open, another worktree) |
 | `0.2.0-beta.7` — Hyper Release | Public release named by the owner (task statement of 2026-12-23) | PLANNED · not tagged, not published; the record DEC-2026-0002 is in local commit `827a31c`, not yet in `main` | 2026-12-23 | Mission MIS-0020 |
+
+---
+
+## Not finalized after campaign MEMORY-RECONSTRUCTION-001
+
+12 of the 48 reviewed items were excluded by the owner-approved scope (DEC-2026-0006). Basis for each:
+`.monolith/reports/memory-reconstruction-001-acceptance.md`.
+
+| Story | Acceptance | Why excluded |
+| ----- | ---------- | ------------ |
+| DISCOVERY-001C | NOT READY | create-only publication (ADR-021) is not built and no deferral is recorded (DISCOVERY-PUBLISH-001) |
+| DISCOVERY-001C-G | UNKNOWN | no recorded specification to check against |
+| KNOWLEDGE-001 | UNKNOWN | no specification or criteria; no tests |
+| KNOWLEDGE-002 | UNKNOWN | no specification or criteria; documentation work |
+| UI-002B | UNKNOWN | no specification; visual acceptance not recorded |
+| UI-002C | UNKNOWN | no specification; visual acceptance not recorded |
+| UI-002D | UNKNOWN | no specification; visual acceptance not recorded |
+| UI-002E | UNKNOWN | no specification; visual acceptance not recorded |
+| UI-002F | UNKNOWN | no specification; visual acceptance not recorded |
+| UI-003A | UNKNOWN | no specification; visual acceptance not recorded |
+| UI-003D | UNKNOWN | no specification; visual acceptance not recorded |
+| BRAND-001 | UNKNOWN | no recorded criteria; README assessment is the owner's |
 
 ---
 
@@ -302,6 +325,15 @@ Active Story: BETA-020 — open umbrella Story (see `active.md`)
 | Phase | Finalized Stories | Status |
 | ----- | ----------------- | ------ |
 | 1 | 5 (1.1, 1.3, COORDINATORIUM-001/002, CONTEXT-001A) | COMPLETE |
-| 2 | 0 own (3 finalized Stories of Phase 1 belong here thematically) | IN PROGRESS |
-| 3–7, 9–11 | 0 | IN PROGRESS (see each Basis; none implies active development except as the Basis says) |
-| 8 | 0 | COMPLETE (Goal delivered; not finalized; not an acceptance) |
+| 2 | 5 own (3 Stories of Phase 1 belong here thematically) | IN PROGRESS |
+| 3 | 6 | IN PROGRESS |
+| 4 | 0 | IN PROGRESS |
+| 5 | 5 | IN PROGRESS |
+| 6 | 4 | IN PROGRESS |
+| 7 | 1 | IN PROGRESS |
+| 8 | 6 | COMPLETE |
+| 9 | 4 | IN PROGRESS |
+| 10 | 0 | IN PROGRESS |
+| 11 | 5 | IN PROGRESS |
+
+Finalization does not change a phase's Status: that means delivery of the phase Goal (see each Basis).

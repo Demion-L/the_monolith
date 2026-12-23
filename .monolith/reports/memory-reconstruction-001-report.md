@@ -6,6 +6,8 @@ authority: informative
 
 # MEMORY-RECONSTRUCTION-001 — Campaign Finalization Plan
 
+> **Обновление 2026-12-23:** владелец утвердил digest (DEC-2026-0006), 36 Stories финализированы; `story-index.md` содержит 41 Story. Текст ниже описывает состояние до применения.
+
 Mission MIS-0033, Story BETA-020. Редакция 2026-12-23, по `main` `a3e04c4` плюс эта актуализация (первая редакция: 2026-12-20).
 **Это не реестр и не источник истины:** состояния фаз живут в `roadmap-index.md`, финализированные Stories только в `story-index.md`.
 **Ничего не финализировано; `campaign apply` не запускался.**

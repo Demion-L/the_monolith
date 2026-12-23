@@ -7,20 +7,14 @@ stability: volatile
 ## Last Integrity Check
 
 **Status:** PASS
-**Date:** 2026-10-22
-**Story:** CONTEXT-001A — MONOLITH Context Gateway: `monolith brief`
+**Date:** 2026-12-23
+**Story:** BETA-001 — Structured update/validate/reconcile output; version 0.2.0-beta.1
 
-**Checks:**
-- [x] typecheck: tsc clean, 0 errors
-- [x] build: tsc clean, 0 errors; tracked `dist/` identical to a fresh build (`git status` clean after build)
-- [x] Tests: 374/374 pass (scriptorium 75, graph 63, coordinatorium 93, brief 122, init 15, cli/init-args 6)
-- [x] `git diff --check`: clean
-- [x] Post-merge (fast-forward of `feat/context-001a-brief`, `b8c4f1c`, into main) validation repeated on main
-- [x] CLI smoke on this repository: `brief`, `brief --strict`, `brief --max-chars 6000` exit 0 / COMPLETE; `--max-chars 300 --strict` exit 2 / INCOMPLETE; `--max-chars 0` and unknown flag exit 1
-- [x] Read-only invariant: file tree snapshot identical before/after all `brief` runs
-- [x] Deterministic output: two runs byte-identical
-- [x] Budget sweep 1–4000 chars on the real corpus: no over-budget output, no nondeterminism, no `COMPLETE` with missing ADR/protocol entries
-- [x] ADR dogfood: brief lists ADR-001/002/003 (`.monolith/adr`) and ADR-007/008 (`docs/adr`, via `contextGateway.adrDirs`), statuses taken from frontmatter
-- [x] Sanitization: hostile filename/id/provenance verified on real CLI stdout (one `Completeness:` line, no raw ESC, no forged headings)
-- [x] Documentation Synchronization: README.md, AGENTS.md, CLAUDE.md, package.json, docs/architecture/toolkit-pipeline.md, scaffold templates, roadmap/governance indexes checked against the implementation (see the finalization commit)
-- [ ] Known open: SEC-001 (`monolithRoot` containment), TD-009 — registered in tech-debt.md, not part of this story
+**Source:** campaign MEMORY-RECONSTRUCTION-001; written by `monolith finalize campaign` from OBSERVED `monolith evidence run` records that were VERIFIED at the campaign plan; not a hand-written attestation.
+**Records:**
+- EVD-0366: `npx tsc --noEmit` → pass (OBSERVED, exit 0, HEAD d3cba44ff437)
+- EVD-0367: `node scripts/check-build-integrity.mjs` → pass (OBSERVED, exit 0, HEAD d3cba44ff437)
+- EVD-0369: `npx vitest run --reporter=dot` → pass (OBSERVED, exit 0, HEAD d3cba44ff437)
+- EVD-0371: `pnpm test:ui` → pass (OBSERVED, exit 0, HEAD d3cba44ff437)
+- EVD-0372: `npx vue-tsc --noEmit -p ui/tsconfig.json` → pass (OBSERVED, exit 0, HEAD d3cba44ff437)
+- EVD-0381: `npx vitest run src/brief/reconcile.test.ts src/cli/output.test.ts src/cli/style.test.ts src/cli/ui.test.ts src/ideas/agent-integration.test.ts src/init/init-safety.test.ts src/managed/managed.test.ts src/update/update.test.ts` → pass (OBSERVED, exit 0, HEAD d3cba44ff437)

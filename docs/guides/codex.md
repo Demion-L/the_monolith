@@ -1,6 +1,6 @@
 # MONOLITH with OpenAI Codex
 
-> **Availability.** Included in `@latysh-development/monolith@0.2.0-beta.7` and later (`monolith hook install --host codex`).
+> **Availability.** Included in `@latysh-development/monolith@0.2.0` and later (`monolith hook install --host codex`).
 > Exercised against **codex-cli 0.167.2** only. Not equivalent to the Claude Code integration: see "What is and is not guaranteed" below.
 > Evidence levels: real-Codex runs from the Multi-Agent campaign are *reported*; for beta.7 the packaged adapter was checked with real `codex exec` 0.167.2 sessions, with the hook trust review bypassed.
 
@@ -11,7 +11,7 @@ hosts that call the **same** Core. Nothing is duplicated for Codex: one Mission 
 ## Quick start (5 minutes)
 
 ```bash
-npm install -g @latysh-development/monolith@beta     # a version that includes `hook install --host codex`
+npm install -g @latysh-development/monolith          # a version that includes `hook install --host codex`
 cd my-project && git init                             # MONOLITH state lives in the git common dir
 monolith init --yes
 monolith hook install --host codex --managed          # writes .codex/hooks.json and .codex/config.toml (only if absent)

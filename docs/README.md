@@ -56,8 +56,10 @@ docs/
 │
 └── release/                         — release preparation (not architecture)
     ├── alpha-installation.md        — verified install/CLI commands for 0.1.0-alpha.0 (DIST-002)
-    ├── 0.2.0-beta.7.md              — current release notes and known limitations
-    ├── 0.2.0-beta.7-acceptance.md   — final acceptance checklist and results
+    ├── 0.2.0.md                     — current release notes and known limitations
+    ├── 0.2.0-acceptance.md          — final acceptance checklist and results
+    ├── 0.2.0-beta.7.md              — notes of the unpublished beta.7 candidate
+    ├── 0.2.0-beta.7-acceptance.md   — its acceptance record
     ├── 0.2.0-beta.6.md              — notes of the unpublished beta.6 stage
     └── devhunt-launch-kit.md        — draft launch materials (not published)
 ```

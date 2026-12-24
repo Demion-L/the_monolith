@@ -7,9 +7,9 @@ MONOLITH Core is host-agnostic; a *host integration* is a thin boundary that fee
 | Agent | Status | Verified with | Guide |
 |---|---|---|---|
 | Claude Code | **Supported** | real agent (since 0.2.0-beta) | [claude-code.md](../guides/claude-code.md) |
-| OpenAI Codex (CLI) | **Supported since `0.2.0-beta.7`** (newer and less mature than Claude Code; hooks need the owner's trust) | real `codex-cli 0.167.2` through `codex exec` from the beta.7 tarball, hook trust review bypassed | [codex.md](../guides/codex.md) |
-| Qwen Code | **Experimental** (in the package since `0.2.0-beta.7`) | synthetic payloads and the built CLI; **no real agent** (not installed) | [qwen-code.md](../guides/qwen-code.md) |
-| Kiro CLI | **Experimental** (in the package since `0.2.0-beta.7`) | synthetic payloads and the built CLI; **no real agent** (`kiro-cli 1.22.0` installed, not logged in) | [kiro.md](../guides/kiro.md) |
+| OpenAI Codex (CLI) | **Supported since `0.2.0`** (newer and less mature than Claude Code; hooks need the owner's trust) | real `codex-cli 0.167.2` through `codex exec` from the beta.7 tarball, hook trust review bypassed | [codex.md](../guides/codex.md) |
+| Qwen Code | **Experimental** (in the package since `0.2.0`) | synthetic payloads and the built CLI; **no real agent** (not installed) | [qwen-code.md](../guides/qwen-code.md) |
+| Kiro CLI | **Experimental** (in the package since `0.2.0`) | synthetic payloads and the built CLI; **no real agent** (`kiro-cli 1.22.0` installed, not logged in) | [kiro.md](../guides/kiro.md) |
 | Everything else below | **Unsupported** (research only) | official documentation, **not run** | – |
 
 ## What each host gets

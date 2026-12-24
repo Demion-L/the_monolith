@@ -1,7 +1,7 @@
-# MONOLITH — DevHunt Launch Kit (0.2.0-beta.7)
+# MONOLITH — DevHunt Launch Kit (0.2.0)
 
 Draft materials for the owner and the official site. **Nothing here has been published, posted or submitted.**
-Claims map to behaviour recorded in the [release notes](./0.2.0-beta.7.md), with its evidence levels (observed / synthetic / reported / not verified).
+Claims map to behaviour recorded in the [release notes](./0.2.0.md), with its evidence levels (observed / synthetic / reported / not verified).
 
 ## Key messages
 
@@ -40,7 +40,7 @@ taking over the same work, and a Mission can continue from one agent to the othe
 integrations are not equivalent (see the matrix). An experimental local MCP server lets a planning assistant read project status,
 register TODO proposals and exchange approved tasks; approval always stays with the owner.
 
-## Release highlights (0.2.0-beta.7)
+## Release highlights (0.2.0)
 
 - OpenAI Codex integration: `monolith hook install --host codex`.
 - Cross-agent Mission continuity between Claude Code and Codex; Mission Control shows previous owners.
@@ -52,7 +52,7 @@ register TODO proposals and exchange approved tasks; approval always stays with 
 
 | Capability | Claude Code | OpenAI Codex |
 |---|---|---|
-| Project context at session start | Yes (real agent) | Yes; owner must trust the hook; real runs reported, real `codex exec` runs for beta.7, trust review bypassed |
+| Project context at session start | Yes (real agent) | Yes; owner must trust the hook; real runs reported, real `codex exec` runs for 0.2.0, trust review bypassed |
 | Mission auto-enrolment / Managed Execution deny | Yes, opt-in, hook-routed calls only | Yes, opt-in, hook-routed calls only; enforcement unverifiable by MONOLITH until the owner trusts the hook |
 | Cross-agent Mission continuity | Yes | Yes (synthetic for the Claude side) |
 | Checkpoints, evidence, finish | Agent protocol (CLI) | Agent protocol (CLI) |
@@ -65,7 +65,7 @@ register TODO proposals and exchange approved tasks; approval always stays with 
 ## Install
 
 ```bash
-npm install -g @latysh-development/monolith@beta
+npm install -g @latysh-development/monolith
 ```
 
 ## Quick start
@@ -84,13 +84,13 @@ monolith ui          # then open the printed http://127.0.0.1:4173
 
 ## Known limitations (state them up front)
 
-Pre-release (beta), not production-stable; CLI and formats may change. Claude Code and Codex are **not** functionally equivalent; Codex
+Stable release of a 0.x line: CLI and formats may still change in a later minor version; experimental parts stay experimental. Claude Code and Codex are **not** functionally equivalent; Codex
 hooks need the owner's trust and MONOLITH cannot verify it; there is no automatic wake-up of Codex; Codex Cloud, Windows and macOS
 are unverified. Managed Execution is a guard against accidents, not a security boundary. Evidence is not tamper-evident. The dashboard
 is read-only, loopback-only, unauthenticated. The MCP server is experimental and local (static bearer token, no OAuth); ChatGPT use
 was demonstrated on Latysh Development's own infrastructure and is not a universal supported hosted integration; `serve --read-only`
 removes only the TODO tools. MONOLITH does not guarantee that code or agent actions are correct.
-Full list: [Known limitations](./0.2.0-beta.7.md#known-limitations).
+Full list: [Known limitations](./0.2.0.md#known-limitations).
 
 ## Do not claim
 
@@ -101,5 +101,5 @@ enforcement; a universal hosted ChatGPT integration; MONOLITH Enterprise feature
 
 - Documentation: https://github.com/Demion-L/the_monolith/tree/main/docs
 - GitHub: https://github.com/Demion-L/the_monolith
-- npm: https://www.npmjs.com/package/@latysh-development/monolith *(live after publication of 0.2.0-beta.7)*
-- GitHub Release: https://github.com/Demion-L/the_monolith/releases/tag/v0.2.0-beta.7 *(live after publication)*
+- npm: https://www.npmjs.com/package/@latysh-development/monolith *(live after publication of 0.2.0)*
+- GitHub Release: https://github.com/Demion-L/the_monolith/releases/tag/v0.2.0 *(live after publication)*

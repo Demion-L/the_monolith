@@ -7,9 +7,9 @@ stability: volatile
 
 # CLI Reference
 
-Commands of the `monolith` CLI (`src/cli/index.ts`). MONOLITH `0.2.0-beta.7` is a
-pre-release, published under the `beta` dist-tag
-(`npm install -g @latysh-development/monolith@beta`; the previous alpha is
+Commands of the `monolith` CLI (`src/cli/index.ts`). MONOLITH `0.2.0` is the
+current release, published under the `latest` dist-tag
+(`npm install -g @latysh-development/monolith`; the previous alpha is
 `@alpha`, see the
 [README](../../README.md#quick-start)). From a clone, run `monolith` after
 `npm link`, or `node dist/cli/index.js`. The examples below use `monolith`.

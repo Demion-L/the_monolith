@@ -1,9 +1,9 @@
 # Quick Start
 
-Every command below was run against the packaged `0.2.0-beta.7` tarball in a fresh directory.
+Every command below was run against the packaged `0.2.0` tarball in a fresh directory.
 
 ```bash
-npm install -g @latysh-development/monolith@beta
+npm install -g @latysh-development/monolith
 mkdir my-project && cd my-project && git init
 monolith init --yes                    # scaffolds .monolith/, AGENTS.md, CLAUDE.md, monolith.config.json, .claude/settings.json
 git add -A && git commit -m "init monolith"
@@ -32,4 +32,4 @@ Close a Story with owner approval: `monolith finalize plan --proposal p.json`, r
 `monolith finalize campaign plan|apply --manifest m.json` ([CLI reference](../reference/cli.md#monolith-finalize-campaign)).
 
 Next: [Claude Code integration](./claude-code.md) · [Codex integration](./codex.md) · [MCP setup](./mcp-setup.md) · [CLI reference](../reference/cli.md) ·
-[Known limitations](../release/0.2.0-beta.7.md#known-limitations).
+[Known limitations](../release/0.2.0.md#known-limitations).

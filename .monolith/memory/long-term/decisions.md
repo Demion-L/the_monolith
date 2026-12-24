@@ -47,7 +47,7 @@ Updated by the finalize-story skill when a story records a decision that is not 
 
 **Date:** 2026-12-23
 **Story:** BETA-020 — Beta 6 release readiness (Mission MIS-0020)
-**Status:** Active
+**Status:** Superseded by DEC-2026-0009
 
 **Context:** `v0.2.0-beta.6` is tagged on an earlier commit and was never published; the code has moved on since.
 **Decision:** The owner approved `0.2.0-beta.7` as the version of the public Hyper Release. Beta 6 remains an unpublished development stage and the existing tag `v0.2.0-beta.6` is not moved.
@@ -125,3 +125,16 @@ Updated by the finalize-story skill when a story records a decision that is not 
 **Context:** The owner's release instruction of 2026-12-23 ("Operation: The Hyper Release") asked to prepare the finalization of the umbrella Story. No separate acceptance criteria were ever recorded for BETA-020.
 **Decision:** The owner allows the finalization if the required checks pass and the acceptance criteria are met. The approval was given in advance, not for a specific plan digest.
 **Consequences:** The executing agent read the criteria as checks 1–10 of [`0.2.0-beta.7-acceptance.md`](../../../docs/release/0.2.0-beta.7-acceptance.md) plus the recorded owner visual acceptances (DEC-2026-0004, DEC-2026-0007). Finalizing is not publication: npm and the tag stay the owner's decision. It does not mean G-LOCK passed, Durable State security is accepted, or the 12 excluded Stories are finalized.
+
+---
+
+## DEC-2026-0009 — The Hyper Release is the stable 0.2.0
+
+**Date:** 2026-12-24
+**Story:** release promotion (no active Story)
+**Status:** Active
+**Supersedes:** DEC-2026-0002
+
+**Context:** `0.2.0-beta.7` was prepared and accepted against its checklist but never tagged or published.
+**Decision:** The owner promotes it to the stable release `0.2.0`, "The Hyper Release", with no new functional scope. It is published under `latest`; `beta` points to the same version so that older instructions keep working. Existing Git tags are not moved or deleted. Publication waits for the owner's confirmation of the new artifact.
+**Consequences:** Stable does not mean that unverified platforms are supported or that technical debt is gone: the known limitations are kept, experimental components stay experimental, and G-LOCK (ADR-016 §14.2) is not passed by this decision.

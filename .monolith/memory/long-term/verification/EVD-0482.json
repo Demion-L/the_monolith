@@ -1,0 +1,15 @@
+{
+  "schema": 1,
+  "id": "EVD-0482",
+  "storyId": "G-LOCK",
+  "command": "pnpm vitest run src/coordinatorium src/durable/prune-attempt-binding.test.ts --reporter=verbose",
+  "result": "pass",
+  "exitCode": 0,
+  "provenance": "OBSERVED",
+  "source": "monolith evidence run",
+  "recordedAt": "2026-12-24T05:14:45.499Z",
+  "gitHead": "4606a8eaa7422be0fcf0d6ba56d1a5bf3a2d30ed",
+  "dirty": true,
+  "note": null,
+  "durationMs": 31977
+}

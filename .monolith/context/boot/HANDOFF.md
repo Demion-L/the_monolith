@@ -37,6 +37,10 @@ G-LOCK items ([report](../../../docs/architecture/G-LOCK-CLOSEOUT-REPORT.md)).
 
 ---
 
+Later the same day: G-LOCK passed (DEC-2026-0010) and publication was authorized (DEC-2026-0011).
+
+---
+
 ## Historical: the CONTEXT-001A session (2026-10-22) — kept for lineage, superseded by the sections above
 
 - Integrated CONTEXT-001A into `main` by local fast-forward merge of

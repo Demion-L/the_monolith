@@ -185,7 +185,7 @@ Git shows the project's first commit on 2026-06-21 (`validate` prototype, Webway
 
 **Goal:** Make autonomous work traceable: governance checks, format contracts, Mission enrollment, ownership and handoff, host hooks. Period: 2026-11-18 … ongoing.
 
-**Basis:** Development continued through 2026-12-22 (Managed Execution reliability). ADR-016 and its gate G-LOCK are open; the lock protocol has had no independent re-verification.
+**Basis:** Development continued through 2026-12-22 (Managed Execution reliability). The gate G-LOCK passed on 2026-12-24 after independent AI re-verification (DEC-2026-0010); ADR-016 stays `proposed` and STATE-003 is not started.
 
 | Item | What git / documents show | State | Date | Evidence |
 | ---- | ------------------------- | ----- | ---- | -------- |

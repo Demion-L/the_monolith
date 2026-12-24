@@ -138,3 +138,26 @@ Updated by the finalize-story skill when a story records a decision that is not 
 **Context:** `0.2.0-beta.7` was prepared and accepted against its checklist but never tagged or published.
 **Decision:** The owner promotes it to the stable release `0.2.0`, "The Hyper Release", with no new functional scope. It is published under `latest`; `beta` points to the same version so that older instructions keep working. Existing Git tags are not moved or deleted. Publication waits for the owner's confirmation of the new artifact.
 **Consequences:** Stable does not mean that unverified platforms are supported or that technical debt is gone: the known limitations are kept, experimental components stay experimental, and G-LOCK (ADR-016 §14.2) is not passed by this decision.
+
+---
+
+## DEC-2026-0010 — G-LOCK passed: owner approvals for the State Lock Protocol
+
+**Date:** 2026-12-24
+**Story:** G-LOCK (ADR-016 §14.2); no active Story
+**Status:** Active
+
+**Context:** After the closeout (`docs/architecture/G-LOCK-CLOSEOUT-REPORT.md`) two gate conditions waited for the owner. The original SEC-RECOVERY-001 report is not in the repository.
+**Decision:** The owner (1) approves scenarios S1–S7 as the agreed replacement for the missing SEC-RECOVERY-001 scenario; (2) approves the ADR-028 amendment of 2026-12-23 and the described deviations from ADR-015; (3) accepts the documented limitations and the remaining MINOR findings as technical debt; (4) directs that G-LOCK is set to PASSED if all four conditions hold on the integrated revision.
+**Consequences:** Checked on `4606a8e` (EVD-0482, 344 tests, none skipped; no `src/` or `dist/` change since the re-audited `b2cc3b8` other than one Durable State test): all four hold, **G-LOCK = PASSED**. The independent reviews were AI agents that did not write the code, not a human. Passing the gate does not accept ADR-016 and does not start STATE-003.
+
+---
+
+## DEC-2026-0011 — Owner authorization to publish MONOLITH 0.2.0
+
+**Date:** 2026-12-24
+**Story:** release 0.2.0 (no active Story)
+**Status:** Active
+
+**Decision:** The owner authorizes publication of exactly `latysh-development-monolith-0.2.0.tgz`, SHA-256 `a58edc9415f6d34b2e558bc8286f163a82cfb92c806e686731bfeccd618a93ef`, with `latest` and `beta` pointing to `0.2.0`, then the tag `v0.2.0` and the GitHub Release "MONOLITH 0.2.0 — THE HYPER RELEASE". A changed tarball needs a new confirmation.
+**Consequences:** Existing tags are not touched. No functional changes, no STATE-003, no SphynX update, no publication of private Ideas.

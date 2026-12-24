@@ -168,6 +168,12 @@ independent review found two defects, both fixed: a spurious `LockUnsafeError` w
 hardlink check (M2), and a live owner judged dead across time namespaces (H1). F-4 and M2 are fixed. F-3 (zombie owner)
 stays by design; a claim left by a second crash stays operator-only. Regression: `src/coordinatorium/lock-closeout.test.ts`.
 
+**Owner acceptance (2026-12-24, DEC-2026-0010):** the documented lock limitations and remaining MINOR findings (ADR-028
+amendment, closeout report) are accepted as technical debt. G-LOCK = PASSED; this does not authorize STATE-003.
+
+**REPRO-MODE-001 (2026-12-24, open):** `tsc` creates `dist/cli/index.js` with mode 644 while Git tracks 755, so a build after
+deleting `dist/` gives another tarball hash with identical contents. Installed packages are not affected.
+
 **RETENTION-LOSER-001 (2026-12-23, open):** a pruner that loses the race between its marker read and `loadFull` gets
 `TASK_PRUNED` instead of a refusal; `applyRetention` catches only `RetentionRefusedError`, so `retention --apply` stops
 and skips the later candidates. No data is lost and a rerun recovers. Pre-existing; found by the review of `a1ce7fe`.

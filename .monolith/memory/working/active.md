@@ -42,7 +42,7 @@ Previous recorded story: **BETA-020 — Interactive Mission Control & Project Un
 
 ## Current Operational Focus
 
-As of 2026-12-24: the stable release `0.2.0` ("The Hyper Release", DEC-2026-0009) is prepared from the never-published beta.7 candidate (roadmap Phase 11). Publishing to npm and creating the tag `v0.2.0` wait for the owner. G-LOCK (ADR-016 §14.2) is not passed: the owner has not agreed scenarios S1–S7 or the ADR-028 amendment. BETA-020 is finalized (DEC-2026-0008); no Story is active. Registered, finalized Stories: 42. Feature freeze: no new functional or hardening campaigns. MIS-0031 and MIS-0051 are completed; in-progress Missions are listed by `monolith mission list`.
+As of 2026-12-24: the stable release `0.2.0` ("The Hyper Release", DEC-2026-0009) is prepared from the never-published beta.7 candidate (roadmap Phase 11). Publishing to npm and creating the tag `v0.2.0` wait for the owner. G-LOCK (ADR-016 §14.2) passed on 2026-12-24 (DEC-2026-0010); STATE-003 is not authorized. The owner authorized publication of the `0.2.0` artifact (DEC-2026-0011). BETA-020 is finalized (DEC-2026-0008); no Story is active. Registered, finalized Stories: 42. Feature freeze: no new functional or hardening campaigns. MIS-0031 and MIS-0051 are completed; in-progress Missions are listed by `monolith mission list`.
 
 Older focus text (CONTEXT-001A, 2026-10-22, 374 tests) is history and is kept in the capsule `phases/phase-1/stories/story-context-001a-monolith-brief.md`, not here. It said SEC-001 and the Mission UI were "not started": **that is no longer true** — SEC-001A/B (ADR-009, ADR-012, ADR-014) and Mission Control (ADR-010) are merged; see `roadmap-index.md` Phases 3 and 6.
 

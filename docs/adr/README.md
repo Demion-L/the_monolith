@@ -29,7 +29,7 @@ MONOLITH has no research layer; research of Webway's program is owned by Webway.
 | ADR-013 | Filesystem Threat Model and Dynamic TOCTOU (SEC-001B.3) — documentation only; native layer deferred; pending independent architectural review | proposed | — | 2026-10-23 |
 | ADR-014 | Unified Safe Read Contract (SEC-001B.1-R) — accepted as the implementation record of the merged read contract; basis of acceptance in the ADR itself; related to ADR-013 | accepted | — | 2026-10-23 |
 | [ADR-015](ADR-015-lock-owner-identity-and-crash-recovery.md) | Lock Owner Identity & Crash Recovery (SEC-RECOVERY-001) — superseded by ADR-028; kept as history, LOCK-RELEASE-001 still open | superseded | — | 2026-10-23 |
-| [ADR-016](ADR-016-bounded-state-and-checkpoint-history.md) | Bounded State & Checkpoint History (STATE-003) — implementation not authorized; gated by G-LOCK (not passed) | proposed | — | 2026-10-23 |
+| [ADR-016](ADR-016-bounded-state-and-checkpoint-history.md) | Bounded State & Checkpoint History (STATE-003) — implementation not authorized; G-LOCK passed 2026-12-24 | proposed | — | 2026-10-23 |
 | [ADR-017](ADR-017-durable-execution-state.md) | Durable Execution State (DURABLE-001) — domain-neutral event log for long-running agentic tasks; implemented on branch `feat/durable-state-001`, not merged; pending owner review | proposed | — | 2026-10-24 |
 | [ADR-018](ADR-018-durable-state-failure-model.md) | Durable State Mode A Failure Model and Missing-State Semantics (DURABLE-001) — failure model, fail-closed `MISSING`, compatibility; accepted 2026-10-26; partially supersedes ADR-017 §2.4a–§2.4c once ADR-017 is accepted (see ADR-018 "Соотношение с ADR-017") | accepted | — | 2026-10-26 |
 | [ADR-019](ADR-019-persisted-prune-decision-register.md) | Persisted Prune Decision Register (DURABLE-001, Design A) — immutable per-attempt prepare/decision register; accepted 2026-10-26; implementation (FIX-004) not started | accepted | — | 2026-10-26 |
@@ -44,7 +44,7 @@ MONOLITH has no research layer; research of Webway's program is owned by Webway.
 | [ADR-029](ADR-029-retroactive-finalization-preserves-active-story.md) | Retroactive finalization that preserves the active Story — amendment of ADR-022, `expectedCurrentStory: {"preserve"}`; accepted by the owner and implemented 2026-12-23 | accepted | — | 2026-12-23 |
 | [ADR-028](ADR-028-lock-v3-recovery.md) | State Lock v3 — reboot recovery, recovery-mutex reclaim, owner-authorized recovery, mixed versions; implemented in `main`; owner accepted D1–D4 on 2026-12-22; supersedes ADR-015 | accepted | — | 2026-12-22 |
 
-**Lock foundation / bounded state:** ADR-015 is superseded by ADR-028 (accepted). ADR-016 stays `proposed`; its gate G-LOCK now refers to ADR-028 in condition 1 (owner, 2026-12-22) and is not passed (see ADR-028 §9).
+**Lock foundation / bounded state:** ADR-015 is superseded by ADR-028 (accepted; amendment of 2026-12-23 approved by the owner). ADR-016 stays `proposed` and STATE-003 is not authorized; its gate G-LOCK passed on 2026-12-24 (DEC-2026-0010, ADR-016 §14.2).
 
 **ADR-021 (implementation status, 2026-10-31):** ADR-021 is unchanged; this note only records how its stories were carried out.
 - DISCOVERY-001B-1 (safe traversal): implemented and merged.

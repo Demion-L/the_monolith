@@ -1,0 +1,15 @@
+{
+  "schema": 1,
+  "id": "EVD-0473",
+  "storyId": "REL-0.2.0",
+  "command": "bash docs/release/acceptance/beta7/quick-start.sh /home/demion/projects/AI/MONOLITH/releases/0.2.0/latysh-development-monolith-0.2.0.tgz",
+  "result": "pass",
+  "exitCode": 0,
+  "provenance": "OBSERVED",
+  "source": "monolith evidence run",
+  "recordedAt": "2026-12-24T04:01:41.995Z",
+  "gitHead": "220eaf96b6e6791e8df072bc1020e49741e13e8a",
+  "dirty": true,
+  "note": null,
+  "durationMs": 18963
+}

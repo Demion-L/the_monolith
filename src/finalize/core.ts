@@ -37,7 +37,7 @@ import {
   type FsOps,
   type WriteWarning,
 } from '../root/index.js';
-import { acquireLock, type LockOptions } from '../coordinatorium/lock.js';
+import { acquireLock, lockReleaseWarning, type LockOptions, type ReleaseOutcome } from '../coordinatorium/lock.js';
 import { extractCurrentStory } from '../brief/story.js';
 import { declaresNoActiveStory, maskNonContent } from '../brief/markdown-context.js';
 import { assessConsistency, type ConsistencyAssessment } from './consistency.js';
@@ -1011,9 +1011,9 @@ export async function applyFinalization(targetDir: string, proposal: Finalizatio
   const { ctx } = c;
   const boundary = projectBoundary(ctx.projectRoot);
 
-  let release: (() => void) | null = null;
+  let release: (() => ReleaseOutcome) | null = null;
+  const workingAbs = join(ctx.projectRoot, ctx.root, 'memory', 'working');
   try {
-    const workingAbs = join(ctx.projectRoot, ctx.root, 'memory', 'working');
     const lockParent = openParent(boundary, workingAbs, { ops: opts.ops });
     release = await acquireLock(join(workingAbs, LOCK_NAME), { timeoutMs: 10_000, ...opts.lock }, {}, lockParent);
   } catch (err) {
@@ -1086,10 +1086,13 @@ export async function applyFinalization(targetDir: string, proposal: Finalizatio
     }
     return { status: 'FINALIZED', storyId: proposal.story.id, plan: after, applied, pending: [], diagnostics: ['All targets were written and re-read in their final state.'] };
   } finally {
-    try {
-      release?.();
-    } catch {
-      /* the lock helper reports its own residue; the outcome above is already decided */
+    const warning = release ? lockReleaseWarning(release(), join(workingAbs, LOCK_NAME), 'Check that no finalization is running, then remove it by hand.') : null;
+    if (warning) {
+      try {
+        opts.onWarning?.(warning);
+      } catch {
+        /* the outcome above is already decided */
+      }
     }
   }
 }

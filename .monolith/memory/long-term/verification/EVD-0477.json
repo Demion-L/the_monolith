@@ -1,0 +1,15 @@
+{
+  "schema": 1,
+  "id": "EVD-0477",
+  "storyId": "REL-0.2.0",
+  "command": "node docs/release/acceptance/beta7/mission-control-themes.mjs /tmp/claude-1000/s/404397621177/scratchpad/inst/lib/node_modules/@latysh-development/monolith/dist/cli/index.js /tmp/claude-1000/s/404397621177/scratchpad/shots",
+  "result": "pass",
+  "exitCode": 0,
+  "provenance": "OBSERVED",
+  "source": "monolith evidence run",
+  "recordedAt": "2026-12-24T04:05:24.662Z",
+  "gitHead": "220eaf96b6e6791e8df072bc1020e49741e13e8a",
+  "dirty": true,
+  "note": null,
+  "durationMs": 170676
+}

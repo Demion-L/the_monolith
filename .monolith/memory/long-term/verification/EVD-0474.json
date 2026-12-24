@@ -1,0 +1,15 @@
+{
+  "schema": 1,
+  "id": "EVD-0474",
+  "storyId": "REL-0.2.0",
+  "command": "bash docs/release/acceptance/beta7/mcp-and-campaign.sh /tmp/claude-1000/s/404397621177/scratchpad/inst/bin/monolith",
+  "result": "pass",
+  "exitCode": 0,
+  "provenance": "OBSERVED",
+  "source": "monolith evidence run",
+  "recordedAt": "2026-12-24T04:02:00.164Z",
+  "gitHead": "220eaf96b6e6791e8df072bc1020e49741e13e8a",
+  "dirty": true,
+  "note": null,
+  "durationMs": 17869
+}

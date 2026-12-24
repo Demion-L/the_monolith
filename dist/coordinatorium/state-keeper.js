@@ -14,7 +14,7 @@
  */
 import { lstatSync, mkdirSync } from 'fs';
 import { isAbsolute, join } from 'path';
-import { acquireLock } from './lock.js';
+import { acquireLock, lockReleaseWarning } from './lock.js';
 import { StateCorruptedError, StateSchemaError, StateFileError } from './errors.js';
 import { SafeWriteError, openParent, projectBoundary, readBoundedFileStable, replaceFile, trustedDirectoryBoundary, } from '../root/index.js';
 import { STATE_SCHEMA_VERSION, STORY_ID_RE, createInitialState, MAX_PREVIOUS_OWNERS, MAX_PRIOR_SESSIONS, } from './types.js';
@@ -385,6 +385,21 @@ function reportWarnings(warnings, onWarning) {
     }
 }
 /**
+ * A release never turns a finished write into a failure: what went wrong is a warning of its own. Without
+ * `onWarning` it becomes a process warning (hooks and library callers may drop the returned list); when the
+ * operation itself is already failing, it is delivered here, because no result will carry it.
+ */
+function noteRelease(outcome, path, warnings, failing, onWarning) {
+    const warning = lockReleaseWarning(outcome, path, 'Run `monolith state lock` to inspect it.');
+    if (warning === null)
+        return;
+    warnings.push(warning);
+    if (!onWarning)
+        process.emitWarning(warning.message, { code: warning.code });
+    else if (failing)
+        reportWarnings([warning], onWarning);
+}
+/**
  * Read-modify-write under an exclusive cross-process lock. `mutator`
  * receives a deep-cloned draft of the current state and an `applyResult`
  * callback to hand back an arbitrary value (e.g. the mission it just
@@ -403,15 +418,17 @@ export async function mutateState(target, mutator, lockOptions) {
     const release = await acquireLock(lockFilePath(stateDir), lockOptions, {}, parent);
     let draft;
     let result;
+    let failing = true;
     try {
         const current = await readStateForWrite(target, stateDir);
         draft = structuredClone(current);
         result = mutator(draft);
         draft.revision = current.revision + 1;
         warnings.push(...atomicWriteState(parent, stateFilePath(stateDir), draft));
+        failing = false;
     }
     finally {
-        release();
+        noteRelease(release(), lockFilePath(stateDir), warnings, failing, onWarning);
     }
     // The write is published and the lock is released: caller code runs outside
     // the critical section, so a slow or re-entrant callback cannot hold up (or
@@ -438,6 +455,8 @@ export async function replaceStateUnderLock(target, decide, lockOptions) {
     const release = await acquireLock(lockFilePath(stateDir), lockOptions, {}, parent);
     let decision;
     let backupPath = null;
+    let back;
+    let failing = true;
     try {
         const filePath = stateFilePath(stateDir);
         const read = readBoundedFileStable(filePath, `"${filePath}"`, { boundary: resolveReadTarget(target, 'replaceStateUnderLock').boundary, maxBytes: MAX_STATE_BYTES, allowEmpty: true }, true);
@@ -456,14 +475,17 @@ export async function replaceStateUnderLock(target, decide, lockOptions) {
             backupPath = join(stateDir, decision.backupName);
         }
         warnings.push(...atomicWriteState(parent, filePath, decision.state));
+        // Read back while still holding the lock: after the release another writer may already have moved on.
+        back = await readState(target);
+        if (JSON.stringify(back) !== JSON.stringify(decision.state)) {
+            reportWarnings(warnings, onWarning);
+            throw new StateCorruptedError(`"${stateFilePath(stateDir)}" does not match what was written${backupPath ? `; the previous content is preserved at "${backupPath}"` : ''}.`);
+        }
+        failing = false;
     }
     finally {
-        release();
+        noteRelease(release(), lockFilePath(stateDir), warnings, failing, onWarning);
     }
     reportWarnings(warnings, onWarning);
-    const back = await readState(target);
-    if (JSON.stringify(back) !== JSON.stringify(decision.state)) {
-        throw new StateCorruptedError(`"${stateFilePath(stateDir)}" does not match what was written${backupPath ? `; the previous content is preserved at "${backupPath}"` : ''}.`);
-    }
     return { state: back, backupPath, warnings };
 }

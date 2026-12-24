@@ -29,6 +29,14 @@ On the way IDEA-031 (pending-prune TEST-5) turned out to be a real prune race; f
 
 ---
 
+## Update 2026-12-24 — stable 0.2.0 (DEC-2026-0009)
+
+The beta.7 text above is history. `0.2.0` is prepared ([checklist](../../../docs/release/0.2.0-acceptance.md)); nothing is
+published or tagged. Waiting for the owner: confirmation of the artifact, npm login and publication, the tag, and the two
+G-LOCK items ([report](../../../docs/architecture/G-LOCK-CLOSEOUT-REPORT.md)).
+
+---
+
 ## Historical: the CONTEXT-001A session (2026-10-22) — kept for lineage, superseded by the sections above
 
 - Integrated CONTEXT-001A into `main` by local fast-forward merge of

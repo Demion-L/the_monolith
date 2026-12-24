@@ -1,0 +1,15 @@
+{
+  "schema": 1,
+  "id": "EVD-0478",
+  "storyId": "REL-0.2.0",
+  "command": "cmp /home/demion/projects/AI/MONOLITH/releases/0.2.0/latysh-development-monolith-0.2.0.tgz /tmp/claude-1000/s/404397621177/scratchpad/rc2/latysh-development-monolith-0.2.0.tgz",
+  "result": "pass",
+  "exitCode": 0,
+  "provenance": "OBSERVED",
+  "source": "monolith evidence run",
+  "recordedAt": "2026-12-24T04:05:49.802Z",
+  "gitHead": "220eaf96b6e6791e8df072bc1020e49741e13e8a",
+  "dirty": true,
+  "note": null,
+  "durationMs": 3
+}

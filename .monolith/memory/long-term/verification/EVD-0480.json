@@ -1,0 +1,15 @@
+{
+  "schema": 1,
+  "id": "EVD-0480",
+  "storyId": "REL-0.2.0",
+  "command": "bash docs/release/acceptance/beta7/claude-codex.sh /tmp/claude-1000/s/404397621177/scratchpad/inst /tmp/claude-1000/s/404397621177/scratchpad/hosts",
+  "result": "pass",
+  "exitCode": 0,
+  "provenance": "OBSERVED",
+  "source": "monolith evidence run",
+  "recordedAt": "2026-12-24T04:07:44.237Z",
+  "gitHead": "220eaf96b6e6791e8df072bc1020e49741e13e8a",
+  "dirty": true,
+  "note": null,
+  "durationMs": 85344
+}

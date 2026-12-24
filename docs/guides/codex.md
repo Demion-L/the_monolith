@@ -1,8 +1,8 @@
 # MONOLITH with OpenAI Codex
 
-> **Availability.** Included in `@latysh-development/monolith@0.2.0-beta.7` and later (`monolith hook install --host codex`).
+> **Availability.** Included in `@latysh-development/monolith@0.2.0` and later (`monolith hook install --host codex`).
 > Exercised against **codex-cli 0.167.2** only. Not equivalent to the Claude Code integration: see "What is and is not guaranteed" below.
-> Evidence levels: real-Codex runs from the Multi-Agent campaign are *reported*; for beta.7 the packaged adapter was checked with real `codex exec` 0.167.2 sessions, with the hook trust review bypassed.
+> Evidence levels: real-Codex runs from the Multi-Agent campaign are *reported*; for 0.2.0 the packaged adapter was checked with real `codex exec` 0.167.2 sessions, with the hook trust review bypassed.
 
 MONOLITH is host-agnostic Core (Missions, Checkpoints, Evidence, ADR, Handover, project memory). Claude Code and Codex are two
 hosts that call the **same** Core. Nothing is duplicated for Codex: one Mission store, one Evidence store, one project memory
@@ -11,7 +11,7 @@ hosts that call the **same** Core. Nothing is duplicated for Codex: one Mission 
 ## Quick start (5 minutes)
 
 ```bash
-npm install -g @latysh-development/monolith@beta     # a version that includes `hook install --host codex`
+npm install -g @latysh-development/monolith          # a version that includes `hook install --host codex`
 cd my-project && git init                             # MONOLITH state lives in the git common dir
 monolith init --yes
 monolith hook install --host codex --managed          # writes .codex/hooks.json and .codex/config.toml (only if absent)
@@ -39,7 +39,7 @@ machine-specific: **do not commit it**; run `monolith hook install --host codex`
 | Capability | Status | How |
 |---|---|---|
 | Project context at session start | **Automatic (reported: real Codex, previous campaign)** | `SessionStart` hook → `monolith hook session-start --host codex` injects the same recovery packet as for Claude Code |
-| Mission enrolment on the first implementation action | **Automatic when the hook is trusted (real `codex exec`: observed for beta.7, trust review bypassed)** | `PreToolUse` on `Bash`, `apply_patch` (`Edit`/`Write`) → Core `enrollMission`; agent name `codex`, session = Codex thread id |
+| Mission enrolment on the first implementation action | **Automatic when the hook is trusted (real `codex exec`: observed for 0.2.0, trust review bypassed)** | `PreToolUse` on `Bash`, `apply_patch` (`Edit`/`Write`) → Core `enrollMission`; agent name `codex`, session = Codex thread id |
 | Deny of a controlled write without a Mission / with a foreign live owner | **Technically enforced for hook-routed calls (reported: real Codex, previous campaign)** | the hook returns `permissionDecision: "deny"`; `apply_patch` and shell redirections were blocked and no file was created |
 | Mission release when the session ends | **Automatic (reported: real Codex, previous campaign)** | `SessionEnd` hook (Codex allows it 1 s by default, max 3 s; the installed hook asks for 3) |
 | Checkpoints, evidence, finish, handoff | **Agent protocol** (CLI) | the agent runs `monolith mission checkpoint`, `monolith evidence run -- <cmd>`, `monolith mission finish`; nothing calls them for the agent. `AGENTS.md` documents the commands and the session context reminds it; in our runs the agent did so when the task asked for it |

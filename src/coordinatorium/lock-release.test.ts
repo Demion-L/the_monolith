@@ -24,13 +24,8 @@ import { realFsOps, type FsOps } from '../root/safe-write.js';
 //   * Fail-closed holds: a lock is removed only after its record was read through the unified safe
 //     read and matched this process's own `pid:nonce`. Anything else (second link, replaced by
 //     another owner, symlink, unreadable) leaves the lock file exactly as found.
-//   * It is also SILENT: `release()` returns void, and neither a refusal nor a failed `unlink`
-//     reaches the caller. That is LOCK-RELEASE-001 (tech-debt.md) and it stays OPEN: making release
-//     observable changes the public `() => void` contract and the mutateState critical section, so
-//     it is a separate, decided change. See the engineering proposal in the SEC-001B.1-R report.
-//
-// If one of these "stays silent" assertions starts to fail because release became observable, that
-// is the intended resolution of LOCK-RELEASE-001: update the test together with ADR-012/ADR-014.
+//   * It is OBSERVABLE (LOCK-RELEASE-001, ADR-015 §8): `release()` never throws and says whether the
+//     lock was removed, was already gone, belongs to someone else, or could not be removed.
 
 let base: string;
 let dir: string;
@@ -85,18 +80,18 @@ describe('L-1 — release of our own lock', () => {
 });
 
 describe('L-1 — release is fail-closed (lock is left untouched)', () => {
-  it('FILE_HARDLINKED: a second link to the lock → not unlinked, no exception (silent)', async () => {
+  it('FILE_HARDLINKED: a second link to the lock → not unlinked, reported as refused', async () => {
     const release = await acquireLock(lockPath, { timeoutMs: 1000 });
     const extra = join(dir, 'extra-link');
     linkSync(lockPath, extra);
     const before = readFileSync(lockPath, 'utf8');
-    expect(() => release()).not.toThrow(); // LOCK-RELEASE-001: refusal is invisible to the caller
+    expect(release()).toMatchObject({ status: 'refused' });
     expect(existsSync(lockPath)).toBe(true);
     expect(readFileSync(lockPath, 'utf8')).toBe(before);
     expect(lstatSync(lockPath).nlink).toBe(2);
   });
 
-  it('FILE_HARDLINKED from a staging name that could not be removed after link(): the held lock cannot be released', async () => {
+  it('a staging name that could not be removed after link() does not stop the owner releasing (ADR-015 D5)', async () => {
     // The real-world trigger: publication succeeded, removing our own staging name failed
     // (disposeOwned is best effort), so the lock keeps two links.
     const ops: Partial<FsOps> = {
@@ -112,12 +107,10 @@ describe('L-1 — release is fail-closed (lock is left untouched)', () => {
     const release = await acquireLock(lockPath, { timeoutMs: 1000 }, { fsOps: ops });
     expect(lstatSync(lockPath).nlink).toBe(2);
     expect(staging()).toHaveLength(1);
-    expect(() => release()).not.toThrow(); // silent
-    // Fail closed: the lock is NOT removed, and the staging leftover is NOT deleted by name either
-    // (no path-based recovery; FS-CLEAN-001).
-    expect(existsSync(lockPath)).toBe(true);
-    expect(staging()).toHaveLength(1);
-    expect(readFileSync(lockPath, 'utf8')).toMatch(new RegExp(`"pid":${process.pid},`));
+    expect(release()).toEqual({ status: 'released' });
+    expect(existsSync(lockPath)).toBe(false);
+    expect(staging()).toEqual([]);
+    (await acquireLock(lockPath, { timeoutMs: 1000 }))(); // no self-wedge
   });
 
   it('FILE_CHANGED / other owner: a lock now holding someone else\'s record is never removed', async () => {

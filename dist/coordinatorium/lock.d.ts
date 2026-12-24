@@ -58,7 +58,7 @@
  *      type under the lock (see `isLocalFilesystem`). Anything else stays
  *      `unknown`, and only an operator may clear it (`forceRecoverLock`).
  */
-import { type FsOps, type ParentRef } from '../root/index.js';
+import { type FsOps, type ParentRef, type WriteWarning } from '../root/index.js';
 /** A well-formed record (see `LockRecord`) is under 200 bytes; 256 B is generous. */
 export declare const MAX_LOCK_BYTES = 256;
 export interface LockOptions {
@@ -179,11 +179,27 @@ export interface LockRecord extends OwnerIdentity {
 /** The exact bytes written as a lock file's body. `v:3` adds `host`; a record without it keeps the `v:2` form, which
  * is still read (a lock left by an earlier build), and an earlier build treats `v:3` as unrecognised and waits. */
 export declare function formatLockRecord(r: LockRecord): string;
+/** What became of a release. Only `released` means this call removed the caller's own lock. */
+export type ReleaseOutcome = {
+    status: 'released';
+}
+/** Nothing is at the path: released earlier, or removed by someone else while it was held. */
+ | {
+    status: 'already-absent';
+}
+/** `not-owner`: another record is there. `refused`: the file could not be read safely. `failed`: it could not be
+ * removed. In all three the file is left as found. */
+ | {
+    status: 'not-owner' | 'refused' | 'failed';
+    detail: string;
+};
+/** The warning a caller should surface for `outcome`, or `null` when the lock was released as expected. */
+export declare function lockReleaseWarning(outcome: ReleaseOutcome, path: string, hint: string): WriteWarning | null;
 /**
  * Acquire `lockPath` exclusively. Waits up to `timeoutMs` for the current
  * owner (if any) to release it, attempting liveness-gated, mutex-serialized
  * recovery only when the owner is provably dead (`judgeOwner`). Returns a
- * release function. `testHooks` exists solely to let tests force specific
+ * release function, which never throws and reports what it did. `testHooks` exists solely to let tests force specific
  * interleavings deterministically — production callers must never pass it.
  *
  * One monotonic deadline governs the whole call and is checked at the top of
@@ -198,7 +214,7 @@ export declare function formatLockRecord(r: LockRecord): string;
  * bound a single synchronous filesystem call that hangs inside the kernel
  * (e.g. a stuck mount): no timer can run while it blocks.
  */
-export declare function acquireLock(lockPath: string, options?: LockOptions, testHooks?: LockTestHooks, parent?: ParentRef): Promise<() => void>;
+export declare function acquireLock(lockPath: string, options?: LockOptions, testHooks?: LockTestHooks, parent?: ParentRef): Promise<() => ReleaseOutcome>;
 export interface LockFileReport {
     path: string;
     /** `held`: a well-formed record. `unrecognised`: something that is not one. */

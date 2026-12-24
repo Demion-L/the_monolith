@@ -23,7 +23,7 @@ import { createHash } from 'crypto';
 import { constants as fsc, closeSync, fstatSync, lstatSync, openSync, readFileSync, readdirSync } from 'fs';
 import { dirname, join } from 'path';
 import { RootContainmentError, SafeWriteError, createFile, openParent, projectBoundary, readConfigFile, readProjectFile, replaceFile, resolveMonolithRoot, } from '../root/index.js';
-import { acquireLock } from '../coordinatorium/lock.js';
+import { acquireLock, lockReleaseWarning } from '../coordinatorium/lock.js';
 import { extractCurrentStory } from '../brief/story.js';
 import { declaresNoActiveStory, maskNonContent } from '../brief/markdown-context.js';
 import { assessConsistency } from './consistency.js';
@@ -931,8 +931,8 @@ export async function applyFinalization(targetDir, proposal, approvedDigest, opt
     const { ctx } = c;
     const boundary = projectBoundary(ctx.projectRoot);
     let release = null;
+    const workingAbs = join(ctx.projectRoot, ctx.root, 'memory', 'working');
     try {
-        const workingAbs = join(ctx.projectRoot, ctx.root, 'memory', 'working');
         const lockParent = openParent(boundary, workingAbs, { ops: opts.ops });
         release = await acquireLock(join(workingAbs, LOCK_NAME), { timeoutMs: 10_000, ...opts.lock }, {}, lockParent);
     }
@@ -1006,11 +1006,14 @@ export async function applyFinalization(targetDir, proposal, approvedDigest, opt
         return { status: 'FINALIZED', storyId: proposal.story.id, plan: after, applied, pending: [], diagnostics: ['All targets were written and re-read in their final state.'] };
     }
     finally {
-        try {
-            release?.();
-        }
-        catch {
-            /* the lock helper reports its own residue; the outcome above is already decided */
+        const warning = release ? lockReleaseWarning(release(), join(workingAbs, LOCK_NAME), 'Check that no finalization is running, then remove it by hand.') : null;
+        if (warning) {
+            try {
+                opts.onWarning?.(warning);
+            }
+            catch {
+                /* the outcome above is already decided */
+            }
         }
     }
 }

@@ -1421,8 +1421,9 @@ export class DurableTasks {
     // referring to it in the meantime (see the pins) must not be left pointing at deleted data.
     const marker = await this.store.readLog(taskId, { afterSeq: Number.MAX_SAFE_INTEGER });
     if (marker.tombstone) {
-      // The attempt is named BEFORE the look for referrers, and only that attempt is committed afterwards.
-      const attempt = (await this.store.markPruned?.(marker.tombstone)) ?? undefined;
+      // The attempt is named BEFORE the look for referrers, and only that attempt is committed afterwards. An open
+      // attempt is the one this read found: opening another would skip the age check that the first one passed.
+      const attempt = marker.prune?.kind === 'preparing' ? marker.prune.attempt : ((await this.store.markPruned?.(marker.tombstone)) ?? undefined);
       const holder = await this.activeReferrer(taskId);
       if (holder !== null) await this.refuseAfterTombstone(marker.tombstone, holder);
       await this.store.prune(marker.tombstone, { attempt });

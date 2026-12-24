@@ -91,6 +91,7 @@ import {
   type FsOps,
   type ParentRef,
   type ProjectFileErrorCode,
+  type WriteWarning,
 } from '../root/index.js';
 
 /** A well-formed record (see `LockRecord`) is under 200 bytes; 256 B is generous. */
@@ -384,9 +385,24 @@ export function judgeOwner(
   if (stat.state === 'Z') return { verdict: 'unknown', reason: 'zombie' };
   if (stat.state === 'X') return { verdict: 'dead', reason: 'exited' };
   if (record.start === null) return { verdict: 'alive', reason: 'cannot-rule-out-reuse' };
-  return record.start !== stat.start
-    ? { verdict: 'dead', reason: 'pid-reused' }
-    : { verdict: 'alive', reason: 'start-match' };
+  if (record.start === stat.start) return { verdict: 'alive', reason: 'start-match' };
+  // `/proc` shows start ticks shifted by the reader's time namespace: a difference proves reuse only within one.
+  return sharesTimeNamespace(record.pid, ops) ? { verdict: 'dead', reason: 'pid-reused' } : { verdict: 'unknown', reason: 'timens-mismatch' };
+}
+
+/** Whether `pid` reads the same boot-time clock as this process. Anything unprovable is `false`. */
+function sharesTimeNamespace(pid: number, ops: ProcOps): boolean {
+  let ours: string;
+  try {
+    ours = ops.readlink('/proc/self/ns/time');
+  } catch (err) {
+    return errno(err) === 'ENOENT'; // a kernel without time namespaces: there is only one clock
+  }
+  try {
+    return ops.readlink(`/proc/${pid}/ns/time`) === ours;
+  } catch {
+    return false;
+  }
 }
 
 /**
@@ -489,40 +505,57 @@ function inspectLock(boundary: string, path: string): LockInspection {
   // observed. The exclusive create attempt that follows is the arbiter.
   if (r.code === 'FILE_MISSING' || r.code === 'FILE_CHANGED') return { kind: 'absent' };
   if (r.code === 'FILE_HARDLINKED') {
-    const published = readInterruptedPublication(path);
-    if (published) return { kind: 'valid', ...published };
+    const second = classifySecondLink(path);
+    if (second.kind === 'published') return { kind: 'valid', record: second.record, residue: second.residue };
+    // A publisher removed its staging name, or released, while we were looking: nothing was observed (M2).
+    if (second.kind === 'moved') return { kind: 'absent' };
   }
   return { kind: 'unsafe', class: 'structural', fileCode: r.code, detail: r.detail };
 }
 
+type SecondLink =
+  | { kind: 'published'; record: LockRecord; residue: string }
+  /** What the reader refused is no longer there in that form. */
+  | { kind: 'moved' }
+  /** The same file is still at the path with another name that is not its publisher's. */
+  | { kind: 'foreign' };
+
 /**
  * A lock with exactly two names, the other being the staging name its own record implies, is this module's own
  * publication caught between `link()` and `unlink()`. Its owner is judged like any other; every other hardlinked
- * file stays `unsafe`.
+ * file stays `unsafe`. The publisher may finish while this runs, so `foreign` is answered only for a file that,
+ * after the checks, is still at the path and still has a second name. The descriptor stays open meanwhile: its
+ * inode cannot be reused by a newer lock.
  */
-function readInterruptedPublication(path: string): { record: LockRecord; residue: string } | null {
+function classifySecondLink(path: string): SecondLink {
   let fd: number | undefined;
   try {
     fd = openSync(path, fsConstants.O_RDONLY | fsConstants.O_NOFOLLOW | fsConstants.O_NONBLOCK);
     const st = fstatSync(fd, { bigint: true });
-    if (!st.isFile() || st.nlink !== 2n || st.size > BigInt(MAX_LOCK_BYTES)) return null;
-    const buffer = Buffer.alloc(Number(st.size));
-    if (readSync(fd, buffer, 0, buffer.length, 0) !== buffer.length) return null;
-    const record = parseLockRecord(buffer.toString('utf8'));
-    if (record === null) return null;
-    const residue = stagingPath(path, record);
-    return fileIdentity(residue) === `${st.dev}:${st.ino}` ? { record, residue } : null;
-  } catch {
-    return null;
+    if (!st.isFile()) return { kind: 'foreign' };
+    if (st.nlink < 2n) return { kind: 'moved' };
+    const identity = `${st.dev}:${st.ino}`;
+    if (st.nlink === 2n && st.size <= BigInt(MAX_LOCK_BYTES)) {
+      const buffer = Buffer.alloc(Number(st.size));
+      const complete = readSync(fd, buffer, 0, buffer.length, 0) === buffer.length;
+      const record = complete ? parseLockRecord(buffer.toString('utf8')) : null;
+      if (record !== null) {
+        const residue = stagingPath(path, record);
+        if (fileIdentity(residue) === identity) return { kind: 'published', record, residue };
+      }
+    }
+    return fstatSync(fd, { bigint: true }).nlink < 2n || fileIdentity(path) !== identity ? { kind: 'moved' } : { kind: 'foreign' };
+  } catch (err) {
+    return errno(err) === 'ENOENT' ? { kind: 'moved' } : { kind: 'foreign' };
   } finally {
     if (fd !== undefined) closeSync(fd);
   }
 }
 
 /** Valid record or null. `unsafe` is deliberately collapsed to null here for
- * the callers that must merely refuse to act on it (invariant 2). A lock that
- * still has its publisher's second name is null too: release and publication
- * confirmation stay fail-closed, only dead-owner recovery reads through it. */
+ * the caller that must merely refuse to act on it (invariant 2). A lock that
+ * still has its publisher's second name is null too: publication confirmation
+ * stays fail-closed. */
 function readLockRecord(boundary: string, path: string): LockRecord | null {
   const i = inspectLock(boundary, path);
   return i.kind === 'valid' && i.residue === undefined ? i.record : null;
@@ -683,18 +716,53 @@ async function createAndPublish(
   return result.outcome;
 }
 
+/** What became of a release. Only `released` means this call removed the caller's own lock. */
+export type ReleaseOutcome =
+  | { status: 'released' }
+  /** Nothing is at the path: released earlier, or removed by someone else while it was held. */
+  | { status: 'already-absent' }
+  /** `not-owner`: another record is there. `refused`: the file could not be read safely. `failed`: it could not be
+   * removed. In all three the file is left as found. */
+  | { status: 'not-owner' | 'refused' | 'failed'; detail: string };
+
+/** The warning a caller should surface for `outcome`, or `null` when the lock was released as expected. */
+export function lockReleaseWarning(outcome: ReleaseOutcome, path: string, hint: string): WriteWarning | null {
+  if (outcome.status === 'released') return null;
+  if (outcome.status === 'already-absent') {
+    return { code: 'LOCK_ALREADY_GONE', path, message: `the lock "${path}" was already gone at release: something removed it while it was held, so another writer may have run at the same time` };
+  }
+  return { code: 'LOCK_RELEASE_FAILED', path, message: `the lock "${path}" was not released (${outcome.status}: ${outcome.detail}); later commands wait for it. ${hint}` };
+}
+
+/** How many times a release looks again when the path changes under the read. */
+const RELEASE_OBSERVATIONS = 3;
+
 /** Delete `path` only if its current content is still, byte-for-byte, the
  * record we believe we own. Never clears a lock that has changed or is
- * already gone. This is used both for releasing a held primary lock and
- * for releasing the internal recovery mutex. */
-function releaseIfOwned(boundary: string, path: string, record: LockRecord): void {
-  const current = readLockRecord(boundary, path);
-  if (sameRecord(current, record)) {
-    try {
-      unlinkSync(path);
-    } catch {
-      // already gone — fine
+ * already gone, and never throws. A lock that still carries its own staging
+ * name is ours all the same: both names are removed (LOCK-RELEASE-001). This
+ * is used both for releasing a held primary lock and for releasing the
+ * internal recovery mutex. */
+function releaseIfOwned(boundary: string, path: string, record: LockRecord): ReleaseOutcome {
+  try {
+    for (let i = 0; i < RELEASE_OBSERVATIONS; i++) {
+      const identity = fileIdentity(path);
+      if (identity === null) return { status: 'already-absent' };
+      const seen = inspectLock(boundary, path);
+      if (seen.kind === 'absent') continue;
+      if (seen.kind === 'unsafe') return { status: 'refused', detail: seen.detail };
+      if (!sameRecord(seen.record, record)) return { status: 'not-owner', detail: `the lock now names pid ${seen.record.pid}` };
+      try {
+        unlinkSync(path);
+      } catch (err) {
+        return errno(err) === 'ENOENT' ? { status: 'already-absent' } : { status: 'failed', detail: describeFailure(err) };
+      }
+      if (seen.residue !== undefined) removeStagingResidue(path, record, identity);
+      return { status: 'released' };
     }
+    return { status: 'refused', detail: 'the lock kept changing while it was being read' };
+  } catch (err) {
+    return { status: 'failed', detail: describeFailure(err) };
   }
 }
 
@@ -871,7 +939,7 @@ function describeFailure(err: unknown): string {
  * Acquire `lockPath` exclusively. Waits up to `timeoutMs` for the current
  * owner (if any) to release it, attempting liveness-gated, mutex-serialized
  * recovery only when the owner is provably dead (`judgeOwner`). Returns a
- * release function. `testHooks` exists solely to let tests force specific
+ * release function, which never throws and reports what it did. `testHooks` exists solely to let tests force specific
  * interleavings deterministically — production callers must never pass it.
  *
  * One monotonic deadline governs the whole call and is checked at the top of
@@ -891,7 +959,7 @@ export async function acquireLock(
   options: LockOptions = {},
   testHooks: LockTestHooks = {},
   parent: ParentRef = openParent(trustedDirectoryBoundary(dirname(lockPath)), dirname(lockPath)),
-): Promise<() => void> {
+): Promise<() => ReleaseOutcome> {
   // `parent` is the already-verified directory that holds the lock. State
   // keeper passes the one it opened under the caller's write scope. When it
   // is omitted (internal/test callers) the lock's directory itself is the

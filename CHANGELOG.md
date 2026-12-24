@@ -10,6 +10,8 @@ linked release notes. MONOLITH is a pre-release; the `beta` dist-tag carries the
 - Retroactive campaign finalization that keeps the active Story (ADR-029).
 - State lock recovery after a crash or reboot (`monolith state lock`, ADR-028); Managed Execution classifier hardened.
 - Fixed: retention could prune the parent of an active Durable State task when two pruners ran at once.
+- Fixed: a state write could fail with a false "unsafe lock" error under contention; a live lock owner could be taken for
+  dead across Linux time namespaces; a lock that could not be released is now reported (ADR-028 amendment).
 - Fixed: the version is read from `package.json`.
 - [Release notes](./docs/release/0.2.0-beta.7.md)
 

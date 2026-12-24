@@ -162,6 +162,16 @@ Gate: ADR-016 (`proposed`) may not start implementation until G-LOCK passes, whi
 
 ---
 
+**G-LOCK closeout update (2026-12-23):** LOCK-RELEASE-001 is fixed (release reports its outcome, an owner releases its
+lock through its own staging name, warnings `LOCK_RELEASE_FAILED` / `LOCK_ALREADY_GONE`; ADR-028 amendment). An
+independent review found two defects, both fixed: a spurious `LockUnsafeError` when the publisher finished during the
+hardlink check (M2), and a live owner judged dead across time namespaces (H1). F-4 and M2 are fixed. F-3 (zombie owner)
+stays by design; a claim left by a second crash stays operator-only. Regression: `src/coordinatorium/lock-closeout.test.ts`.
+
+**RETENTION-LOSER-001 (2026-12-23, open):** a pruner that loses the race between its marker read and `loadFull` gets
+`TASK_PRUNED` instead of a refusal; `applyRetention` catches only `RetentionRefusedError`, so `retention --apply` stops
+and skips the later candidates. No data is lost and a rerun recovers. Pre-existing; found by the review of `a1ce7fe`.
+
 **LOCK-RESIDUAL-001 update (2026-12-22):** on `main` (IDEA-027) an orphaned publication hardlink (H2) is read and recovered,
 and a recovery mutex left by a provably dead process (F-2) is reclaimed. A claim left by a second crash, zombie owners (F-3)
 and silent release errors (F-4, LOCK-RELEASE-001) remain open. M2 (a transient publication link rejected by a reader) is
@@ -182,7 +192,7 @@ above keep their 2026-10-28 wording (`ADR-015 (proposed)`, H2/F-2 OPEN); this up
 
 | ID | Description | Resolved in | Resolution |
 |---|---|---|---|
-| DURABLE-PRUNE-ATTEMPT-001 | With two concurrent pruners, retention could remove the parent of an active task (`pending-prune` TEST-5 in CI, EVD-0395; IDEA-031). | BETA-020 / MIS-0020, 2026-12-23 | Root cause: `store.prune` committed whatever attempt was open, not the one the caller had checked for referrers. `markPruned` returns the attempt number and `prune` commits only that one. Present since at least beta.4. Regression: `src/durable/prune-attempt-binding.test.ts`. No independent review yet. |
+| DURABLE-PRUNE-ATTEMPT-001 | With two concurrent pruners, retention could remove the parent of an active task (`pending-prune` TEST-5 in CI, EVD-0395; IDEA-031). | BETA-020 / MIS-0020, 2026-12-23 | Root cause: `store.prune` committed whatever attempt was open, not the one the caller had checked for referrers. `markPruned` returns the attempt number and `prune` commits only that one. Present since at least beta.4. Regression: `src/durable/prune-attempt-binding.test.ts`. Independently reviewed 2026-12-23 (accepted); follow-up `e9c52f1` re-reviewed, no BLOCKER or MAJOR. |
 | DURABLE-PIN-RACE-001 | Durable State answered `STORE_IO` (or, after a compaction had published its segment, "log is corrupt") to a writer whose parent/task was being pruned. | BETA-020 / MIS-0020, 2026-12-22 | Root cause: the roll-forward of a committed prune removes the task directory contents, including a concurrent writer's staging file, so its publication failed at verification or `link()` and was mapped to an I/O error without asking the register. `pinReference`, `append` and `compact` now ask it after a failure and answer "pruned". The refused write never becomes part of the log; a writer that re-creates a removed directory can leave a file in the pruned task (existing protocol behaviour, G2 decides). An independent review found two further windows (opening the directory, `append` at `link()`), fixed in the same change. Regression: `src/durable/pruned-writer.process.test.ts`. |
 | TD-007a | Half of former TD-007: `monolith init`'s positional directory argument was silently ignored (`runInit({ targetDir: process.cwd(), ... })` always ran regardless of any trailing arg), which let `--yes` scaffold-overwrite ~20 tracked governance/memory files during the LESSON-2026-0006 near-miss | fix/init-safety, 2026-10-21 | `monolith init` now rejects any positional argument or unknown flag with a non-zero exit (`src/cli/init-args.ts`), and separately runs a preflight conflict check before any write — refusing to run (also non-zero exit, `InitConflictError`) if any target file already exists, `--yes` included (`src/init/scaffold.ts#planScaffoldConflicts`, `src/init/index.ts`). The CLI contract itself (cwd-only, no target-dir support) was intentionally kept, not changed — see `LESSON-2026-0006` |
 | TD-008 | `createEmptyDirs()` (10 `.gitkeep` placeholder paths) wrote unconditionally via `writeFileSync(path, '')` and was absent from `planScaffoldConflicts()`'s preflight — a pre-existing, possibly non-empty `.gitkeep` could be silently truncated on init/re-init, the same class of bug TD-007a closed for every other tracked file | COORDINATORIUM-002, 2026-10-21 (found during this finalization's mandatory Init Safety review) | The 10 paths are now a single `GITKEEP_DIRS` source of truth consumed by both `planScaffoldConflicts()` (flags an existing `.gitkeep` as a conflict, same `InitConflictError` contract) and `createEmptyDirs()` (also skips the write if the file already exists). See `LESSON-2026-0007` |

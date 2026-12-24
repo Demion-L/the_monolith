@@ -1,0 +1,15 @@
+{
+  "schema": 1,
+  "id": "EVD-0452",
+  "storyId": "G-LOCK",
+  "command": "npm pack --pack-destination /tmp/claude-1000/s/278820457361/scratchpad/rc2",
+  "result": "pass",
+  "exitCode": 0,
+  "provenance": "OBSERVED",
+  "source": "monolith evidence run",
+  "recordedAt": "2026-12-23T19:11:55.583Z",
+  "gitHead": "491335e447c037e3b0f21c71e30ba97e226541c2",
+  "dirty": false,
+  "note": null,
+  "durationMs": 1334
+}

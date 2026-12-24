@@ -38,6 +38,8 @@ G-LOCK items ([report](../../../docs/architecture/G-LOCK-CLOSEOUT-REPORT.md)).
 ---
 
 Later the same day: G-LOCK passed (DEC-2026-0010) and publication was authorized (DEC-2026-0011).
+**Published** 2026-12-24: npm `latest`/`beta` → `0.2.0`, tag `v0.2.0`, GitHub Release (EVD-0485). The "nothing is
+published" text above is history; no release step is open.
 
 ---
 

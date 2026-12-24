@@ -101,5 +101,5 @@ enforcement; a universal hosted ChatGPT integration; MONOLITH Enterprise feature
 
 - Documentation: https://github.com/Demion-L/the_monolith/tree/main/docs
 - GitHub: https://github.com/Demion-L/the_monolith
-- npm: https://www.npmjs.com/package/@latysh-development/monolith *(live after publication of 0.2.0)*
-- GitHub Release: https://github.com/Demion-L/the_monolith/releases/tag/v0.2.0 *(live after publication)*
+- npm: https://www.npmjs.com/package/@latysh-development/monolith
+- GitHub Release: https://github.com/Demion-L/the_monolith/releases/tag/v0.2.0

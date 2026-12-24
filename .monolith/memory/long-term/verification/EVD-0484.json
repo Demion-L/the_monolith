@@ -1,0 +1,15 @@
+{
+  "schema": 1,
+  "id": "EVD-0484",
+  "storyId": "REL-0.2.0",
+  "command": "bash docs/release/acceptance/0.2.0/post-publish.sh 0.2.0 [REDACTED]",
+  "result": "fail",
+  "exitCode": 2,
+  "provenance": "OBSERVED",
+  "source": "monolith evidence run",
+  "recordedAt": "2026-12-24T05:34:11.173Z",
+  "gitHead": "c5f79446b91f757a276b4b7fe59382144130e901",
+  "dirty": true,
+  "note": null,
+  "durationMs": 2325
+}

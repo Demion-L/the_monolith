@@ -261,9 +261,9 @@ Git shows the project's first commit on 2026-06-21 (`validate` prototype, Webway
 
 **Status:** IN PROGRESS
 
-**Goal:** Package, document and publish MONOLITH as a usable pre-release toolkit. Period: 2026-10-29 … ongoing. Publication is the owner's step; nothing after 0.2.0-beta.5 is published yet.
+**Goal:** Package, document and publish MONOLITH as a usable pre-release toolkit. Period: 2026-10-29 … ongoing. Publication is the owner's step; 0.2.0 was published on 2026-12-24.
 
-**Basis:** The release is prepared but not published: the owner promoted `0.2.0-beta.7` to the stable `0.2.0` (DEC-2026-0009, [acceptance](../../../docs/release/0.2.0-acceptance.md)); publication and the tag wait for the owner. The npm `beta` tag points to `0.2.0-beta.5` (checked 2026-12-23).
+**Basis:** `0.2.0` is published (npm `latest`/`beta`, tag `v0.2.0`, GitHub Release; [report](../../../docs/release/0.2.0-acceptance.md)). The phase status is unchanged: its closure is an owner decision.
 
 | Item | What git / documents show | State | Date | Evidence |
 | ---- | ------------------------- | ----- | ---- | -------- |
@@ -275,7 +275,7 @@ Git shows the project's first commit on 2026-06-21 (`validate` prototype, Webway
 | `0.2.0-beta.3` | | TAGGED 2026-11-21, never published | 2026-11-21 | `AGENTS.md` |
 | `0.2.0-beta.6` | Single-source version (IDEA-011), release-version gate, Codex/multi-agent docs | TAGGED `v0.2.0-beta.6` (2026-12-17); **not published**; stays unpublished, its changes ship in beta.7 (DEC-2026-0002) | 2026-12-17 | `863d395`; Missions MIS-0020, MIS-0031 |
 | `0.2.0-beta.7` — Hyper Release | Public release approved by the owner (DEC-2026-0002) | Release candidate, **never tagged or published**; promoted to 0.2.0 (DEC-2026-0009) | 2026-12-23 | `fc22bfd`, `docs/release/0.2.0-beta.7-acceptance.md`, EVD-0420…0440 |
-| `0.2.0` — The Hyper Release | Stable release, no new functional scope (DEC-2026-0009) | PREPARED · **not tagged, not published** | 2026-12-24 | `docs/release/0.2.0-acceptance.md` |
+| `0.2.0` — The Hyper Release | Stable release, no new functional scope (DEC-2026-0009) | TAGGED `v0.2.0` · **PUBLISHED** (EVD-0485) | 2026-12-24 | `docs/release/0.2.0-acceptance.md` |
 
 ---
 

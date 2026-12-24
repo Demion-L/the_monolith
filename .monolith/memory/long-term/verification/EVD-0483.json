@@ -1,0 +1,15 @@
+{
+  "schema": 1,
+  "id": "EVD-0483",
+  "storyId": "REL-0.2.0",
+  "command": "npm publish /home/demion/projects/AI/MONOLITH/releases/0.2.0/latysh-development-monolith-0.2.0.tgz",
+  "result": "fail",
+  "exitCode": 1,
+  "provenance": "OBSERVED",
+  "source": "monolith evidence run",
+  "recordedAt": "2026-12-24T05:25:29.666Z",
+  "gitHead": "c5f79446b91f757a276b4b7fe59382144130e901",
+  "dirty": true,
+  "note": null,
+  "durationMs": 4645
+}
